@@ -28,3 +28,8 @@
 .env
 .env.*
 !.env.example
+
+# Local development packages and interrupted writes
+/packages/
+*.mspkg/
+.modelshield-*/

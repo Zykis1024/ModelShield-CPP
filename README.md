@@ -1,12 +1,12 @@
 # ModelShield-CPP
 
-C++20 模型保护 SDK 的工程起点。Phase 0 已提供静态核心库、一个可查询版本的命令行程序和自动化测试。模型打包、签名、加密、推理与网关联调尚待开发。
+C++20 模型文件管理工具和 SDK。Phase 1 支持流式读取、创建目录包、检查长度和 SHA-256、导出原文件。**当前格式为明文，未经签名。** 仅用于本地开发和合成数据。
 
-[Phase 0 验收](docs/phase-0-report.md) · [开发路线](ROADMAP.md) · [联调约定](docs/integration-plan.md) · [后续学习计划](docs/study-plan.md) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
+[包格式 v1](docs/package-format-v1.md) · [Phase 1 验收](docs/phase-1-report.md) · [Phase 0 验收](docs/phase-0-report.md) · [开发路线](ROADMAP.md) · [联调约定](docs/integration-plan.md) · [后续学习计划](docs/study-plan.md) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
 
 ## 从源码运行
 
-需要支持 C++20 的 Clang 或 GCC、CMake 3.21 及以上和 Ninja。macOS 下可用 `brew install cmake ninja`。Linux 下可用发行版提供的构建工具。项目本身不下载依赖，测试不需要模型、凭据或云端推理。
+需要支持 C++20 的 Clang 或 GCC、CMake 3.21 及以上、Ninja 和 OpenSSL 3 或更高版本的开发库。macOS 可用 `brew install cmake ninja openssl`，Ubuntu 24.04 可用 `sudo apt install build-essential cmake ninja-build libssl-dev python3`。测试另需 Python 3.9+ 标准库。项目本身不下载依赖，测试不需要模型、凭据或云端推理。
 
 在仓库根目录执行以下命令。
 
@@ -17,7 +17,7 @@ ctest --preset debug
 ./build/debug/modelshield-cli version
 ```
 
-应输出 `ModelShield 0.0.1`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
+应输出 `ModelShield 0.0.2`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
 
 | 预设 | 用途 | 目录 |
 |---|---|---|
@@ -25,9 +25,29 @@ ctest --preset debug
 | `release` | 优化构建，验证测试在优化后仍然执行 | `build/release` |
 | `sanitize` | 开启 AddressSanitizer 与 UndefinedBehaviorSanitizer | `build/sanitize` |
 
-将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 8 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
+将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 21 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
+
+## 用三个字节试跑
+
+在项目根目录执行。每次创建新目录，避免覆盖之前的结果。
+
+```sh
+demo=$(mktemp -d)
+cli=./build/debug/modelshield-cli
+printf abc > "$demo/input"
+"$cli" info "$demo/input"
+"$cli" pack-plain "$demo/input" "$demo/demo.mspkg" demo v1
+"$cli" inspect "$demo/demo.mspkg"
+"$cli" extract-plain "$demo/demo.mspkg" "$demo/output"
+cmp "$demo/input" "$demo/output"
+```
+
+成功时 `cmp` 无输出。检查结果见 [完整清单示例](docs/package-format-v1.md)。模型源文件和包不要存入版本库。
 
 ## 从哪里开始读
+
+- [package.hpp](include/modelshield/package.hpp) 提供公开接口，[manifest.cpp](src/manifest.cpp) 实现 v1 清单编解码，[package.cpp](src/package.cpp) 负责文件读写与发布。
+- [packages.py](tests/packages.py) 使用独立的 JSON 与 SHA-256 实现核对 CLI 行为。
 
 - [CMakeLists.txt](CMakeLists.txt) 定义版本、目标和测试，`ModelShield::core` 将 C++20 和公开头文件路径传递给使用方。
 - [version.hpp](include/modelshield/version.hpp) 提供首个公开接口，[cli.cpp](apps/cli.cpp) 展示调用方式。

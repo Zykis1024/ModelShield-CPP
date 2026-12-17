@@ -1,4 +1,10 @@
-set(usage "Usage: modelshield-cli version | --help\n")
+set(usage [=[Usage: modelshield-cli version | --help
+       modelshield-cli info FILE
+       modelshield-cli pack-plain FILE PACKAGE MODEL_ID MODEL_VERSION
+       modelshield-cli inspect PACKAGE
+       modelshield-cli extract-plain PACKAGE OUTPUT
+Plain packages are unsigned and unencrypted.
+]=])
 set(code 2)
 set(out "")
 set(err "${usage}")
