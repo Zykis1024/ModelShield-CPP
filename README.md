@@ -2,7 +2,7 @@
 
 C++20 模型保护 SDK 的工程起点。Phase 0 已提供静态核心库、一个可查询版本的命令行程序和自动化测试。模型打包、签名、加密、推理与网关联调尚待开发。
 
-[开发路线](ROADMAP.md) · [联调约定](docs/integration-plan.md) · [后续学习计划](docs/study-plan.md) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
+[Phase 0 验收](docs/phase-0-report.md) · [开发路线](ROADMAP.md) · [联调约定](docs/integration-plan.md) · [后续学习计划](docs/study-plan.md) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
 
 ## 从源码运行
 

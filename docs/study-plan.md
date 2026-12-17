@@ -14,22 +14,14 @@
 | ☐ | D04 | 跟读 llama.cpp simple 示例。亲手封装加载、分词、生成与释放 | 一次真实问答和调用顺序图，错误路径测试 |
 | ☐ | D05 | 对照路径加载与打开句柄加载。固定模板、输入、线程和输出上限 | 可行性结论、原始推理样本和 3 分钟讲解 |
 
-**第一天从这里开始。** 本次检查可见 Apple clang 21、arm64、Make、Git、Homebrew 和 Docker 客户端。当前 PATH 未发现 CMake、Ninja。先核对环境，按需准备 CMake，Ninja 可选。Docker 服务状态和 Linux 环境另验。
+**当前环境**　Phase 0 已通过 Homebrew 安装 CMake 和 Ninja，见 [验收报告](phase-0-report.md)。这份表保留集中学习的练习顺序，开发使用 [总计划](../ROADMAP.md) 顶部的新编号。学习时可在独立练习目录复现以下步骤。
+
+优先读 [CMake 官方教程](https://cmake.org/cmake/help/latest/guide/tutorial/index.html) 的目标、库和测试部分。预定第一个功能为 `modelshield-cli version`，返回由核心库提供的版本号。先让测试期待错误的版本，再修复预期。在当前工程可用以下预设复现。
 
 ```sh
-uname -m
-clang++ --version
-git --version
-command -v cmake
-command -v ninja
-```
-
-优先读 [CMake 官方教程](https://cmake.org/cmake/help/latest/guide/tutorial/index.html) 的目标、库和测试部分。预定第一个功能为 `modelshield-cli version`，返回由核心库提供的版本号。先让测试期待错误的版本，再修复预期。创建对应工程文件后才运行以下命令。
-
-```sh
-cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/debug --parallel 2
-ctest --test-dir build/debug --output-on-failure --no-tests=error
+cmake --preset debug
+cmake --build --preset debug --parallel 2
+ctest --preset debug
 ```
 
 第一天不需要权重、云端服务或真实密钥。若模型下载暂时不可用，继续用合成文件做 D06–12，补齐 D03–05 后再进入真实加载验收。
