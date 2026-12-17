@@ -1,0 +1,41 @@
+name: C++ CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release, sanitize]
+    name: Linux / ${{ matrix.preset }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check build tools
+        run: |
+          if ! command -v ninja >/dev/null || ! command -v cmake >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y cmake ninja-build
+          fi
+          cmake --version
+          ninja --version
+          c++ --version
+      - name: Configure and build
+        run: |
+          cmake --preset ${{ matrix.preset }}
+          cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - name: Run tests and CLI
+        run: |
+          ctest --preset ${{ matrix.preset }}
+          build/${{ matrix.preset }}/modelshield-cli version

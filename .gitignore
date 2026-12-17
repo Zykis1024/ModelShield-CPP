@@ -1,0 +1,30 @@
+# Generated files
+/build/
+/cmake-build-*/
+/CMakeUserPresets.json
+/compile_commands.json
+*.dSYM/
+*.o
+*.dylib
+*.so
+*.a
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Local models, packages and credential material
+/models/
+/weights/
+/artifacts/
+/secrets/
+/keys/
+*.gguf
+*.safetensors
+*.bin
+*.pem
+*.p12
+*.key
+.env
+.env.*
+!.env.example
