@@ -7,7 +7,11 @@ set(usage [=[Usage: modelshield-cli version | --help
        modelshield-cli pack-signed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM
        modelshield-cli verify PACKAGE TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]
        modelshield-cli extract-signed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]
-Plain packages are unsigned. Both formats store unencrypted weights.
+       modelshield-cli data-keygen NEW_KEY_FILE
+       modelshield-cli pack-sealed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM DATA_KEY
+       modelshield-cli verify-sealed PACKAGE TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]
+       modelshield-cli extract-sealed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]
+Only sealed packages encrypt weights. Plain packages are unsigned.
 ]=])
 set(code 2)
 set(out "")

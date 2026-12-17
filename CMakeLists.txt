@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ModelShield VERSION 0.0.3 LANGUAGES CXX)
+project(ModelShield VERSION 0.0.4 LANGUAGES CXX)
 
 include(CTest)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -25,8 +25,16 @@ if(APPLE AND NOT OPENSSL_ROOT_DIR AND NOT DEFINED ENV{OPENSSL_ROOT_DIR})
     endif()
 endif()
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
-add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package.cpp src/signature.cpp)
-target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto)
+find_path(SODIUM_INCLUDE_DIR sodium.h HINTS /opt/homebrew/include REQUIRED)
+find_library(SODIUM_LIBRARY NAMES sodium HINTS /opt/homebrew/lib REQUIRED)
+add_library(Sodium::Sodium UNKNOWN IMPORTED)
+set_target_properties(Sodium::Sodium PROPERTIES
+    IMPORTED_LOCATION "${SODIUM_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${SODIUM_INCLUDE_DIR}")
+
+add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package.cpp
+    src/signature.cpp src/sealed_stream.cpp)
+target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto Sodium::Sodium)
 add_library(ModelShield::core ALIAS modelshield_core)
 target_compile_features(modelshield_core PUBLIC cxx_std_20)
 target_include_directories(modelshield_core PUBLIC include)
@@ -82,4 +90,21 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/examples/signed_demo.py"
             --cli "$<TARGET_FILE:modelshield-cli>")
     set_tests_properties(signing.demo PROPERTIES TIMEOUT 45)
+
+    add_executable(sealed_stream_tests tests/sealed_stream_tests.cpp)
+    target_link_libraries(sealed_stream_tests PRIVATE ModelShield::core Sodium::Sodium)
+    target_include_directories(sealed_stream_tests PRIVATE src)
+    modelshield_defaults(sealed_stream_tests)
+    add_test(NAME sealed.stream_tags COMMAND sealed_stream_tests)
+    foreach(scenario IN ITEMS roundtrip boundaries randomized keys key_paths truncation
+            stream_auth signature_order schema no_downgrade no_overwrite write_failure)
+        add_test(NAME sealed.${scenario}
+            COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/tests/sealed.py"
+                "$<TARGET_FILE:modelshield-cli>" "${OPENSSL_CLI}" "Sealed.test_${scenario}")
+        set_tests_properties(sealed.${scenario} PROPERTIES TIMEOUT 45)
+    endforeach()
+    add_test(NAME sealed.demo
+        COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/examples/sealed_demo.py"
+            --cli "$<TARGET_FILE:modelshield-cli>")
+    set_tests_properties(sealed.demo PROPERTIES TIMEOUT 45)
 endif()

@@ -25,9 +25,10 @@ jobs:
       - name: Check build tools
         run: |
           if ! command -v ninja >/dev/null || ! command -v cmake >/dev/null ||
-             ! command -v openssl >/dev/null || [ ! -f /usr/include/openssl/evp.h ]; then
+             ! command -v openssl >/dev/null || [ ! -f /usr/include/openssl/evp.h ] ||
+             [ ! -f /usr/include/sodium.h ]; then
             sudo apt-get update
-            sudo apt-get install -y cmake ninja-build libssl-dev openssl python3
+            sudo apt-get install -y cmake ninja-build libssl-dev libsodium-dev openssl python3
           fi
           cmake --version
           ninja --version

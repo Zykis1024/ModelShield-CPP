@@ -1,12 +1,14 @@
 # ModelShield-CPP
 
-C++20 模型文件管理工具和 SDK。Phase 2 新增 Ed25519 签名包。运行端用包外可信公钥验证清单，再检查模型标识、版本、权重长度和 SHA-256。**目前两种格式均保存明文权重。** 仅用于本地开发和合成数据。
+C++20 模型文件保护 SDK 和命令行工具。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
+
+[加密包规范](docs/sealed-format-v1.md) · [Phase 3 验收](docs/phase-3-report.md) · [性能记录](experiments/phase-3/macos-arm64.json)
 
 [签名包规范](docs/signed-format-v1.md) · [Phase 2 验收](docs/phase-2-report.md) · [包格式 v1](docs/package-format-v1.md) · [Phase 1 验收](docs/phase-1-report.md) · [Phase 0 验收](docs/phase-0-report.md) · [开发路线](ROADMAP.md) · [联调约定](docs/integration-plan.md) · [后续学习计划](docs/study-plan.md) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
 
 ## 从源码运行
 
-需要支持 C++20 的 Clang 或 GCC、CMake 3.21 及以上、Ninja 和 OpenSSL 3 或更高版本的开发库。macOS 可用 `brew install cmake ninja openssl`，Ubuntu 24.04 可用 `sudo apt install build-essential cmake ninja-build libssl-dev openssl python3`。测试另需 Python 3.9+ 标准库和 OpenSSL 3+ 命令行工具。项目本身不下载依赖，测试不需要模型、凭据或云端推理。
+需要支持 C++20 的 Clang 或 GCC、CMake 3.21 及以上、Ninja、libsodium 1.0.14+ 与 OpenSSL 3+ 的开发库。macOS 可用 `brew install cmake ninja openssl libsodium`，Ubuntu 24.04 可用 `sudo apt install build-essential cmake ninja-build libssl-dev libsodium-dev openssl python3`。测试另需 Python 3.9+ 标准库和 OpenSSL 3+ 命令行工具。项目本身不下载依赖，测试不需要模型、凭据或云端推理。
 
 在仓库根目录执行以下命令。
 
@@ -17,7 +19,7 @@ ctest --preset debug
 ./build/debug/modelshield-cli version
 ```
 
-应输出 `ModelShield 0.0.3`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
+应输出 `ModelShield 0.0.4`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
 
 | 预设 | 用途 | 目录 |
 |---|---|---|
@@ -25,9 +27,26 @@ ctest --preset debug
 | `release` | 优化构建，验证测试在优化后仍然执行 | `build/release` |
 | `sanitize` | 开启 AddressSanitizer 与 UndefinedBehaviorSanitizer | `build/sanitize` |
 
-将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 34 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
+将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 48 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
 
-## 运行一次签发与验证演示
+## 运行加密包演示
+
+```sh
+python3 examples/sealed_demo.py
+```
+
+一次演示会在临时目录生成两类密钥，用 131,075 字节合成文件打包，移除临时签名私钥，验证并导出。它还会检查错误数据密钥和最后一块损坏都无法发布输出。结束时自动清理演示目录。
+
+| 命令 | 作用 |
+|---|---|
+| `data-keygen NEW_KEY_FILE` | 生成独立的 32 字节数据密钥。保存到仓库外的受限目录，建议使用 .key 后缀 |
+| `pack-sealed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM DATA_KEY` | 生成带签名的加密包 |
+| `verify-sealed PACKAGE TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]` | 先验签再完整验证密文，不导出明文 |
+| `extract-sealed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]` | 全部验证通过后发布明文输出，不覆盖已有目标 |
+
+签名密钥由原有 `keygen` 生成。部署时建议同时指定预期模型 ID 和版本。数据密钥独立于签名密钥，必须在包外安全交付。开发密钥文件未加密。导出涉及明文暂存，详见[密钥分工和限制](docs/sealed-format-v1.md)。[SDK 接口](include/modelshield/sealed.hpp) · [实现](src/sealed_stream.cpp) · [性能实验](benchmarks/sealed_io.py)
+
+## 运行签名包演示（权重未加密）
 
 ```sh
 python3 examples/signed_demo.py

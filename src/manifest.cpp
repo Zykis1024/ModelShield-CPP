@@ -1,11 +1,11 @@
 #include "modelshield/package.hpp"
 #include "manifest.hpp"
 #include "signature.hpp"
+#include "sealed_stream.hpp"
 
 #include <algorithm>
 #include <charconv>
 #include <type_traits>
-#include <utility>
 
 namespace modelshield {
 namespace {
@@ -22,7 +22,11 @@ bool label(std::string_view value) {
 
 void validate(const auto& pkg) {
     detail::validate_metadata(pkg.model_id, pkg.model_version);
-    if (!pkg.payload.bytes || pkg.payload.bytes > max_payload_bytes) {
+    if constexpr (std::is_same_v<std::remove_cvref_t<decltype(pkg)>, SealedPackage>) {
+        if (pkg.payload.bytes != detail::sealed_size(pkg.plaintext_bytes)) {
+            throw PackageError("invalid_size");
+        }
+    } else if (!pkg.payload.bytes || pkg.payload.bytes > max_payload_bytes) {
         throw PackageError("invalid_size");
     }
     const auto& hash = pkg.payload.sha256;
@@ -94,8 +98,11 @@ Package parse(std::string_view bytes) {
     }
     Cursor cursor(bytes);
     cursor.expect("{\"format\":");
-    constexpr bool is_signed = std::is_same_v<Package, SignedPackage>;
-    if (cursor.quoted() != (is_signed ? "modelshield-signed" : "modelshield-plain")) {
+    constexpr bool sealed = std::is_same_v<Package, SealedPackage>;
+    constexpr bool is_signed = sealed || std::is_same_v<Package, SignedPackage>;
+    constexpr auto format = sealed ? "modelshield-sealed" :
+                            is_signed ? "modelshield-signed" : "modelshield-plain";
+    if (cursor.quoted() != format) {
         throw PackageError("unsupported_format");
     }
     cursor.expect(",\"version\":");
@@ -108,19 +115,31 @@ Package parse(std::string_view bytes) {
             throw PackageError("unsupported_signature");
         }
     }
+    Package pkg{};
+    if constexpr (sealed) {
+        cursor.expect(",\"cipher\":");
+        if (cursor.quoted() != "secretstream-xchacha20poly1305") {
+            throw PackageError("unsupported_cipher");
+        }
+        cursor.expect(",\"chunk_bytes\":");
+        if (cursor.number() != sealed_chunk_bytes) {
+            throw PackageError("unsupported_chunk_size");
+        }
+        cursor.expect(",\"plaintext_bytes\":");
+        pkg.plaintext_bytes = cursor.number();
+    }
     cursor.expect(",\"model_id\":");
-    auto id = cursor.quoted();
+    pkg.model_id = cursor.quoted();
     cursor.expect(",\"model_version\":");
-    auto version = cursor.quoted();
+    pkg.model_version = cursor.quoted();
     cursor.expect(",\"payload\":\"weights.bin\",\"bytes\":");
-    const auto size = cursor.number();
+    pkg.payload.bytes = cursor.number();
     cursor.expect(",\"sha256\":");
-    auto digest = cursor.quoted();
+    pkg.payload.sha256 = cursor.quoted();
     cursor.expect("}\n");
     if (!cursor.empty()) {
         throw PackageError("invalid_manifest");
     }
-    Package pkg{std::move(id), std::move(version), {size, std::move(digest)}};
     validate(pkg);
     return pkg;
 }
@@ -140,5 +159,17 @@ PlainPackage parse_plain_manifest(std::string_view bytes) {
 
 SignedPackage detail::parse_signed_manifest(std::string_view bytes) {
     return parse<SignedPackage>(bytes);
+}
+
+std::string SealedPackage::manifest() const {
+    return encode(*this,
+        R"({"format":"modelshield-sealed","version":1,"signature":"Ed25519",)"
+        R"("cipher":"secretstream-xchacha20poly1305","chunk_bytes":)" +
+        std::to_string(sealed_chunk_bytes) + ",\"plaintext_bytes\":" +
+        std::to_string(plaintext_bytes));
+}
+
+SealedPackage detail::parse_sealed_manifest(std::string_view bytes) {
+    return parse<SealedPackage>(bytes);
 }
 }  // namespace modelshield

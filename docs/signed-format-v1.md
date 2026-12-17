@@ -58,4 +58,4 @@ SDK 的 `generate_publisher_keys`、`pack_signed`、`verify_signed`、`extract_s
 | `release_mismatch` | 包的模型 ID 或版本与期望不符 |
 | `size_mismatch`、`digest_mismatch` | 权重与已签名清单不一致 |
 
-签名不能保护权重机密性，也不验证 GGUF 格式、模型行为或质量。Phase 3 再引入独立的解密密钥和认证加密。
+签名不能保护权重机密性，也不验证 GGUF 格式、模型行为或质量。使用 [Phase 3 加密包](sealed-format-v1.md) 可通过独立的数据密钥进行认证加密。

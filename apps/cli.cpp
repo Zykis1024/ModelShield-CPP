@@ -1,4 +1,5 @@
 #include "modelshield/package.hpp"
+#include "modelshield/sealed.hpp"
 #include "modelshield/signing.hpp"
 #include "modelshield/version.hpp"
 
@@ -16,7 +17,11 @@ constexpr std::string_view usage =
     "       modelshield-cli pack-signed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM\n"
     "       modelshield-cli verify PACKAGE TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]\n"
     "       modelshield-cli extract-signed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]\n"
-    "Plain packages are unsigned. Both formats store unencrypted weights.\n";
+    "       modelshield-cli data-keygen NEW_KEY_FILE\n"
+    "       modelshield-cli pack-sealed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM DATA_KEY\n"
+    "       modelshield-cli verify-sealed PACKAGE TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]\n"
+    "       modelshield-cli extract-sealed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]\n"
+    "Only sealed packages encrypt weights. Plain packages are unsigned.\n";
 
 std::optional<modelshield::ExpectedRelease> expected_release(int argc, char** argv, int index) {
     if (argc == index) {
@@ -55,6 +60,21 @@ int main(int argc, char** argv) {
         } else if ((argc == 5 || argc == 7) && command == "extract-signed") {
             const auto pkg = modelshield::extract_signed(argv[2], argv[3], argv[4],
                                                          expected_release(argc, argv, 5));
+            std::cout << pkg.manifest();
+        } else if (argc == 3 && command == "data-keygen") {
+            modelshield::generate_data_key(argv[2]);
+            std::cout << "{\"created\":true,\"key_bytes\":32}\n";
+        } else if (argc == 8 && command == "pack-sealed") {
+            const auto pkg = modelshield::pack_sealed(argv[2], argv[3], argv[4], argv[5],
+                                                       argv[6], argv[7]);
+            std::cout << pkg.manifest();
+        } else if ((argc == 5 || argc == 7) && command == "verify-sealed") {
+            const auto pkg = modelshield::verify_sealed(argv[2], argv[3], argv[4],
+                                                         expected_release(argc, argv, 5));
+            std::cout << pkg.manifest();
+        } else if ((argc == 6 || argc == 8) && command == "extract-sealed") {
+            const auto pkg = modelshield::extract_sealed(argv[2], argv[3], argv[4], argv[5],
+                                                          expected_release(argc, argv, 6));
             std::cout << pkg.manifest();
         } else {
             std::cerr << usage;

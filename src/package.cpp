@@ -1,6 +1,7 @@
 #include "modelshield/package.hpp"
 #include "manifest.hpp"
 #include "signature.hpp"
+#include "sealed_stream.hpp"
 #include "file.hpp"
 
 #include <openssl/evp.h>
@@ -187,7 +188,7 @@ struct CloseDir {
 };
 
 using Directory = std::unique_ptr<DIR, CloseDir>;
-enum class Layout { plain, signed_v1 };
+enum class Layout { plain, authenticated };
 
 Directory open_package(fs::path root, Layout layout) {
     check_path(root);
@@ -220,13 +221,13 @@ Directory open_package(fs::path root, Layout layout) {
             manifest = true;
         } else if (name == payload_name) {
             weights = true;
-        } else if (layout == Layout::signed_v1 && name == signature_name) {
+        } else if (layout == Layout::authenticated && name == signature_name) {
             signature = true;
         } else if (name != "." && name != "..") {
             throw PackageError("unexpected_entry");
         }
     }
-    if (!manifest || !weights || (layout == Layout::signed_v1 && !signature)) {
+    if (!manifest || !weights || (layout == Layout::authenticated && !signature)) {
         throw PackageError("missing_entry");
     }
 
@@ -301,8 +302,7 @@ detail::Key publisher_key(const fs::path& path, const Reader& weights) {
     return detail::read_key(file.file.get(), file.size, detail::KeyRole::publisher);
 }
 
-detail::Key verifier_key(const fs::path& path, int fd) {
-    auto file = open_input(AT_FDCWD, path);
+void reject_member_key(const Reader& file, int fd) {
     const auto st = file_status(file);
     for (const char* name : {manifest_name, signature_name, payload_name}) {
         struct stat member{};
@@ -313,13 +313,15 @@ detail::Key verifier_key(const fs::path& path, int fd) {
             throw PackageError("key_in_package");
         }
     }
+}
+
+detail::Key verifier_key(const fs::path& path, int fd) {
+    auto file = open_input(AT_FDCWD, path);
+    reject_member_key(file, fd);
     return detail::read_key(file.file.get(), file.size, detail::KeyRole::verifier);
 }
 
-SignedPackage read_signed(const fs::path& root, const fs::path& trusted_public_key,
-                          const std::optional<ExpectedRelease>& expected, std::FILE* output) {
-    auto dir = open_package(root, Layout::signed_v1);
-    const int fd = dirfd(dir.get());
+std::string authenticated_manifest(int fd, const fs::path& trusted_public_key) {
     const auto bytes = read_manifest(fd);
     auto input = open_input(fd, signature_name);
     detail::Signature signature{};
@@ -333,13 +335,64 @@ SignedPackage read_signed(const fs::path& root, const fs::path& trusted_public_k
     const auto key = verifier_key(trusted_public_key, fd);
     // Authenticate the exact buffer we parse, before interpreting any fields.
     detail::verify(key.get(), bytes, signature);
-    auto pkg = detail::parse_signed_manifest(bytes);
+    return bytes;
+}
+
+void check_release(const auto& pkg, const std::optional<ExpectedRelease>& expected) {
     if (expected && (pkg.model_id != expected->model_id ||
                      pkg.model_version != expected->model_version)) {
         throw PackageError("release_mismatch");
     }
+}
+
+SignedPackage read_signed(const fs::path& root, const fs::path& trusted_public_key,
+                          const std::optional<ExpectedRelease>& expected, std::FILE* output) {
+    auto dir = open_package(root, Layout::authenticated);
+    const int fd = dirfd(dir.get());
+    const auto pkg = detail::parse_signed_manifest(authenticated_manifest(fd, trusted_public_key));
+    check_release(pkg, expected);
     check_payload(fd, pkg.payload, output);
     return pkg;
+}
+
+Reader open_data_key(const fs::path& path) {
+    auto file = open_input(AT_FDCWD, path);
+    const auto st = file_status(file);
+    if (st.st_uid != geteuid() || (st.st_mode & 0077) != 0) {
+        throw PackageError("data_key_permissions");
+    }
+    if (file.size != detail::data_key_bytes) {
+        throw PackageError("invalid_data_key");
+    }
+    // Avoid leaving a second buffered copy of the raw key inside stdio.
+    if (std::setvbuf(file.file.get(), nullptr, _IONBF, 0) != 0) {
+        throw PackageError("key_read_failed");
+    }
+    return file;
+}
+
+SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_key,
+                          const fs::path& data_key, const std::optional<ExpectedRelease>& expected,
+                          std::FILE* output) {
+    auto dir = open_package(root, Layout::authenticated);
+    const int fd = dirfd(dir.get());
+    const auto pkg = detail::parse_sealed_manifest(authenticated_manifest(fd, trusted_public_key));
+    check_release(pkg, expected);
+    auto payload = open_input(fd, payload_name);
+    if (payload.size != pkg.payload.bytes) {
+        throw PackageError("size_mismatch");
+    }
+    auto secret = open_data_key(data_key);
+    reject_member_key(secret, fd);
+    detail::decrypt_stream(payload.file.get(), output, secret.file.get(), pkg);
+    return pkg;
+}
+
+void sign_and_publish(Stage& stage, EVP_PKEY* key, const std::string& bytes) {
+    const auto signature = detail::sign(key, bytes);
+    write_member(stage, manifest_name, bytes);
+    write_member(stage, signature_name, signature);
+    stage.publish(false);
 }
 }  // namespace
 
@@ -390,11 +443,7 @@ SignedPackage pack_signed(const fs::path& input, const fs::path& destination,
     auto key = publisher_key(private_key, reader);
     Stage stage(destination);
     SignedPackage pkg{std::move(model_id), std::move(model_version), copy_weights(stage, reader)};
-    const auto bytes = pkg.manifest();
-    const auto signature = detail::sign(key.get(), bytes);
-    write_member(stage, manifest_name, bytes);
-    write_member(stage, signature_name, signature);
-    stage.publish(false);
+    sign_and_publish(stage, key.get(), pkg.manifest());
     return pkg;
 }
 
@@ -409,6 +458,52 @@ SignedPackage extract_signed(const fs::path& package, const fs::path& destinatio
     Stage stage(destination);
     auto out = open_output(stage.path(payload_name));
     auto pkg = read_signed(package, trusted_public_key, expected, out.get());
+    finish(out);
+    stage.publish(true);
+    return pkg;
+}
+
+void generate_data_key(const fs::path& destination) {
+    Stage stage(destination);
+    auto key = open_output(stage.path(payload_name));
+    if (std::setvbuf(key.get(), nullptr, _IONBF, 0) != 0) {
+        throw PackageError("write_failed");
+    }
+    detail::write_data_key(key.get());
+    finish(key);
+    stage.publish(true);
+}
+
+SealedPackage pack_sealed(const fs::path& input, const fs::path& destination,
+                          std::string model_id, std::string model_version,
+                          const fs::path& private_key, const fs::path& data_key) {
+    detail::validate_metadata(model_id, model_version);
+    auto reader = open_input(AT_FDCWD, input);
+    auto signer = publisher_key(private_key, reader);
+    auto secret = open_data_key(data_key);
+    if (same_file(file_status(secret), file_status(reader))) {
+        throw PackageError("key_is_payload");
+    }
+    Stage stage(destination);
+    auto out = open_output(stage.path(payload_name));
+    SealedPackage pkg{std::move(model_id), std::move(model_version), {}, reader.size};
+    pkg.payload = detail::encrypt_stream(reader.file.get(), out.get(), secret.file.get(), pkg);
+    finish(out);
+    sign_and_publish(stage, signer.get(), pkg.manifest());
+    return pkg;
+}
+
+SealedPackage verify_sealed(const fs::path& package, const fs::path& trusted_public_key,
+                            const fs::path& data_key, std::optional<ExpectedRelease> expected) {
+    return read_sealed(package, trusted_public_key, data_key, expected, nullptr);
+}
+
+SealedPackage extract_sealed(const fs::path& package, const fs::path& destination,
+                             const fs::path& trusted_public_key, const fs::path& data_key,
+                             std::optional<ExpectedRelease> expected) {
+    Stage stage(destination);
+    auto out = open_output(stage.path(payload_name));
+    const auto pkg = read_sealed(package, trusted_public_key, data_key, expected, out.get());
     finish(out);
     stage.publish(true);
     return pkg;
