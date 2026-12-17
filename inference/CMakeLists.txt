@@ -26,6 +26,11 @@ FetchContent_Declare(llama_cpp URL "${archive}" URL_HASH "SHA256=${digest}")
 set(GIT_EXE "")
 set(LLAMA_BUILD_COMMIT "${revision}")
 set(LLAMA_BUILD_NUMBER 0)
+# All static libraries sharing libc++ containers must use the same ASan annotations.
+if(MODELSHIELD_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 FetchContent_MakeAvailable(llama_cpp)
 
 # Compile upstream's minimal example against exactly the same library as our adapter.

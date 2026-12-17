@@ -39,6 +39,18 @@ python3 -I benchmarks/raw_inference.py > build/raw-inference.json
 | inference.isolation | 两种入口分别执行英文 A、中文 B、英文 A，检查初始 KV 位置、回答一致性、输出上限与自然停止 |
 | inference.context | 带 system 与历史的输入超过单批容量，重复生成一致。128 token 上下文拒绝过长输入 |
 
+## 内存检查与跨平台复验
+
+在 macOS 上，仅给适配器启用 ASan 和 UBSan、同时链接普通版 llama.cpp 时，词表加载阶段出现越界读报告。混合构建可能让共享模板实例使用不一致的 libc++ 容器标注。现在整个推理目录（包括 llama.cpp 和 ggml）统一启用检查，保留 Release 优化，使用单独的构建目录，以免污染性能基线。未关闭容器检测，也未添加错误豁免。在相同的 -O3 优化下，普通推理构建和统一检查构建各通过 53 项测试，原报告未再出现。
+
+```sh
+cmake --preset inference-sanitize
+cmake --build --preset inference-sanitize --parallel 4
+ctest --preset inference-sanitize
+```
+
+此预设需要已准备好的权重。默认的 `sanitize` 预设仍仅运行 48 项核心测试。[Linux 验收记录](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50051137852) 包含三组核心测试和独立 CPU 构建下的真实模型测试。Linux 的推理作业使用普通优化构建，不复用 macOS 的性能数据。
+
 ## 实测结果
 
 [基准脚本](../benchmarks/raw_inference.py) 按正序和逆序交替运行四组配置，共五轮。每组每轮启动一个新进程，加载一次，预热两次，正式测量六次。共 20 次加载、40 次预热、120 次正式请求。固定英文提示经聊天模板处理后为 16 个输入 token，每次生成 16 个 token。四组回答的 SHA-256 一致。[逐次记录与统计](../experiments/phase-4/macos-arm64.json) 中的 samples 列顺序见 fields。

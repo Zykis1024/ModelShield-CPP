@@ -48,6 +48,8 @@ ctest --preset inference
 
 输出为 JSON Lines。第一行记录加载信息，随后每个请求一行，回答在 `text` 字段中。默认路径加载，`--loader handle` 在生成前关闭输入文件。重复 `--prompt` 会发起独立请求，`--system` 和 `--turn 用户消息 助手消息` 可传入共享前缀。命令行参数和生成内容可能被终端记录，请使用公开示例。
 
+需要对推理库和适配器一起做内存检查时，使用 [inference-sanitize 预设](docs/phase-4-report.md#内存检查与跨平台复验)。
+
 不下载权重时省略 `--model`，并在配置时传入 `-DMODELSHIELD_REAL_TESTS=OFF`。这样仍会编译推理入口并测试无效输入。Linux CI 在常规推送和拉取请求时检查推理构建与错误分支。手动运行工作流或推送含 `[gguf]` 标记的 main 提交会追加真实模型验证。
 
 ## 运行加密包演示
