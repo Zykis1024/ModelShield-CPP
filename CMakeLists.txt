@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ModelShield VERSION 0.0.4 LANGUAGES CXX)
+project(ModelShield VERSION 0.0.5 LANGUAGES CXX)
 
 include(CTest)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -107,4 +107,10 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/examples/sealed_demo.py"
             --cli "$<TARGET_FILE:modelshield-cli>")
     set_tests_properties(sealed.demo PROPERTIES TIMEOUT 45)
+endif()
+
+option(MODELSHIELD_INFERENCE "Build the opt-in CPU GGUF baseline" OFF)
+if(MODELSHIELD_INFERENCE)
+    enable_language(C)
+    add_subdirectory(inference)
 endif()

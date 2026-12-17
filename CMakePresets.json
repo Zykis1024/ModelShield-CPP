@@ -25,10 +25,16 @@
       "name": "sanitize",
       "inherits": "debug",
       "cacheVariables": { "MODELSHIELD_SANITIZE": "ON" }
+    },
+    {
+      "name": "inference",
+      "inherits": "release",
+      "cacheVariables": { "MODELSHIELD_INFERENCE": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
+    { "name": "inference", "configurePreset": "inference" },
     { "name": "release", "configurePreset": "release" },
     { "name": "sanitize", "configurePreset": "sanitize" }
   ],
@@ -40,6 +46,7 @@
       "execution": { "noTestsAction": "error" }
     },
     { "name": "debug", "inherits": "base", "configurePreset": "debug" },
+    { "name": "inference", "inherits": "base", "configurePreset": "inference" },
     { "name": "release", "inherits": "base", "configurePreset": "release" },
     {
       "name": "sanitize",

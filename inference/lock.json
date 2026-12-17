@@ -1,0 +1,18 @@
+{
+  "llama_cpp": {
+    "repository": "ggml-org/llama.cpp",
+    "revision": "7b923e60af99239b876f33c192b736623ab573cf",
+    "tag": "v1.2.0",
+    "license": "MIT",
+    "sha256": "f9de435f3b356d0be32198a3db551c100dcf2f6a4c85afb9c0f69a986a422fc0",
+    "bytes": 41303644
+  },
+  "model": {
+    "repository": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+    "filename": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "bytes": 491400032,
+    "license": "apache-2.0"
+  }
+}

@@ -1,0 +1,73 @@
+# Explicit, offline opt-in. The prepare script is the only download step.
+include(FetchContent)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/lock.json" lock)
+string(JSON revision GET "${lock}" llama_cpp revision)
+string(JSON digest GET "${lock}" llama_cpp sha256)
+set(archive "${PROJECT_SOURCE_DIR}/build/downloads/llama.tar.gz")
+if(NOT EXISTS "${archive}")
+    message(FATAL_ERROR "Run python3 tools/prepare_inference.py before configuring inference")
+endif()
+file(SHA256 "${archive}" actual)
+if(NOT actual STREQUAL digest)
+    message(FATAL_ERROR "Unexpected llama.cpp archive SHA-256")
+endif()
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+
+set(BUILD_SHARED_LIBS OFF)
+foreach(flag IN ITEMS LLAMA_BUILD_IS_DEV LLAMA_BUILD_COMMON LLAMA_BUILD_TESTS LLAMA_BUILD_TOOLS
+        LLAMA_BUILD_EXAMPLES LLAMA_BUILD_SERVER LLAMA_BUILD_APP LLAMA_OPENSSL GGML_METAL
+        GGML_CUDA GGML_BLAS GGML_OPENMP GGML_CCACHE GGML_NATIVE GGML_BUILD_EXAMPLES GGML_BUILD_TESTS)
+    set(${flag} OFF CACHE BOOL "CPU baseline" FORCE)
+endforeach()
+FetchContent_Declare(llama_cpp URL "${archive}" URL_HASH "SHA256=${digest}")
+# The extracted archive is inside our Git tree. Do not identify ggml as ModelShield.
+set(GIT_EXE "")
+set(LLAMA_BUILD_COMMIT "${revision}")
+set(LLAMA_BUILD_NUMBER 0)
+FetchContent_MakeAvailable(llama_cpp)
+
+# Compile upstream's minimal example against exactly the same library as our adapter.
+add_executable(upstream-simple EXCLUDE_FROM_ALL "${llama_cpp_SOURCE_DIR}/examples/simple/simple.cpp")
+target_link_libraries(upstream-simple PRIVATE llama)
+target_compile_features(upstream-simple PRIVATE cxx_std_17)
+
+add_library(modelshield_inference STATIC engine.cpp)
+add_library(ModelShield::inference ALIAS modelshield_inference)
+target_include_directories(modelshield_inference PUBLIC "${PROJECT_SOURCE_DIR}/include")
+target_compile_features(modelshield_inference PUBLIC cxx_std_20)
+target_link_libraries(modelshield_inference PRIVATE llama)
+modelshield_defaults(modelshield_inference)
+
+add_executable(modelshield-infer main.cpp)
+target_compile_definitions(modelshield-infer PRIVATE LLAMA_REVISION="${revision}")
+target_link_libraries(modelshield-infer PRIVATE ModelShield::inference llama)
+target_include_directories(modelshield-infer SYSTEM PRIVATE "${llama_cpp_SOURCE_DIR}/vendor")
+modelshield_defaults(modelshield-infer)
+set_target_properties(modelshield-infer upstream-simple PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+if(BUILD_TESTING)
+    set(probe "${PROJECT_SOURCE_DIR}/tests/inference.py")
+    add_test(NAME inference.invalid COMMAND "${Python3_EXECUTABLE}" -I "${probe}"
+        "$<TARGET_FILE:modelshield-infer>" invalid)
+    option(MODELSHIELD_REAL_TESTS "Run tests with the pinned local Qwen GGUF" OFF)
+    if(MODELSHIELD_REAL_TESTS)
+        string(JSON filename GET "${lock}" model filename)
+        set(weights "${PROJECT_SOURCE_DIR}/models/${filename}")
+        add_test(NAME inference.integrity COMMAND "${Python3_EXECUTABLE}" -I
+            "${PROJECT_SOURCE_DIR}/tools/prepare_inference.py" --model --check)
+        set_tests_properties(inference.integrity PROPERTIES FIXTURES_SETUP verified_model)
+        add_executable(inference_sdk_tests "${PROJECT_SOURCE_DIR}/tests/inference_sdk.cpp")
+        target_link_libraries(inference_sdk_tests PRIVATE ModelShield::inference)
+        modelshield_defaults(inference_sdk_tests)
+        add_test(NAME inference.sdk COMMAND inference_sdk_tests "${weights}")
+        foreach(case IN ITEMS isolation context)
+            add_test(NAME inference.${case} COMMAND "${Python3_EXECUTABLE}" -I "${probe}"
+                "$<TARGET_FILE:modelshield-infer>" "${case}" "${weights}")
+        endforeach()
+        set_tests_properties(inference.sdk inference.isolation inference.context PROPERTIES
+            FIXTURES_REQUIRED verified_model TIMEOUT 180 RUN_SERIAL TRUE)
+    endif()
+endif()
