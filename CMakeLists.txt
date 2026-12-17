@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ModelShield VERSION 0.0.2 LANGUAGES CXX)
+project(ModelShield VERSION 0.0.3 LANGUAGES CXX)
 
 include(CTest)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -25,7 +25,7 @@ if(APPLE AND NOT OPENSSL_ROOT_DIR AND NOT DEFINED ENV{OPENSSL_ROOT_DIR})
     endif()
 endif()
 find_package(OpenSSL 3 REQUIRED COMPONENTS Crypto)
-add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package.cpp)
+add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package.cpp src/signature.cpp)
 target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto)
 add_library(ModelShield::core ALIAS modelshield_core)
 target_compile_features(modelshield_core PUBLIC cxx_std_20)
@@ -67,4 +67,19 @@ if(BUILD_TESTING)
                 "$<TARGET_FILE:modelshield-cli>" "Packages.test_${scenario}")
         set_tests_properties(package.${scenario} PROPERTIES TIMEOUT 45)
     endforeach()
+
+    # The system openssl on macOS may be LibreSSL. Use the CLI next to libcrypto.
+    get_filename_component(crypto_dir "${OPENSSL_CRYPTO_LIBRARY}" DIRECTORY)
+    find_program(OPENSSL_CLI openssl HINTS "${crypto_dir}/../bin" REQUIRED)
+    foreach(scenario IN ITEMS keys roundtrip interop publisher secret_handling invalid_keys
+            release manifest_order signed_schema signature content no_downgrade)
+        add_test(NAME signing.${scenario}
+            COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/tests/signing.py"
+                "$<TARGET_FILE:modelshield-cli>" "${OPENSSL_CLI}" "Signing.test_${scenario}")
+        set_tests_properties(signing.${scenario} PROPERTIES TIMEOUT 45)
+    endforeach()
+    add_test(NAME signing.demo
+        COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/examples/signed_demo.py"
+            --cli "$<TARGET_FILE:modelshield-cli>")
+    set_tests_properties(signing.demo PROPERTIES TIMEOUT 45)
 endif()

@@ -1,12 +1,12 @@
 # ModelShield-CPP
 
-C++20 模型文件管理工具和 SDK。Phase 1 支持流式读取、创建目录包、检查长度和 SHA-256、导出原文件。**当前格式为明文，未经签名。** 仅用于本地开发和合成数据。
+C++20 模型文件管理工具和 SDK。Phase 2 新增 Ed25519 签名包。运行端用包外可信公钥验证清单，再检查模型标识、版本、权重长度和 SHA-256。**目前两种格式均保存明文权重。** 仅用于本地开发和合成数据。
 
-[包格式 v1](docs/package-format-v1.md) · [Phase 1 验收](docs/phase-1-report.md) · [Phase 0 验收](docs/phase-0-report.md) · [开发路线](ROADMAP.md) · [联调约定](docs/integration-plan.md) · [后续学习计划](docs/study-plan.md) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
+[签名包规范](docs/signed-format-v1.md) · [Phase 2 验收](docs/phase-2-report.md) · [包格式 v1](docs/package-format-v1.md) · [Phase 1 验收](docs/phase-1-report.md) · [Phase 0 验收](docs/phase-0-report.md) · [开发路线](ROADMAP.md) · [联调约定](docs/integration-plan.md) · [后续学习计划](docs/study-plan.md) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
 
 ## 从源码运行
 
-需要支持 C++20 的 Clang 或 GCC、CMake 3.21 及以上、Ninja 和 OpenSSL 3 或更高版本的开发库。macOS 可用 `brew install cmake ninja openssl`，Ubuntu 24.04 可用 `sudo apt install build-essential cmake ninja-build libssl-dev python3`。测试另需 Python 3.9+ 标准库。项目本身不下载依赖，测试不需要模型、凭据或云端推理。
+需要支持 C++20 的 Clang 或 GCC、CMake 3.21 及以上、Ninja 和 OpenSSL 3 或更高版本的开发库。macOS 可用 `brew install cmake ninja openssl`，Ubuntu 24.04 可用 `sudo apt install build-essential cmake ninja-build libssl-dev openssl python3`。测试另需 Python 3.9+ 标准库和 OpenSSL 3+ 命令行工具。项目本身不下载依赖，测试不需要模型、凭据或云端推理。
 
 在仓库根目录执行以下命令。
 
@@ -17,7 +17,7 @@ ctest --preset debug
 ./build/debug/modelshield-cli version
 ```
 
-应输出 `ModelShield 0.0.2`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
+应输出 `ModelShield 0.0.3`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
 
 | 预设 | 用途 | 目录 |
 |---|---|---|
@@ -25,9 +25,34 @@ ctest --preset debug
 | `release` | 优化构建，验证测试在优化后仍然执行 | `build/release` |
 | `sanitize` | 开启 AddressSanitizer 与 UndefinedBehaviorSanitizer | `build/sanitize` |
 
-将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 21 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
+将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 34 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
 
-## 用三个字节试跑
+## 运行一次签发与验证演示
+
+```sh
+python3 examples/signed_demo.py
+```
+
+脚本自动创建并清理临时测试密钥。对比相同权重和摘要被一起修改后，明文包与签名包分别如何处理。完整演示见 [Phase 2 验收](docs/phase-2-report.md)。
+
+### 手动执行四个新命令
+
+在本地演示中，发布端与运行端使用同一台机器。真实部署时需要通过受信任的渠道独立配置公钥。开发私钥未加密，仅保存在发布端，勿上传。
+
+```sh
+demo=$(mktemp -d)
+cli=./build/debug/modelshield-cli
+printf abc > "$demo/input"
+"$cli" keygen "$demo/keys"
+"$cli" pack-signed "$demo/input" "$demo/demo.mspkg" demo v1 "$demo/keys/publisher.pem"
+"$cli" verify "$demo/demo.mspkg" "$demo/keys/publisher.pub.pem" demo v1
+"$cli" extract-signed "$demo/demo.mspkg" "$demo/output" "$demo/keys/publisher.pub.pem" demo v1
+cmp "$demo/input" "$demo/output"
+```
+
+`verify` 和 `extract-signed` 的最后两个参数可同时省略。省略后不检查是否为本次部署指定的模型和版本。四个命令的 SDK 接口见 [signing.hpp](include/modelshield/signing.hpp)，签名实现见 [signature.cpp](src/signature.cpp)。手动示例会保留临时目录，推荐日常使用上面的自动演示。
+
+## 运行原有的明文包示例
 
 在项目根目录执行。每次创建新目录，避免覆盖之前的结果。
 

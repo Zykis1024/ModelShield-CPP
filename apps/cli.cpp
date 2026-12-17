@@ -1,4 +1,5 @@
 #include "modelshield/package.hpp"
+#include "modelshield/signing.hpp"
 #include "modelshield/version.hpp"
 
 #include <iostream>
@@ -11,7 +12,18 @@ constexpr std::string_view usage =
     "       modelshield-cli pack-plain FILE PACKAGE MODEL_ID MODEL_VERSION\n"
     "       modelshield-cli inspect PACKAGE\n"
     "       modelshield-cli extract-plain PACKAGE OUTPUT\n"
-    "Plain packages are unsigned and unencrypted.\n";
+    "       modelshield-cli keygen NEW_KEY_DIR\n"
+    "       modelshield-cli pack-signed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM\n"
+    "       modelshield-cli verify PACKAGE TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]\n"
+    "       modelshield-cli extract-signed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]\n"
+    "Plain packages are unsigned. Both formats store unencrypted weights.\n";
+
+std::optional<modelshield::ExpectedRelease> expected_release(int argc, char** argv, int index) {
+    if (argc == index) {
+        return std::nullopt;
+    }
+    return modelshield::ExpectedRelease{argv[index], argv[index + 1]};
+}
 }
 
 int main(int argc, char** argv) {
@@ -30,6 +42,20 @@ int main(int argc, char** argv) {
             std::cout << modelshield::inspect_plain(argv[2]).manifest();
         } else if (argc == 4 && command == "extract-plain") {
             std::cout << modelshield::extract_plain(argv[2], argv[3]).manifest();
+        } else if (argc == 3 && command == "keygen") {
+            modelshield::generate_publisher_keys(argv[2]);
+            std::cout << "{\"algorithm\":\"Ed25519\",\"created\":true}\n";
+        } else if (argc == 7 && command == "pack-signed") {
+            const auto pkg = modelshield::pack_signed(argv[2], argv[3], argv[4], argv[5], argv[6]);
+            std::cout << pkg.manifest();
+        } else if ((argc == 4 || argc == 6) && command == "verify") {
+            const auto pkg = modelshield::verify_signed(argv[2], argv[3],
+                                                        expected_release(argc, argv, 4));
+            std::cout << pkg.manifest();
+        } else if ((argc == 5 || argc == 7) && command == "extract-signed") {
+            const auto pkg = modelshield::extract_signed(argv[2], argv[3], argv[4],
+                                                         expected_release(argc, argv, 5));
+            std::cout << pkg.manifest();
         } else {
             std::cerr << usage;
             return 2;

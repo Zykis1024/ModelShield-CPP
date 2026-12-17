@@ -3,7 +3,11 @@ set(usage [=[Usage: modelshield-cli version | --help
        modelshield-cli pack-plain FILE PACKAGE MODEL_ID MODEL_VERSION
        modelshield-cli inspect PACKAGE
        modelshield-cli extract-plain PACKAGE OUTPUT
-Plain packages are unsigned and unencrypted.
+       modelshield-cli keygen NEW_KEY_DIR
+       modelshield-cli pack-signed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM
+       modelshield-cli verify PACKAGE TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]
+       modelshield-cli extract-signed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM [MODEL_ID MODEL_VERSION]
+Plain packages are unsigned. Both formats store unencrypted weights.
 ]=])
 set(code 2)
 set(out "")

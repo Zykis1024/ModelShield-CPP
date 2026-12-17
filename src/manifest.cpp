@@ -1,8 +1,10 @@
 #include "modelshield/package.hpp"
 #include "manifest.hpp"
+#include "signature.hpp"
 
 #include <algorithm>
 #include <charconv>
+#include <type_traits>
 #include <utility>
 
 namespace modelshield {
@@ -18,7 +20,7 @@ bool label(std::string_view value) {
            });
 }
 
-void validate(const PlainPackage& pkg) {
+void validate(const auto& pkg) {
     detail::validate_metadata(pkg.model_id, pkg.model_version);
     if (!pkg.payload.bytes || pkg.payload.bytes > max_payload_bytes) {
         throw PackageError("invalid_size");
@@ -76,26 +78,35 @@ void detail::validate_metadata(std::string_view id, std::string_view version) {
     }
 }
 
-std::string PlainPackage::manifest() const {
-    validate(*this);
-    return "{\"format\":\"modelshield-plain\",\"version\":1,\"model_id\":\"" + model_id +
-           "\",\"model_version\":\"" + model_version +
-           "\",\"payload\":\"weights.bin\",\"bytes\":" + std::to_string(payload.bytes) +
-           ",\"sha256\":\"" + payload.sha256 + "\"}\n";
+namespace {
+std::string encode(const auto& pkg, std::string prefix) {
+    validate(pkg);
+    return prefix + ",\"model_id\":\"" + pkg.model_id +
+           "\",\"model_version\":\"" + pkg.model_version +
+           "\",\"payload\":\"weights.bin\",\"bytes\":" + std::to_string(pkg.payload.bytes) +
+           ",\"sha256\":\"" + pkg.payload.sha256 + "\"}\n";
 }
 
-PlainPackage parse_plain_manifest(std::string_view bytes) {
+template <class Package>
+Package parse(std::string_view bytes) {
     if (bytes.empty() || bytes.size() > max_manifest_bytes) {
         throw PackageError("invalid_manifest_size");
     }
     Cursor cursor(bytes);
     cursor.expect("{\"format\":");
-    if (cursor.quoted() != "modelshield-plain") {
+    constexpr bool is_signed = std::is_same_v<Package, SignedPackage>;
+    if (cursor.quoted() != (is_signed ? "modelshield-signed" : "modelshield-plain")) {
         throw PackageError("unsupported_format");
     }
     cursor.expect(",\"version\":");
     if (cursor.number() != 1) {
         throw PackageError("unsupported_version");
+    }
+    if constexpr (is_signed) {
+        cursor.expect(",\"signature\":");
+        if (cursor.quoted() != "Ed25519") {
+            throw PackageError("unsupported_signature");
+        }
     }
     cursor.expect(",\"model_id\":");
     auto id = cursor.quoted();
@@ -109,8 +120,25 @@ PlainPackage parse_plain_manifest(std::string_view bytes) {
     if (!cursor.empty()) {
         throw PackageError("invalid_manifest");
     }
-    PlainPackage pkg{std::move(id), std::move(version), {size, std::move(digest)}};
+    Package pkg{std::move(id), std::move(version), {size, std::move(digest)}};
     validate(pkg);
     return pkg;
+}
+}  // namespace
+
+std::string PlainPackage::manifest() const {
+    return encode(*this, R"({"format":"modelshield-plain","version":1)");
+}
+
+std::string SignedPackage::manifest() const {
+    return encode(*this, R"({"format":"modelshield-signed","version":1,"signature":"Ed25519")");
+}
+
+PlainPackage parse_plain_manifest(std::string_view bytes) {
+    return parse<PlainPackage>(bytes);
+}
+
+SignedPackage detail::parse_signed_manifest(std::string_view bytes) {
+    return parse<SignedPackage>(bytes);
 }
 }  // namespace modelshield
