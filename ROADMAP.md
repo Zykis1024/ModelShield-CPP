@@ -13,8 +13,8 @@
 | 2 | [数字签名、清单与完整性验证 · 已完成](docs/phase-2-report.md) | D07–08 |
 | 3 | [权重加密、解密和安全打包 · 已完成](docs/phase-3-report.md) | D09–12 |
 | 4 | [llama.cpp 接入与原始 GGUF 推理基线 · 已完成](docs/phase-4-report.md) | D03–05 |
-| 5 | 安全模型加载 SDK，完成验签、解密、同句柄加载与失败隔离 | D13–15 |
-| 6 | 非流式 HTTP 推理 | D16–18 |
+| 5 | [安全模型加载 SDK · 已完成](docs/phase-5-report.md) | D13–15 |
+| 6 | 常驻非流式 HTTP 推理服务，接入 SecureModel、就绪检查、并发限制和超时取消 | D16–18 |
 | 7 | 自动化测试与性能实验 | D19 |
 | 8 | 容器与版本交付 | D20 |
 | 9 | SecureLLM 联调 | D21–25 |

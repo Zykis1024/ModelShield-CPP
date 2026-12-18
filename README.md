@@ -2,7 +2,9 @@
 
 C++20 模型文件保护 SDK 和命令行工具。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
 
-Phase 4 新增可选的 llama.cpp CPU 推理库和命令行工具，支持路径与文件句柄加载。原始模型基线和加密包工具仍然独立。
+Phase 5 的 `ModelShield::secure` 将加密包与 llama.cpp CPU 推理接通。在模型加载前验证发布方、指定版本、密文摘要以及每一个加密块。通过验证的文件句柄只借给引擎一次，首个请求开始前就会关闭。
+
+[安全加载 SDK](include/modelshield/secure_model.hpp) · [策略配置](include/modelshield/load_policy.hpp) · [Phase 5 验收与接入示例](docs/phase-5-report.md) · [配对实验数据](experiments/phase-5/macos-arm64.json)
 
 [Phase 4 验收与性能对照](docs/phase-4-report.md) · [原始样本](experiments/phase-4/macos-arm64.json) · [依赖与权重清单](inference/lock.json)
 
@@ -23,7 +25,7 @@ ctest --preset debug
 ./build/debug/modelshield-cli version
 ```
 
-应输出 `ModelShield 0.0.5`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
+应输出 `ModelShield 0.0.6`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
 
 | 预设 | 用途 | 目录 |
 |---|---|---|
@@ -31,11 +33,11 @@ ctest --preset debug
 | `release` | 优化构建，验证测试在优化后仍然执行 | `build/release` |
 | `sanitize` | 开启 AddressSanitizer 与 UndefinedBehaviorSanitizer | `build/sanitize` |
 
-将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 48 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
+将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 51 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
 
-## 运行本地 GGUF 推理
+## 构建推理库并验证原始 GGUF
 
-仅对可信的单文件 GGUF 做实验。此入口直接解析原始权重，未连接加密包验证。准备脚本使用 curl 下载锁定的 llama.cpp 源码与公开 Qwen 权重，合计约 533 MB。文件留在本地，已有文件会重新校验，摘要不匹配时停止。构建和生成均可离线进行。
+下面的路径与句柄模式用于可信单文件 GGUF 实验，原始权重不经过加密包验证。准备脚本使用 curl 下载锁定的 llama.cpp 源码与公开 Qwen 权重，合计约 533 MB。文件留在本地，已有文件会重新校验，摘要不匹配时停止。构建和生成均可离线进行。
 
 ```sh
 python3 -I tools/prepare_inference.py --model
@@ -51,6 +53,25 @@ ctest --preset inference
 需要对推理库和适配器一起做内存检查时，使用 [inference-sanitize 预设](docs/phase-4-report.md#内存检查与跨平台复验)。
 
 不下载权重时省略 `--model`，并在配置时传入 `-DMODELSHIELD_REAL_TESTS=OFF`。这样仍会编译推理入口并测试无效输入。Linux CI 在常规推送和拉取请求时检查推理构建与错误分支。手动运行工作流或推送含 `[gguf]` 标记的 main 提交会追加真实模型验证。
+
+## 通过安全加载 SDK 推理
+
+完成上面的真实模型构建后，运行以下命令。脚本使用临时签名密钥和数据密钥打包本地 Qwen，在删除签名私钥后对比原始与受保护路径的回答摘要，再检查同一进程反复加载和销毁后的文件描述符与驻留内存。请为密文包和临时明文预留约 1 GiB 额外空间。
+
+```sh
+python3 -I benchmarks/secure_inference.py --smoke
+```
+
+已有加密包时可直接使用以下参数。请将路径与预期版本替换成部署配置，使用当前用户所有、权限为 0700 的独立临时目录。临时文件在写入明文前取消目录项，文件系统仍可能把数据写到磁盘。
+
+```sh
+build/inference/modelshield-infer release.mspkg --loader sealed \
+  --public-key keys/publisher.pub.pem --data-key keys/release.key \
+  --model-id demo --model-version v1 --scratch runtime-private \
+  --max-mib 1024 --prompt '请只回答一个数字，二加二等于几？'
+```
+
+默认明文上限为 1 GiB。可用 `--payload-sha256` 额外绑定由可信发布配置提供的密文摘要。受保护模式校验失败会返回非零退出码，无原始模型回退。只有加载成功且临时句柄已关闭时才会输出 `ready`。
 
 ## 运行加密包演示
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ModelShield VERSION 0.0.5 LANGUAGES CXX)
+project(ModelShield VERSION 0.0.6 LANGUAGES CXX)
 
 include(CTest)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -33,7 +33,7 @@ set_target_properties(Sodium::Sodium PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${SODIUM_INCLUDE_DIR}")
 
 add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package.cpp
-    src/signature.cpp src/sealed_stream.cpp)
+    src/signature.cpp src/sealed_stream.cpp src/verified_input.cpp)
 target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto Sodium::Sodium)
 add_library(ModelShield::core ALIAS modelshield_core)
 target_compile_features(modelshield_core PUBLIC cxx_std_20)
@@ -90,6 +90,15 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/examples/signed_demo.py"
             --cli "$<TARGET_FILE:modelshield-cli>")
     set_tests_properties(signing.demo PROPERTIES TIMEOUT 45)
+
+    add_executable(verified_tests tests/verified.cpp)
+    target_link_libraries(verified_tests PRIVATE ModelShield::core)
+    target_include_directories(verified_tests PRIVATE src)
+    modelshield_defaults(verified_tests)
+    foreach(scenario IN ITEMS handoff policy abrupt_exit)
+        add_test(NAME verified.${scenario} COMMAND verified_tests ${scenario})
+        set_tests_properties(verified.${scenario} PROPERTIES TIMEOUT 30)
+    endforeach()
 
     add_executable(sealed_stream_tests tests/sealed_stream_tests.cpp)
     target_link_libraries(sealed_stream_tests PRIVATE ModelShield::core Sodium::Sodium)

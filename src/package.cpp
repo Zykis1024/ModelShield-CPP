@@ -3,6 +3,7 @@
 #include "signature.hpp"
 #include "sealed_stream.hpp"
 #include "file.hpp"
+#include "verified_input.hpp"
 
 #include <openssl/evp.h>
 #include <dirent.h>
@@ -373,7 +374,7 @@ Reader open_data_key(const fs::path& path) {
 
 SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_key,
                           const fs::path& data_key, const std::optional<ExpectedRelease>& expected,
-                          std::FILE* output) {
+                          const auto& open_destination) {
     auto dir = open_package(root, Layout::authenticated);
     const int fd = dirfd(dir.get());
     const auto pkg = detail::parse_sealed_manifest(authenticated_manifest(fd, trusted_public_key));
@@ -384,7 +385,7 @@ SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_k
     }
     auto secret = open_data_key(data_key);
     reject_member_key(secret, fd);
-    detail::decrypt_stream(payload.file.get(), output, secret.file.get(), pkg);
+    detail::decrypt_stream(payload.file.get(), open_destination(pkg), secret.file.get(), pkg);
     return pkg;
 }
 
@@ -395,6 +396,36 @@ void sign_and_publish(Stage& stage, EVP_PKEY* key, const std::string& bytes) {
     stage.publish(false);
 }
 }  // namespace
+
+detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const LoadPolicy& policy) {
+    if (policy.expected.model_id.empty() || policy.expected.model_version.empty() ||
+        !policy.max_plaintext_bytes || policy.max_plaintext_bytes > max_payload_bytes) {
+        throw PackageError("invalid_load_policy");
+    }
+    InputFile file;
+    auto pkg = read_sealed(package, policy.trusted_public_key, policy.data_key, policy.expected,
+        [&](const SealedPackage& release) {
+            if (release.plaintext_bytes > policy.max_plaintext_bytes) {
+                throw PackageError("plaintext_limit");
+            }
+            if (policy.payload_sha256 && *policy.payload_sha256 != release.payload.sha256) {
+                throw PackageError("payload_pin_mismatch");
+            }
+            file = private_scratch(policy.scratch_directory);
+            return file.get();
+        });
+    // The signed ciphertext digest, final tag and EOF have all been checked.
+    struct stat st{};
+    if (std::fflush(file.get()) != 0 || std::ferror(file.get()) ||
+        fstat(fileno(file.get()), &st) != 0 || st.st_nlink != 0 || st.st_size < 0 ||
+        static_cast<std::uint64_t>(st.st_size) != pkg.plaintext_bytes) {
+        throw PackageError("write_failed");
+    }
+    if (std::fseek(file.get(), 0, SEEK_SET) != 0 || std::ftell(file.get()) != 0) {
+        throw PackageError("scratch_rewind_failed");
+    }
+    return VerifiedInput(std::move(file), std::move(pkg));
+}
 
 FileInfo inspect_file(const fs::path& input) {
     auto reader = open_input(AT_FDCWD, input);
@@ -495,7 +526,8 @@ SealedPackage pack_sealed(const fs::path& input, const fs::path& destination,
 
 SealedPackage verify_sealed(const fs::path& package, const fs::path& trusted_public_key,
                             const fs::path& data_key, std::optional<ExpectedRelease> expected) {
-    return read_sealed(package, trusted_public_key, data_key, expected, nullptr);
+    return read_sealed(package, trusted_public_key, data_key, expected,
+                       [](const auto&) -> std::FILE* { return nullptr; });
 }
 
 SealedPackage extract_sealed(const fs::path& package, const fs::path& destination,
@@ -503,7 +535,8 @@ SealedPackage extract_sealed(const fs::path& package, const fs::path& destinatio
                              std::optional<ExpectedRelease> expected) {
     Stage stage(destination);
     auto out = open_output(stage.path(payload_name));
-    const auto pkg = read_sealed(package, trusted_public_key, data_key, expected, out.get());
+    const auto pkg = read_sealed(package, trusted_public_key, data_key, expected,
+                                 [&](const auto&) { return out.get(); });
     finish(out);
     stage.publish(true);
     return pkg;

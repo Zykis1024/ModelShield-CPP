@@ -45,15 +45,30 @@ target_compile_features(modelshield_inference PUBLIC cxx_std_20)
 target_link_libraries(modelshield_inference PRIVATE llama)
 modelshield_defaults(modelshield_inference)
 
+add_library(modelshield_secure STATIC secure_model.cpp)
+add_library(ModelShield::secure ALIAS modelshield_secure)
+target_include_directories(modelshield_secure PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(modelshield_secure PUBLIC ModelShield::core ModelShield::inference)
+modelshield_defaults(modelshield_secure)
+
 add_executable(modelshield-infer main.cpp)
 target_compile_definitions(modelshield-infer PRIVATE LLAMA_REVISION="${revision}")
-target_link_libraries(modelshield-infer PRIVATE ModelShield::inference llama)
+target_link_libraries(modelshield-infer PRIVATE ModelShield::secure ModelShield::inference llama)
 target_include_directories(modelshield-infer SYSTEM PRIVATE "${llama_cpp_SOURCE_DIR}/vendor")
 modelshield_defaults(modelshield-infer)
 set_target_properties(modelshield-infer upstream-simple PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
 if(BUILD_TESTING)
+    add_executable(secure_sdk_tests "${PROJECT_SOURCE_DIR}/tests/secure_sdk.cpp")
+    target_link_libraries(secure_sdk_tests PRIVATE ModelShield::secure)
+    modelshield_defaults(secure_sdk_tests)
+    foreach(case IN ITEMS auth integrity failure cli)
+        add_test(NAME secure.${case} COMMAND "${Python3_EXECUTABLE}" -I
+            "${PROJECT_SOURCE_DIR}/tests/secure.py" "$<TARGET_FILE:modelshield-cli>"
+            "$<TARGET_FILE:secure_sdk_tests>" "$<TARGET_FILE:modelshield-infer>" "${case}")
+        set_tests_properties(secure.${case} PROPERTIES TIMEOUT 90)
+    endforeach()
     set(probe "${PROJECT_SOURCE_DIR}/tests/inference.py")
     add_test(NAME inference.invalid COMMAND "${Python3_EXECUTABLE}" -I "${probe}"
         "$<TARGET_FILE:modelshield-infer>" invalid)
@@ -72,6 +87,11 @@ if(BUILD_TESTING)
             add_test(NAME inference.${case} COMMAND "${Python3_EXECUTABLE}" -I "${probe}"
                 "$<TARGET_FILE:modelshield-infer>" "${case}" "${weights}")
         endforeach()
+        add_test(NAME secure.real COMMAND "${Python3_EXECUTABLE}" -I
+            "${PROJECT_SOURCE_DIR}/benchmarks/secure_inference.py" --smoke
+            --build "$<TARGET_FILE_DIR:modelshield-infer>" --probe "$<TARGET_FILE:secure_sdk_tests>")
+        set_tests_properties(secure.real PROPERTIES FIXTURES_REQUIRED verified_model
+            TIMEOUT 600 RUN_SERIAL TRUE)
         set_tests_properties(inference.sdk inference.isolation inference.context PROPERTIES
             FIXTURES_REQUIRED verified_model TIMEOUT 180 RUN_SERIAL TRUE)
     endif()

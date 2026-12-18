@@ -45,7 +45,7 @@ jobs:
           build/${{ matrix.preset }}/modelshield-cli version
 
   inference:
-    name: Linux / raw GGUF
+    name: Linux / raw and sealed GGUF
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -60,10 +60,10 @@ jobs:
       - name: Build CPU adapter
         run: |
           cmake --preset inference -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG" -DMODELSHIELD_REAL_TESTS=ON
-          cmake --build --preset inference --target modelshield-infer inference_sdk_tests --parallel 2
-          ctest --preset inference -R '^inference[.]invalid$'
+          cmake --build --preset inference --target modelshield-cli modelshield-infer inference_sdk_tests secure_sdk_tests --parallel 2
+          ctest --preset inference -R '^(inference[.]invalid|secure[.](auth|integrity|failure|cli))$'
       - name: Verify and exercise public Qwen weights on demand
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gguf]'))
         run: |
           python3 -I tools/prepare_inference.py --model
-          ctest --preset inference -R '^inference[.]'
+          ctest --preset inference -R '^(inference[.]|secure[.]real$)'
