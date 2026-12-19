@@ -29,6 +29,9 @@ struct GenerationOptions {
     // runs on the calling thread, never on ggml's worker threads.
     std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::time_point::max();
     std::function<bool()> cancelled{};
+    // Optional thread-safe, nonblocking probe for long CPU graph evaluations.
+    // Keep its result latched for the next caller-thread checkpoint.
+    std::function<bool()> cpu_cancelled{};
 
     void checkpoint() const {
         if (std::chrono::steady_clock::now() >= deadline) {

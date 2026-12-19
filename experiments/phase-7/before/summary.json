@@ -1,0 +1,551 @@
+{
+  "version": "ModelShield 0.0.8",
+  "env": {
+    "schema": 1,
+    "profile": "full",
+    "os": "Darwin",
+    "kernel": "27.2.0",
+    "arch": "arm64",
+    "cpu": "Apple M5",
+    "threads": 4,
+    "ctx": 1024,
+    "max_tokens": 16,
+    "prompt_sha256": "fd42a297cc8db1dcac32d6a4a6c7fdf0446826e08e51af96d4b81977e9f012dc",
+    "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "llama_revision": "7b923e60af99239b876f33c192b736623ab573cf",
+    "soak": 1200,
+    "rounds": 6,
+    "warmups": 3,
+    "samples": 30,
+    "waves": 20,
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "flags": "-O3 -DNDEBUG",
+    "native": "OFF"
+  },
+  "answer_sha256": "9d76790e4e8a905c001fe59cd3829e8bc11df794f92db71c4dd41bacb73b3270",
+  "pack_ms": 1551.216,
+  "paired": {
+    "median_delta_ms": 1604.4286,
+    "median_increase_pct": 719.34,
+    "pairs": [
+      1601.4482,
+      1575.8935,
+      1613.4321,
+      1621.9832,
+      1582.1302,
+      1607.409
+    ]
+  },
+  "paths": {
+    "raw": {
+      "startup": {
+        "ready_ms": {
+          "n": 6,
+          "minimum": 194.0685,
+          "p50": 223.3555,
+          "maximum": 230.857,
+          "p95": null,
+          "p99": null
+        },
+        "engine_ms": {
+          "n": 6,
+          "minimum": 188.35942,
+          "p50": 216.7502,
+          "maximum": 223.74021,
+          "p95": null,
+          "p99": null
+        },
+        "peak_mib": {
+          "n": 6,
+          "minimum": 540.047,
+          "p50": 540.125,
+          "maximum": 542.531,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "hot": {
+        "engine_ms": {
+          "n": 30,
+          "minimum": 134.6378,
+          "p50": 135.5148,
+          "maximum": 136.7409,
+          "p95": 136.1518,
+          "p99": null
+        },
+        "ttft_ms": {
+          "n": 30,
+          "minimum": 44.624,
+          "p50": 44.8834,
+          "maximum": 45.9572,
+          "p95": 45.4307,
+          "p99": null
+        },
+        "tokens_s": {
+          "n": 30,
+          "minimum": 164.8727,
+          "p50": 165.6943,
+          "maximum": 167.3702,
+          "p95": 166.9503,
+          "p99": null
+        }
+      }
+    },
+    "sealed": {
+      "startup": {
+        "ready_ms": {
+          "n": 6,
+          "minimum": 1795.5167,
+          "p50": 1819.5314,
+          "maximum": 1845.8343,
+          "p95": null,
+          "p99": null
+        },
+        "engine_ms": {
+          "n": 6,
+          "minimum": 187.71104,
+          "p50": 191.1446,
+          "maximum": 224.95379,
+          "p95": null,
+          "p99": null
+        },
+        "peak_mib": {
+          "n": 6,
+          "minimum": 542.703,
+          "p50": 542.781,
+          "maximum": 545.422,
+          "p95": null,
+          "p99": null
+        },
+        "manifest_ms": {
+          "n": 6,
+          "minimum": 0.98104,
+          "p50": 0.9878,
+          "maximum": 2.977,
+          "p95": null,
+          "p99": null
+        },
+        "stream_ms": {
+          "n": 6,
+          "minimum": 1592.38767,
+          "p50": 1603.423,
+          "maximum": 1644.50679,
+          "p95": null,
+          "p99": null
+        },
+        "verify_decrypt_ms": {
+          "n": 6,
+          "minimum": 1593.71746,
+          "p50": 1605.7615,
+          "maximum": 1645.85379,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "hot": {
+        "engine_ms": {
+          "n": 30,
+          "minimum": 134.9888,
+          "p50": 135.8729,
+          "maximum": 138.9734,
+          "p95": 137.1452,
+          "p99": null
+        },
+        "ttft_ms": {
+          "n": 30,
+          "minimum": 44.6349,
+          "p50": 44.8959,
+          "maximum": 45.788,
+          "p95": 45.4408,
+          "p99": null
+        },
+        "tokens_s": {
+          "n": 30,
+          "minimum": 160.5353,
+          "p50": 165.4536,
+          "maximum": 166.6659,
+          "p95": 166.3734,
+          "p99": null
+        }
+      }
+    },
+    "http": {
+      "startup": {
+        "ready_ms": {
+          "n": 6,
+          "minimum": 1802.6393,
+          "p50": 1807.6726,
+          "maximum": 1902.2357,
+          "p95": null,
+          "p99": null
+        },
+        "engine_ms": {
+          "n": 6,
+          "minimum": 189.38538,
+          "p50": 190.7431,
+          "maximum": 197.05417,
+          "p95": null,
+          "p99": null
+        },
+        "peak_mib": {
+          "n": 6,
+          "minimum": 543.391,
+          "p50": 543.4455,
+          "maximum": 547.672,
+          "p95": null,
+          "p99": null
+        },
+        "manifest_ms": {
+          "n": 6,
+          "minimum": 0.99254,
+          "p50": 1.0101,
+          "maximum": 1.11742,
+          "p95": null,
+          "p99": null
+        },
+        "stream_ms": {
+          "n": 6,
+          "minimum": 1600.26754,
+          "p50": 1604.1599,
+          "maximum": 1689.30683,
+          "p95": null,
+          "p99": null
+        },
+        "verify_decrypt_ms": {
+          "n": 6,
+          "minimum": 1601.68958,
+          "p50": 1605.556,
+          "maximum": 1690.8305,
+          "p95": null,
+          "p99": null
+        }
+      },
+      "hot": {
+        "engine_ms": {
+          "n": 30,
+          "minimum": 139.1431,
+          "p50": 140.0138,
+          "maximum": 142.137,
+          "p95": 141.0545,
+          "p99": null
+        },
+        "ttft_ms": {
+          "n": 30,
+          "minimum": 44.9091,
+          "p50": 45.3572,
+          "maximum": 45.8167,
+          "p95": 45.6738,
+          "p99": null
+        },
+        "tokens_s": {
+          "n": 30,
+          "minimum": 154.6828,
+          "p50": 158.7745,
+          "maximum": 159.8027,
+          "p95": 159.6407,
+          "p99": null
+        },
+        "ms": {
+          "n": 30,
+          "minimum": 139.6891,
+          "p50": 140.4812,
+          "maximum": 142.5216,
+          "p95": 141.5857,
+          "p99": null
+        }
+      }
+    }
+  },
+  "inputs": {
+    "16": {
+      "engine_ms": {
+        "n": 12,
+        "minimum": 139.7425,
+        "p50": 141.179,
+        "maximum": 142.3992,
+        "p95": null,
+        "p99": null
+      },
+      "ttft_ms": {
+        "n": 12,
+        "minimum": 45.0962,
+        "p50": 46.1398,
+        "maximum": 46.5653,
+        "p95": null,
+        "p99": null
+      },
+      "tokens_s": {
+        "n": 12,
+        "minimum": 157.0484,
+        "p50": 157.9367,
+        "maximum": 159.8624,
+        "p95": null,
+        "p99": null
+      },
+      "ms": {
+        "n": 12,
+        "minimum": 140.1825,
+        "p50": 141.6576,
+        "maximum": 142.9555,
+        "p95": null,
+        "p99": null
+      }
+    },
+    "80": {
+      "engine_ms": {
+        "n": 12,
+        "minimum": 302.945,
+        "p50": 310.2238,
+        "maximum": 331.4904,
+        "p95": null,
+        "p99": null
+      },
+      "ttft_ms": {
+        "n": 12,
+        "minimum": 206.6205,
+        "p50": 214.184,
+        "maximum": 222.0032,
+        "p95": null,
+        "p99": null
+      },
+      "tokens_s": {
+        "n": 12,
+        "minimum": 137.306,
+        "p50": 156.365,
+        "maximum": 157.0035,
+        "p95": null,
+        "p99": null
+      },
+      "ms": {
+        "n": 12,
+        "minimum": 303.4822,
+        "p50": 310.7142,
+        "maximum": 332.0168,
+        "p95": null,
+        "p99": null
+      }
+    },
+    "208": {
+      "engine_ms": {
+        "n": 12,
+        "minimum": 640.8112,
+        "p50": 657.2886,
+        "maximum": 686.8842,
+        "p95": null,
+        "p99": null
+      },
+      "ttft_ms": {
+        "n": 12,
+        "minimum": 539.77,
+        "p50": 558.4679,
+        "maximum": 588.2659,
+        "p95": null,
+        "p99": null
+      },
+      "tokens_s": {
+        "n": 12,
+        "minimum": 146.8471,
+        "p50": 152.3813,
+        "maximum": 153.1024,
+        "p95": null,
+        "p99": null
+      },
+      "ms": {
+        "n": 12,
+        "minimum": 641.3615,
+        "p50": 657.8872,
+        "maximum": 687.342,
+        "p95": null,
+        "p99": null
+      }
+    }
+  },
+  "pressure": {
+    "1": {
+      "total": 20,
+      "success": 20,
+      "busy": 0,
+      "busy_pct": 0.0,
+      "successful_rps": 7.022,
+      "success_ms": {
+        "n": 20,
+        "minimum": 140.9405,
+        "p50": 142.2337,
+        "maximum": 144.162,
+        "p95": 143.2262,
+        "p99": null
+      },
+      "busy_ms": null
+    },
+    "2": {
+      "total": 40,
+      "success": 20,
+      "busy": 20,
+      "busy_pct": 50.0,
+      "successful_rps": 6.948,
+      "success_ms": {
+        "n": 20,
+        "minimum": 141.0139,
+        "p50": 142.634,
+        "maximum": 168.504,
+        "p95": 146.3971,
+        "p99": null
+      },
+      "busy_ms": {
+        "n": 20,
+        "minimum": 0.2028,
+        "p50": 0.3597,
+        "maximum": 0.433,
+        "p95": 0.4112,
+        "p99": null
+      }
+    },
+    "4": {
+      "total": 80,
+      "success": 20,
+      "busy": 60,
+      "busy_pct": 75.0,
+      "successful_rps": 7.01,
+      "success_ms": {
+        "n": 20,
+        "minimum": 141.1537,
+        "p50": 142.5613,
+        "maximum": 144.7254,
+        "p95": 144.3513,
+        "p99": null
+      },
+      "busy_ms": {
+        "n": 60,
+        "minimum": 0.2791,
+        "p50": 0.4688,
+        "maximum": 0.6812,
+        "p95": 0.6121,
+        "p99": null
+      }
+    },
+    "8": {
+      "total": 160,
+      "success": 20,
+      "busy": 140,
+      "busy_pct": 87.5,
+      "successful_rps": 6.957,
+      "success_ms": {
+        "n": 20,
+        "minimum": 141.1217,
+        "p50": 142.6998,
+        "maximum": 154.3999,
+        "p95": 152.284,
+        "p99": null
+      },
+      "busy_ms": {
+        "n": 140,
+        "minimum": 0.403,
+        "p50": 0.7835,
+        "maximum": 1.0951,
+        "p95": 1.0525,
+        "p99": 1.0946
+      }
+    }
+  },
+  "recovery": {
+    "timeout": {
+      "occupied_ms": {
+        "n": 5,
+        "minimum": 11,
+        "p50": 11,
+        "maximum": 13,
+        "p95": null,
+        "p99": null
+      },
+      "idle_ms": {
+        "n": 5,
+        "minimum": 0.2312,
+        "p50": 0.2773,
+        "maximum": 0.3299,
+        "p95": null,
+        "p99": null
+      },
+      "next_ms": {
+        "n": 5,
+        "minimum": 142.0999,
+        "p50": 142.9331,
+        "maximum": 156.4984,
+        "p95": null,
+        "p99": null
+      }
+    },
+    "disconnect": {
+      "occupied_ms": {
+        "n": 5,
+        "minimum": 1197,
+        "p50": 1212,
+        "maximum": 1240,
+        "p95": null,
+        "p99": null
+      },
+      "idle_ms": {
+        "n": 5,
+        "minimum": 1168.047,
+        "p50": 1182.3719,
+        "maximum": 1210.689,
+        "p95": null,
+        "p99": null
+      },
+      "next_ms": {
+        "n": 5,
+        "minimum": 144.0163,
+        "p50": 144.3232,
+        "maximum": 153.381,
+        "p95": null,
+        "p99": null
+      }
+    }
+  },
+  "invalid": {
+    "status": 503,
+    "engine_calls": 0,
+    "attempts": 0
+  },
+  "final": {
+    "attempts": 1372,
+    "busy": false,
+    "loads": 1,
+    "status": "ready"
+  },
+  "soak": {
+    "duration_s": 183.044,
+    "latency": {
+      "n": 1200,
+      "minimum": 142.1542,
+      "p50": 153.1005,
+      "maximum": 248.3112,
+      "p95": 157.8152,
+      "p99": 168.3798
+    },
+    "rss_kib": {
+      "block": 60,
+      "first": 548992.0,
+      "last": 548976.0,
+      "delta": -16.0,
+      "slope_per_1000": 0.0,
+      "maximum": 548992
+    },
+    "fds": {
+      "block": 60,
+      "first": 6.0,
+      "last": 6.0,
+      "delta": 0.0,
+      "slope_per_1000": 0.0,
+      "maximum": 6
+    },
+    "latency_trend": {
+      "block": 60,
+      "first": 144.1162,
+      "last": 153.50565,
+      "delta": 9.3895,
+      "slope_per_1000": 7.4284,
+      "maximum": 248.3112
+    },
+    "peak_mib": 576.828
+  }
+}

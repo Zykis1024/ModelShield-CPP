@@ -13,17 +13,19 @@ int run(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE --scratch DIR "
                      "--model-id ID --model-version VERSION [--payload-sha256 HEX] [--max-mib N] "
-                     "[--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n";
+                     "[--metrics 0|1] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n";
         return 0;
     }
     http::Config config;
     LoadPolicy policy;
+    LoadReport metrics;
     std::set<std::string_view> seen;
     for (int i = 2; i < argc; i += 2) {
         const std::string_view flag = argv[i];
         if (i + 1 >= argc || !seen.insert(flag).second) return 2;
         const auto* value = argv[i + 1];
         if (flag == "--public-key") policy.trusted_public_key = value;
+        else if (flag == "--metrics") config.metrics = http::number(value, 0, 1) ? &metrics : nullptr;
         else if (flag == "--data-key") policy.data_key = value;
         else if (flag == "--scratch") policy.scratch_directory = value;
         else if (flag == "--model-id") policy.expected.model_id = value;
@@ -45,7 +47,7 @@ int run(int argc, char** argv) {
     }
     llama_log_set([](ggml_log_level, const char*, void*) {}, nullptr);
     return http::serve(config, [&] {
-        auto model = std::make_shared<SecureModel>(argv[1], policy);
+        auto model = std::make_shared<SecureModel>(argv[1], policy, config.metrics);
         if (config.inference.context > model->trained_context()) throw InferenceError("invalid_context");
         return [model](const auto& messages, GenerationOptions options) {
             return model->generate(messages, std::move(options));

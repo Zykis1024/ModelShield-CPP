@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include <array>
+#include <atomic>
 #include <iostream>
 #include <string_view>
 
@@ -54,6 +55,13 @@ void exercise(File file) {
     rejects("invalid_messages", [&] { (void)model.generate({{"user", std::string("a\0b", 3)}}); });
     rejects("invalid_options", [&] { (void)model.generate(a, {64, 64, 1}); });
     rejects("context_overflow", [&] { (void)model.generate(a, {64, 63, 1}); });
+    // Only the CPU callback can set this flag. No timing threshold required.
+    std::atomic_bool aborted{false};
+    GenerationOptions opt{128, 4, 1};
+    opt.cancelled = [&] { return aborted.load(); };
+    opt.cpu_cancelled = [&] { aborted = true; return true; };
+    rejects("generation_cancelled", [&] { (void)model.generate(a, opt); });
+    require(aborted, "CPU abort callback did not run");
     const auto answer = model.generate(a, {128, 1, 1});
     require(answer.initial_kv_position == -1 && answer.generated_tokens == 1 &&
             answer.finish_reason == "length" && answer.decode_ms == 0, "recovery failed");

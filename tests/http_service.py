@@ -72,6 +72,8 @@ def server(*args):
               "unexpected diagnostic data")
         events.extend(json.loads(line) for line in out.splitlines())
         check(events[-1]["event"] == "stopped", "missing shutdown event")
+        check(not any({"manifest_ms", "fds", "rss_kib", "first_token_ms"} & set(e) for e in events),
+              "metrics must remain opt-in")
 
 
 def wait_state(port, wanted="ready", busy=None, timeout=90):

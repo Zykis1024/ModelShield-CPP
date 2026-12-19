@@ -12,7 +12,10 @@ SecureModel::SecureModel(const std::filesystem::path& package, const LoadPolicy&
     auto& stats = report ? *report : local;
     stats = {};
     const auto start = Clock::now();
-    auto input = detail::VerifiedInput::open(package, policy);
+    detail::VerificationTimes times;
+    auto input = detail::VerifiedInput::open(package, policy, &times);
+    stats.manifest_ms = times.manifest_ms;
+    stats.stream_ms = times.stream_ms;
     release_ = input.metadata();
     const auto verified = Clock::now();
     stats.verify_decrypt_ms = Milliseconds(verified - start).count();

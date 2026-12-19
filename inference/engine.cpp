@@ -184,11 +184,17 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
     params.n_threads_batch = opt.threads;
     params.offload_kqv = false;
     opt.checkpoint();
-    if (opt.deadline != Clock::time_point::max()) {
+    if (opt.deadline != Clock::time_point::max() || opt.cpu_cancelled) {
         // The context and CPU workers are destroyed before opt leaves scope.
         params.abort_callback_data = &opt;
         params.abort_callback = [](void* data) noexcept {
-            return Clock::now() >= static_cast<const GenerationOptions*>(data)->deadline;
+            const auto& request = *static_cast<const GenerationOptions*>(data);
+            if (Clock::now() >= request.deadline) return true;
+            try {
+                return request.cpu_cancelled && request.cpu_cancelled();
+            } catch (...) {
+                return true;  // never propagate C++ exceptions through the C callback
+            }
         };
     }
     {

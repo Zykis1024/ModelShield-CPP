@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -374,10 +375,15 @@ Reader open_data_key(const fs::path& path) {
 
 SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_key,
                           const fs::path& data_key, const std::optional<ExpectedRelease>& expected,
-                          const auto& open_destination) {
+                          const auto& open_destination, detail::VerificationTimes* times = nullptr) {
+    using Clock = std::chrono::steady_clock;
+    using Millis = std::chrono::duration<double, std::milli>;
     auto dir = open_package(root, Layout::authenticated);
     const int fd = dirfd(dir.get());
-    const auto pkg = detail::parse_sealed_manifest(authenticated_manifest(fd, trusted_public_key));
+    const auto begin = Clock::now();
+    const auto bytes = authenticated_manifest(fd, trusted_public_key);
+    if (times) times->manifest_ms = Millis(Clock::now() - begin).count();
+    const auto pkg = detail::parse_sealed_manifest(bytes);
     check_release(pkg, expected);
     auto payload = open_input(fd, payload_name);
     if (payload.size != pkg.payload.bytes) {
@@ -385,7 +391,10 @@ SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_k
     }
     auto secret = open_data_key(data_key);
     reject_member_key(secret, fd);
-    detail::decrypt_stream(payload.file.get(), open_destination(pkg), secret.file.get(), pkg);
+    auto* destination = open_destination(pkg);
+    const auto start = Clock::now();
+    detail::decrypt_stream(payload.file.get(), destination, secret.file.get(), pkg);
+    if (times) times->stream_ms = Millis(Clock::now() - start).count();
     return pkg;
 }
 
@@ -397,7 +406,8 @@ void sign_and_publish(Stage& stage, EVP_PKEY* key, const std::string& bytes) {
 }
 }  // namespace
 
-detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const LoadPolicy& policy) {
+detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const LoadPolicy& policy,
+                                                  detail::VerificationTimes* times) {
     if (policy.expected.model_id.empty() || policy.expected.model_version.empty() ||
         !policy.max_plaintext_bytes || policy.max_plaintext_bytes > max_payload_bytes) {
         throw PackageError("invalid_load_policy");
@@ -413,7 +423,7 @@ detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const
             }
             file = private_scratch(policy.scratch_directory);
             return file.get();
-        });
+        }, times);
     // The signed ciphertext digest, final tag and EOF have all been checked.
     struct stat st{};
     if (std::fflush(file.get()) != 0 || std::ferror(file.get()) ||

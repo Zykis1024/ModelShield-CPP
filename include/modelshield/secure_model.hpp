@@ -11,6 +11,9 @@ struct LoadReport {
     double verify_decrypt_ms = 0;
     double engine_ms = 0;
     bool ready = false;
+    // Non-overlapping subsets of verify_decrypt_ms, not additional costs.
+    double manifest_ms = 0;
+    double stream_ms = 0;
 };
 
 // Serial, eagerly loaded model. No plaintext filename, key or input handle

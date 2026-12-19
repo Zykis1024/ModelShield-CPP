@@ -2,6 +2,10 @@
 
 C++20 模型文件保护 SDK、命令行工具与本地 HTTP 服务。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
 
+Phase 7 为原始句柄、加密包和常驻 HTTP 服务提供一键验收。包含启动与生成分段计时、同步并发、超时与断连恢复、连续请求资源采样和离线回放。服务在 CPU 计算过程中也能响应客户端断连。
+
+[实验报告](docs/phase-7-report.md) · [性能图表](experiments/phase-7/dashboard.svg) · [原始数据](experiments/phase-7/observations.jsonl) · [一键验收脚本](benchmarks/acceptance.py)
+
 Phase 6 的 `modelshield-server` 在启动时加载一次加密模型，通过本机 HTTP 提供独立的非流式对话。支持存活与就绪探针、单推理槽、生成超时、断连取消和停机清理。
 
 [HTTP v1 接口](contracts/http/v1/README.md) · [服务端实现](server/service.cpp) · [Phase 6 验收](docs/phase-6-report.md) · [真实请求记录](experiments/phase-6/macos-arm64.json)
@@ -29,7 +33,7 @@ ctest --preset debug
 ./build/debug/modelshield-cli version
 ```
 
-应输出 `ModelShield 0.0.7`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
+应输出 `ModelShield 0.0.8`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
 
 | 预设 | 用途 | 目录 |
 |---|---|---|
@@ -37,7 +41,7 @@ ctest --preset debug
 | `release` | 优化构建，验证测试在优化后仍然执行 | `build/release` |
 | `sanitize` | 开启 AddressSanitizer 与 UndefinedBehaviorSanitizer | `build/sanitize` |
 
-将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 51 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
+将上述配置、构建和测试命令里的 `debug` 同时换成对应预设名即可。三个预设各运行相同的 52 条测试。GitHub Actions 对 main 推送和拉取请求执行 Linux 验证。
 
 ## 构建推理库并验证原始 GGUF
 
@@ -57,6 +61,22 @@ ctest --preset inference
 需要对推理库和适配器一起做内存检查时，使用 [inference-sanitize 预设](docs/phase-4-report.md#内存检查与跨平台复验)。
 
 不下载权重时省略 `--model`，并在配置时传入 `-DMODELSHIELD_REAL_TESTS=OFF`。这样仍会编译推理入口并测试无效输入。Linux CI 在常规推送和拉取请求时检查推理构建与错误分支。手动运行工作流或推送含 `[gguf]` 标记的 main 提交会追加真实模型验证。
+
+## 一键验收与性能回归
+
+在已准备权重和依赖的仓库根目录运行以下命令。脚本会离线校验输入、配置并构建 Release、执行 CTest，再用临时密钥打包并验证三条路径。所有服务仅监听本机回环端口，测试结束时退出。
+
+```sh
+python3 -I benchmarks/acceptance.py
+```
+
+完整实验包括 1,200 次连续请求，输出在 `build/acceptance/` 下的独立目录。每次保留 JSONL 逐次记录、JSON 汇总、SVG 图表和判定结果。可用 `--smoke` 快速验证功能。若只想查看已有结果，可执行下面的命令，无需模型、编译器或网络。
+
+```sh
+python3 -I benchmarks/acceptance.py --replay experiments/phase-7/observations.jsonl
+```
+
+在同一台机器上另跑完整实验时，可加 `--baseline experiments/phase-7/summary.json`。请使用与本机匹配的基线。工作量、CPU、内核、编译配置或依赖不一致时拒绝比较。详见[采样口径和回归阈值](docs/phase-7-report.md)。
 
 ## 启动本机常驻服务
 

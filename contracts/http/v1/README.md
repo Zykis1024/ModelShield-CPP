@@ -21,6 +21,7 @@ build/inference/modelshield-server release.mspkg \
 | `--max-tokens` | 128，范围 1–2048，必须小于上下文 |
 | `--timeout-ms` | 15000，范围 1–120000，计时起点为获得推理槽 |
 | `--max-mib` | 1024，范围 1–65536，限制明文权重大小 |
+| `--metrics` | 0 或 1，默认 0。启用时仅向进程标准输出追加耗时、token 数、初始 KV 位置和进程资源计数，HTTP 响应不变 |
 | `--payload-sha256` | 可选，指定从可信渠道取得的密文 SHA-256 |
 
 ## 调用约定
@@ -37,7 +38,7 @@ build/inference/modelshield-server release.mspkg \
 - `model` 和 `messages` 必填。消息共 1–32 条，每条仅含 role 和 content。可有一条起始 system，随后 user 与 assistant 轮流出现，最终为 user。内容去除首尾 ASCII 空白后为 1–4096 个 Unicode 码点，不允许 NUL。
 - `stream` 可省略，若提供只能是布尔 false。`max_tokens` 可省略，若提供须为 1 到部署上限的整数。应用聊天模板后，输入 token 与预留输出之和不得超出上下文。
 - `X-Request-ID` 可选，建议使用网关生成的不含个人信息的标识，最多 64 个 ASCII 字母、数字、下划线、点或短横线。未提供时生成进程内序号。响应头回传 ID，推理日志包含该值。禁止使用凭据或对话内容作为 ID。
-- `X-Timeout-Ms` 可选，只允许缩短服务端配置的生成预算。消费端的网络等待时间应留出解析、取消和响应写入余量。连接中断与停机均请求取消。客户端请等到响应完成后再关闭连接。
+- `X-Timeout-Ms` 可选，只允许缩短服务端配置的生成预算。消费端的网络等待时间应留出解析、取消和响应写入余量。连接中断与停机均请求取消。CPU 批次内用回调检查取消状态，套接字轮询最小间隔 5 ms。实际回收时间还受计算节点耗时和线程调度影响。客户端请等到响应完成后再关闭连接。
 - 成功时返回一个 assistant 回复，`finish_reason` 为 `stop` 或 `length`。不保存上一轮对话，多轮历史由调用者显式提供。错误仅含固定 code 和 message。网关不得在错误时自动转发到云端。
 
 | HTTP 状态 | 常见 code | 含义 |

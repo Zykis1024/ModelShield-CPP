@@ -33,3 +33,4 @@
 /packages/
 *.mspkg/
 .modelshield-*/
+__pycache__/

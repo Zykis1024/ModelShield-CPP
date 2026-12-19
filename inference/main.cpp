@@ -121,6 +121,8 @@ void run(int argc, char** argv, LoadReport& report) {
               {"threads", opt.threads}, {"ctx", opt.context}, {"max_tokens", opt.max_tokens},
               {"peak_rss_mib", peak_mib()}};
         if (sealed) {
+            ready["manifest_ms"] = report.manifest_ms;
+            ready["stream_ms"] = report.stream_ms;
             ready["engine_calls"] = report.engine_calls;
             ready["verify_decrypt_ms"] = report.verify_decrypt_ms;
             ready["engine_ms"] = report.engine_ms;

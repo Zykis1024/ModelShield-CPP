@@ -1,10 +1,12 @@
 #pragma once
 
 #include <string_view>
-#include "modelshield/inference.hpp"
+#include "modelshield/secure_model.hpp"
 
 namespace modelshield::http {
 struct Config {
+    // Opt-in diagnostics for the local benchmark. Never sent over HTTP.
+    LoadReport* metrics = nullptr;
     int port = 8080;  // zero lets the OS pick a loopback port
     int timeout_ms = 15000;
     GenerationOptions inference{1024, 128, 4};

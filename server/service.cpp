@@ -1,4 +1,5 @@
 #include "service.hpp"
+#include "process_stats.hpp"
 
 #include <cpp-httplib/httplib.h>
 #include <nlohmann/json.hpp>
@@ -162,8 +163,28 @@ struct Service {
         } release{busy};
         const auto start = Clock::now();
         options.deadline = start + std::chrono::milliseconds(timeout);
-        options.cancelled = [&req] { return stopping.load() || req.is_connection_closed(); };
+        // The handler owns the socket until synchronous generate() has joined
+        // all CPU work. Limit socket probes to one per 5 ms inside a batch.
+        std::atomic_bool disconnected{false};
+        std::atomic<Clock::rep> next_probe{start.time_since_epoch().count()};
+        const auto closed = [&] {
+            if (stopping || disconnected) return true;
+            if (req.is_connection_closed()) disconnected = true;
+            return disconnected.load();
+        };
+        options.cancelled = closed;
+        options.cpu_cancelled = [&] {
+            if (stopping || disconnected) return true;
+            const auto now = Clock::now();
+            auto next = next_probe.load();
+            if (now.time_since_epoch().count() < next ||
+                !next_probe.compare_exchange_strong(next, (now + 5ms).time_since_epoch().count())) {
+                return false;
+            }
+            return closed();
+        };
         const auto serial = ++attempts;
+        Json event = Json::object();
         const char* outcome = "ok";
         try {
             options.checkpoint();
@@ -171,6 +192,14 @@ struct Service {
             options.checkpoint();
             if (output.text.empty() || (output.finish_reason != "length" && output.finish_reason != "stop")) {
                 throw InferenceError("invalid_output");
+            }
+            if (config.metrics) {
+                event["prompt_tokens"] = output.prompt_tokens;
+                event["generated_tokens"] = output.generated_tokens;
+                event["first_token_ms"] = output.first_token_ms;
+                event["decode_ms"] = output.decode_ms;
+                event["total_ms"] = output.total_ms;
+                event["initial_kv_position"] = output.initial_kv_position;
             }
             Json choice = {{"index", 0}, {"finish_reason", output.finish_reason},
                            {"message", {{"role", "assistant"}, {"content", output.text}}}};
@@ -195,8 +224,19 @@ struct Service {
             error(res, 500, "inference_failed", "Inference failed.");
         }
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
-        log_event({{"event", "generation"}, {"serial", serial}, {"status", outcome},
-                   {"request_id", res.get_header_value("X-Request-ID")}, {"elapsed_ms", elapsed.count()}});
+        event.update({{"event", "generation"}, {"serial", serial}, {"status", outcome},
+                      {"request_id", res.get_header_value("X-Request-ID")}, {"elapsed_ms", elapsed.count()}});
+        if (config.metrics) {
+            try {
+                event["rss_kib"] = stats::resident_kib();
+                event["peak_kib"] = stats::peak_kib();
+                event["fds"] = stats::descriptors();
+            } catch (const std::exception&) {
+                // A failed sample invalidates the experiment, not the client's response.
+                event["metrics_error"] = true;
+            }
+        }
+        log_event(event);
     }
 };
 
@@ -290,7 +330,15 @@ int serve(const Config& config, const Loader& load) {
             // Keep probes available. Never retry with unverified weights.
             service.state = State::failed;
         }
-        log_event({{"event", "state"}, {"status", label(service.state)}});
+        Json event = {{"event", "state"}, {"status", label(service.state)}};
+        if (const auto* stats = config.metrics) {
+            event["engine_calls"] = stats->engine_calls;
+            event["manifest_ms"] = stats->manifest_ms;
+            event["stream_ms"] = stats->stream_ms;
+            event["verify_decrypt_ms"] = stats->verify_decrypt_ms;
+            event["engine_ms"] = stats->engine_ms;
+        }
+        log_event(event);
         while (!stopping && !finished) std::this_thread::sleep_for(10ms);
     }
     service.state = State::stopping;

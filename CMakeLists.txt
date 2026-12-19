@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ModelShield VERSION 0.0.7 LANGUAGES CXX)
+project(ModelShield VERSION 0.0.8 LANGUAGES CXX)
 
 include(CTest)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -68,6 +68,8 @@ if(BUILD_TESTING)
     add_test(NAME package.manifest COMMAND manifest_tests)
 
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME benchmark.analysis COMMAND "${Python3_EXECUTABLE}" -I
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/benchmark_analysis.py")
     foreach(scenario IN ITEMS roundtrip block_sizes invalid_inputs metadata strict_manifest
             corruption unsigned_boundary layout links no_overwrite write_failure concurrent_publish)
         add_test(NAME package.${scenario}
