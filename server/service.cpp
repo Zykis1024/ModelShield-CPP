@@ -1,0 +1,303 @@
+#include "service.hpp"
+
+#include <cpp-httplib/httplib.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <atomic>
+#include <charconv>
+#include <csignal>
+#include <iostream>
+#include <mutex>
+#include <set>
+#include <thread>
+
+namespace modelshield::http {
+int number(std::string_view value, int low, int high) {
+    int n = 0;
+    const char* end = value.data() + value.size();
+    auto parsed = std::from_chars(value.data(), end, n);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || n < low || n > high) {
+        throw std::invalid_argument("invalid_number");
+    }
+    return n;
+}
+
+namespace {
+using namespace std::chrono_literals;
+using Clock = std::chrono::steady_clock;
+using Json = nlohmann::json;
+using httplib::Request;
+using httplib::Response;
+using Handled = httplib::Server::HandlerResponse;
+constexpr char model_name[] = "modelshield-local";
+constexpr char chat_route[] = "/v1/chat/completions";
+constexpr std::size_t body_limit = 128 * 1024;
+std::atomic_bool stopping{false};
+static_assert(std::atomic_bool::is_always_lock_free);
+void interrupt(int) { stopping.store(true); }
+
+enum class State { starting, loading, ready, failed, stopping };
+const char* label(State state) {
+    switch (state) {
+        case State::starting: return "starting";
+        case State::loading: return "loading";
+        case State::ready: return "ready";
+        case State::failed: return "failed";
+        case State::stopping: return "stopping";
+    }
+    return "failed";
+}
+
+void log_event(const Json& event) {
+    static std::mutex lock;
+    std::lock_guard guard(lock);
+    std::cout << event.dump() << std::endl;
+}
+
+void respond(Response& res, int code, const Json& data) {
+    res.status = code;
+    res.set_header("Cache-Control", "no-store");
+    res.set_content(data.dump(-1, ' ', false, Json::error_handler_t::replace), "application/json");
+}
+
+void error(Response& res, int status, const char* code, const char* message) {
+    respond(res, status, {{"error", {{"code", code}, {"message", message}}}});
+}
+
+struct Invalid {};
+void require(bool condition) {
+    if (!condition) throw Invalid{};
+}
+
+std::string content(const Json& value) {
+    require(value.is_string());
+    const auto& text = value.get_ref<const std::string&>();
+    const auto first = text.find_first_not_of(" \t\n\r\f\v");
+    require(first != std::string::npos && text.find('\0') == std::string::npos);
+    auto trimmed = text.substr(first, text.find_last_not_of(" \t\n\r\f\v") - first + 1);
+    // JSON parsing has already validated UTF-8. Count scalar values, not bytes.
+    require(std::count_if(trimmed.begin(), trimmed.end(), [](unsigned char c) {
+        return (c & 0xc0) != 0x80;
+    }) <= 4096);
+    return trimmed;
+}
+
+std::vector<ChatMessage> parse(const std::string& body, GenerationOptions& options) {
+    std::vector<std::set<std::string>> keys;
+    auto data = Json::parse(body, [&](int depth, Json::parse_event_t event, Json& v) {
+        require(depth <= 6);
+        if (event == Json::parse_event_t::object_start) keys.emplace_back();
+        if (event == Json::parse_event_t::key) require(keys.back().insert(v.get<std::string>()).second);
+        if (event == Json::parse_event_t::object_end) keys.pop_back();
+        return true;
+    });
+    require(data.is_object() && data.contains("model") && data.at("model") == model_name &&
+            data.contains("messages") && data.at("messages").is_array());
+    for (const auto& item : data.items()) {
+        require(item.key() == "model" || item.key() == "messages" ||
+                item.key() == "stream" || item.key() == "max_tokens");
+    }
+    if (data.contains("stream")) require(data.at("stream").is_boolean() && data.at("stream") == false);
+    if (data.contains("max_tokens")) {
+        const auto& count = data.at("max_tokens");
+        require(count.is_number_unsigned());
+        const auto limit = count.get<std::uint64_t>();
+        require(limit >= 1 && limit <= static_cast<std::uint64_t>(options.max_tokens));
+        options.max_tokens = static_cast<int>(limit);
+    }
+    const auto& messages = data.at("messages");
+    require(!messages.empty() && messages.size() <= 32);
+    std::vector<ChatMessage> chat;
+    bool user = true;
+    for (const auto& msg : messages) {
+        require(msg.is_object() && msg.size() == 2 && msg.contains("role") &&
+                msg.contains("content") && msg.at("role").is_string());
+        auto role = msg.at("role").get<std::string>();
+        if (!(chat.empty() && role == "system")) {
+            require(role == (user ? "user" : "assistant"));
+            user = !user;
+        }
+        chat.push_back({std::move(role), content(msg.at("content"))});
+    }
+    require(chat.back().role == "user");
+    return chat;
+}
+
+struct Service {
+    explicit Service(const Config& conf) : config(conf) {}
+    Config config;
+    std::atomic<State> state{State::starting};
+    std::atomic_uint64_t next_id{0}, attempts{0}, loads{0};
+    std::atomic_bool busy{false};
+    Generator generate;  // published once by the ready state transition
+
+    void complete(const Request& req, Response& res) {
+        if (state != State::ready || stopping) {
+            return error(res, 503, "model_not_ready", "Model is not ready.");
+        }
+        auto options = config.inference;
+        int timeout = config.timeout_ms;
+        std::vector<ChatMessage> messages;
+        try {
+            if (req.has_header("X-Timeout-Ms")) {
+                require(req.get_header_value_count("X-Timeout-Ms") == 1);
+                timeout = number(req.get_header_value("X-Timeout-Ms"), 1, timeout);
+            }
+            messages = parse(req.body, options);
+        } catch (const Json::exception&) {
+            return error(res, 400, "invalid_json", "Invalid JSON.");
+        } catch (const Invalid&) {
+            return error(res, 422, "invalid_request", "Invalid chat request.");
+        } catch (const std::invalid_argument&) {
+            return error(res, 422, "invalid_request", "Invalid timeout.");
+        }
+        if (busy.exchange(true)) {
+            res.set_header("Retry-After", "1");
+            return error(res, 503, "model_busy", "Model is busy.");
+        }
+        struct Release {
+            std::atomic_bool& flag;
+            ~Release() { flag = false; }
+        } release{busy};
+        const auto start = Clock::now();
+        options.deadline = start + std::chrono::milliseconds(timeout);
+        options.cancelled = [&req] { return stopping.load() || req.is_connection_closed(); };
+        const auto serial = ++attempts;
+        const char* outcome = "ok";
+        try {
+            options.checkpoint();
+            const auto output = generate(messages, options);
+            options.checkpoint();
+            if (output.text.empty() || (output.finish_reason != "length" && output.finish_reason != "stop")) {
+                throw InferenceError("invalid_output");
+            }
+            Json choice = {{"index", 0}, {"finish_reason", output.finish_reason},
+                           {"message", {{"role", "assistant"}, {"content", output.text}}}};
+            respond(res, 200, {{"model", model_name}, {"choices", Json::array({choice})}});
+        } catch (const InferenceError& ex) {
+            const std::string_view reason = ex.what();
+            if (reason == "generation_timeout") {
+                outcome = "timeout";
+                error(res, 504, "generation_timeout", "Generation timed out.");
+            } else if (reason == "generation_cancelled") {
+                outcome = "cancelled";
+                error(res, 503, "generation_cancelled", "Generation cancelled.");
+            } else if (reason == "context_overflow" || reason == "invalid_messages") {
+                outcome = "invalid_input";
+                error(res, 422, "invalid_input", "Input exceeds model limits.");
+            } else {
+                outcome = "error";
+                error(res, 500, "inference_failed", "Inference failed.");
+            }
+        } catch (...) {
+            outcome = "error";
+            error(res, 500, "inference_failed", "Inference failed.");
+        }
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
+        log_event({{"event", "generation"}, {"serial", serial}, {"status", outcome},
+                   {"request_id", res.get_header_value("X-Request-ID")}, {"elapsed_ms", elapsed.count()}});
+    }
+};
+
+void routes(httplib::Server& server, Service& service) {
+    server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 16); };
+    server.set_payload_max_length(body_limit);
+    server.set_read_timeout(5s).set_write_timeout(5s).set_keep_alive_max_count(1);
+    server.set_pre_routing_handler([&](const Request& req, Response& res) {
+        auto id = req.get_header_value("X-Request-ID");
+        if (req.get_header_value_count("X-Request-ID") > 1 || id.size() > 64 ||
+            id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
+                != std::string::npos) {
+            error(res, 422, "invalid_request", "Invalid request ID.");
+            return Handled::Handled;
+        }
+        if (id.empty()) id = "ms-" + std::to_string(++service.next_id);
+        res.set_header("X-Request-ID", id);
+        if (req.target != req.path) {
+            error(res, 400, "invalid_target", "Use a plain endpoint path.");
+            return Handled::Handled;
+        }
+        if (req.path == chat_route && req.method == "POST") {
+            const auto type = req.get_header_value("Content-Type");
+            if (req.get_header_value_count("Content-Type") != 1 || req.has_header("Content-Encoding") ||
+                (type != "application/json" && type != "application/json; charset=utf-8")) {
+                error(res, 415, "unsupported_media_type", "Expected application/json.");
+                return Handled::Handled;
+            }
+        }
+        return Handled::Unhandled;
+    });
+    server.set_exception_handler([](const Request&, Response& res, std::exception_ptr) {
+        error(res, 500, "internal_error", "Internal service error.");
+    });
+    server.set_error_handler([](const Request&, Response& res) {
+        if (res.body.empty()) {
+            if (res.status == 413) error(res, 413, "body_too_large", "Request body is too large.");
+            else if (res.status == 404) error(res, 404, "not_found", "Unknown endpoint.");
+            else error(res, res.status, "http_error", "HTTP request failed.");
+        }
+    });
+    server.Get("/healthz", [](const Request&, Response& res) {
+        respond(res, 200, {{"status", "live"}});
+    });
+    server.Get("/readyz", [&](const Request&, Response& res) {
+        const auto state = stopping ? State::stopping : service.state.load();
+        respond(res, state == State::ready ? 200 : 503,
+                {{"status", label(state)}, {"busy", service.busy.load()},
+                 {"loads", service.loads.load()}, {"attempts", service.attempts.load()}});
+    });
+    server.Post(chat_route, [&](const Request& req, Response& res) { service.complete(req, res); });
+}
+}  // namespace
+
+int serve(const Config& config, const Loader& load) {
+    std::signal(SIGPIPE, SIG_IGN);
+    std::signal(SIGTERM, interrupt);
+    std::signal(SIGINT, interrupt);
+    Service service(config);
+    httplib::Server server;
+    routes(server, service);
+    constexpr char host[] = "127.0.0.1";
+    int port = config.port;
+    if (port == 0) port = server.bind_to_any_port(host);
+    else if (!server.bind_to_port(host, port)) port = -1;
+    if (port <= 0) {
+        log_event({{"event", "bind_failed"}});
+        return 1;
+    }
+
+    std::atomic_bool finished{false};
+    bool ok = false;
+    std::thread listener([&] {
+        try {
+            ok = server.listen_after_bind();
+        } catch (...) {
+            ok = false;
+        }
+        finished = true;
+    });
+    while (!server.is_running() && !finished) std::this_thread::sleep_for(1ms);
+    if (!finished) {
+        service.state = State::loading;
+        log_event({{"event", "listening"}, {"port", port}});
+        try {
+            service.generate = load();
+            if (!service.generate) throw InferenceError("no_engine");
+            ++service.loads;
+            service.state = stopping ? State::stopping : State::ready;
+        } catch (...) {
+            // Keep probes available. Never retry with unverified weights.
+            service.state = State::failed;
+        }
+        log_event({{"event", "state"}, {"status", label(service.state)}});
+        while (!stopping && !finished) std::this_thread::sleep_for(10ms);
+    }
+    service.state = State::stopping;
+    stopping = true;
+    server.stop();
+    listener.join(); // HTTP workers exit before the last model owner is destroyed.
+    log_event({{"event", "stopped"}, {"loads", service.loads.load()}, {"attempts", service.attempts.load()}});
+    return ok ? 0 : 1;
+}
+}  // namespace modelshield::http

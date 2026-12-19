@@ -73,7 +73,8 @@ std::string format(const llama_model* model, const std::vector<ChatMessage>& mes
 }
 
 void evaluate(llama_context* ctx, llama_batch_ext* batch, const llama_token* tokens,
-              int count, int position) {
+              int count, int position, const GenerationOptions& options) {
+    options.checkpoint();
     llama_batch_ext_clear(batch);
     for (int i = 0; i < count; ++i) {
         const auto index = llama_batch_ext_add_token(batch, 0, tokens[i]);
@@ -84,9 +85,11 @@ void evaluate(llama_context* ctx, llama_batch_ext* batch, const llama_token* tok
     }
     if (!llama_batch_ext_set_output_logits(batch, count - 1, true) ||
         llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+        options.checkpoint();
         throw InferenceError("decode_failed");
     }
     llama_synchronize(ctx);
+    options.checkpoint();
 }
 
 std::string detokenize(const llama_vocab* vocab, const std::vector<llama_token>& ids) {
@@ -148,6 +151,7 @@ int RawModel::trained_context() const { return llama_model_n_ctx_train(impl_->mo
 
 Completion RawModel::generate(const std::vector<ChatMessage>& messages, GenerationOptions opt) const {
     const auto start = Clock::now();
+    opt.checkpoint();
     if (opt.context < 64 || opt.context > std::min(8192, trained_context()) ||
         opt.threads < 1 || opt.threads > 32 || opt.max_tokens < 1 || opt.max_tokens >= opt.context) {
         throw InferenceError("invalid_options");
@@ -179,6 +183,14 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
     params.n_threads = opt.threads;
     params.n_threads_batch = opt.threads;
     params.offload_kqv = false;
+    opt.checkpoint();
+    if (opt.deadline != Clock::time_point::max()) {
+        // The context and CPU workers are destroyed before opt leaves scope.
+        params.abort_callback_data = &opt;
+        params.abort_callback = [](void* data) noexcept {
+            return Clock::now() >= static_cast<const GenerationOptions*>(data)->deadline;
+        };
+    }
     {
         Context ctx(llama_init_from_model(model, params), llama_free);
         if (!ctx || !llama_get_memory(ctx.get())) {
@@ -202,7 +214,7 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
         }
         while (position < count) {
             const int n = std::min(capacity, count - position);
-            evaluate(ctx.get(), batch.get(), tokens.data() + position, n, position);
+            evaluate(ctx.get(), batch.get(), tokens.data() + position, n, position, opt);
             position += n;
         }
         result.prefill_ms = elapsed(ready);
@@ -225,13 +237,14 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
             }
             ids.push_back(id);
             if (i + 1 < opt.max_tokens) {
-                evaluate(ctx.get(), batch.get(), &id, 1, position++);
+                evaluate(ctx.get(), batch.get(), &id, 1, position++, opt);
             }
         }
         result.generated_tokens = static_cast<int>(ids.size());
         result.decode_ms = elapsed(first, last);
         result.text = detokenize(vocab, ids);
     }
+    opt.checkpoint();
     result.total_ms = elapsed(start);
     return result;
 }

@@ -1,8 +1,10 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -14,10 +16,28 @@ struct ChatMessage {
     std::string content;
 };
 
+class InferenceError : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
+
 struct GenerationOptions {
     int context = 1024;
     int max_tokens = 32;
     int threads = 4;
+    // An absolute, monotonic deadline. The optional cancellation predicate
+    // runs on the calling thread, never on ggml's worker threads.
+    std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::time_point::max();
+    std::function<bool()> cancelled{};
+
+    void checkpoint() const {
+        if (std::chrono::steady_clock::now() >= deadline) {
+            throw InferenceError("generation_timeout");
+        }
+        if (cancelled && cancelled()) {
+            throw InferenceError("generation_cancelled");
+        }
+    }
 };
 
 struct Completion {
@@ -33,11 +53,6 @@ struct Completion {
     double first_token_ms = 0;
     double decode_ms = 0;
     double total_ms = 0;
-};
-
-class InferenceError : public std::runtime_error {
-public:
-    using std::runtime_error::runtime_error;
 };
 
 // Raw, local, decoder-only GGUF baseline. One model, fresh context per call.

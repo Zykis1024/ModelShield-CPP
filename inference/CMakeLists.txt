@@ -96,3 +96,46 @@ if(BUILD_TESTING)
             FIXTURES_REQUIRED verified_model TIMEOUT 180 RUN_SERIAL TRUE)
     endif()
 endif()
+
+# Use the split HTTP sources in the same verified archive as llama, without
+# enabling upstream's apps, common utilities or TLS client.
+find_package(Threads REQUIRED)
+set(vendor_dir "${llama_cpp_SOURCE_DIR}/vendor")
+set(server_dir "${PROJECT_SOURCE_DIR}/server")
+add_library(modelshield_http STATIC "${vendor_dir}/cpp-httplib/httplib.cpp")
+target_compile_features(modelshield_http PRIVATE cxx_std_20)
+target_include_directories(modelshield_http SYSTEM PUBLIC "${vendor_dir}")
+target_link_libraries(modelshield_http PRIVATE Threads::Threads)
+
+add_library(modelshield_service STATIC "${server_dir}/service.cpp")
+target_compile_features(modelshield_service PUBLIC cxx_std_20)
+target_include_directories(modelshield_service PUBLIC "${PROJECT_SOURCE_DIR}/include")
+target_link_libraries(modelshield_service PRIVATE modelshield_http Threads::Threads)
+modelshield_defaults(modelshield_service)
+add_executable(modelshield-server "${server_dir}/main.cpp")
+target_link_libraries(modelshield-server PRIVATE modelshield_service ModelShield::secure ModelShield::inference llama)
+modelshield_defaults(modelshield-server)
+set_target_properties(modelshield-server PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+if(BUILD_TESTING)
+    add_executable(http_fixture "${server_dir}/fixture.cpp")
+    target_link_libraries(http_fixture PRIVATE modelshield_service)
+    modelshield_defaults(http_fixture)
+endif()
+
+if(BUILD_TESTING)
+    set(http_test "${PROJECT_SOURCE_DIR}/tests/http_service.py")
+    foreach(case IN ITEMS startup contract control shutdown)
+        add_test(NAME http.${case} COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
+            "${case}" "$<TARGET_FILE:http_fixture>")
+        set_tests_properties(http.${case} PROPERTIES TIMEOUT 60)
+    endforeach()
+    add_test(NAME http.failed COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
+        failed "$<TARGET_FILE_DIR:modelshield-server>")
+    set_tests_properties(http.failed PROPERTIES TIMEOUT 60)
+    if(MODELSHIELD_REAL_TESTS)
+        add_test(NAME http.real COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
+            real "$<TARGET_FILE_DIR:modelshield-server>" "${weights}")
+        set_tests_properties(http.real PROPERTIES TIMEOUT 600 RUN_SERIAL TRUE FIXTURES_REQUIRED verified_model)
+    endif()
+endif()

@@ -1,0 +1,10 @@
+{
+  "model": "modelshield-local",
+  "choices": [
+    {
+      "index": 0,
+      "message": {"role": "assistant", "content": "量化用更少的位数表示模型参数。"},
+      "finish_reason": "stop"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "model": "modelshield-local",
+  "messages": [{"role": "user", "content": "用一句话解释量化。"}],
+  "stream": false
+}

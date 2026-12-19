@@ -1,6 +1,10 @@
 # ModelShield-CPP
 
-C++20 模型文件保护 SDK 和命令行工具。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
+C++20 模型文件保护 SDK、命令行工具与本地 HTTP 服务。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
+
+Phase 6 的 `modelshield-server` 在启动时加载一次加密模型，通过本机 HTTP 提供独立的非流式对话。支持存活与就绪探针、单推理槽、生成超时、断连取消和停机清理。
+
+[HTTP v1 接口](contracts/http/v1/README.md) · [服务端实现](server/service.cpp) · [Phase 6 验收](docs/phase-6-report.md) · [真实请求记录](experiments/phase-6/macos-arm64.json)
 
 Phase 5 的 `ModelShield::secure` 将加密包与 llama.cpp CPU 推理接通。在模型加载前验证发布方、指定版本、密文摘要以及每一个加密块。通过验证的文件句柄只借给引擎一次，首个请求开始前就会关闭。
 
@@ -25,7 +29,7 @@ ctest --preset debug
 ./build/debug/modelshield-cli version
 ```
 
-应输出 `ModelShield 0.0.6`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
+应输出 `ModelShield 0.0.7`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
 
 | 预设 | 用途 | 目录 |
 |---|---|---|
@@ -53,6 +57,25 @@ ctest --preset inference
 需要对推理库和适配器一起做内存检查时，使用 [inference-sanitize 预设](docs/phase-4-report.md#内存检查与跨平台复验)。
 
 不下载权重时省略 `--model`，并在配置时传入 `-DMODELSHIELD_REAL_TESTS=OFF`。这样仍会编译推理入口并测试无效输入。Linux CI 在常规推送和拉取请求时检查推理构建与错误分支。手动运行工作流或推送含 `[gguf]` 标记的 main 提交会追加真实模型验证。
+
+## 启动本机常驻服务
+
+完成上面的真实模型构建后，在第一个终端运行以下命令。脚本离线校验已下载文件，使用临时密钥和临时包启动服务。看到 `"status":"ready"` 后即可发送请求。按 Ctrl+C 停止并清理临时目录。
+
+```sh
+python3 -I examples/serve_local.py
+```
+
+在第二个终端进入仓库根目录，运行以下命令。
+
+```sh
+curl -sS http://127.0.0.1:8080/readyz
+curl -sS http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' -H 'X-Request-ID: example-001' \
+  --data-binary @contracts/http/v1/request.json
+```
+
+端口已占用时可用 `--port 0`，按首行日志中的端口更新请求地址。已有加密包的启动命令见 [HTTP v1](contracts/http/v1/README.md)。只支持可信单机演示，服务未提供用户认证、TLS 或内容审核。
 
 ## 通过安全加载 SDK 推理
 

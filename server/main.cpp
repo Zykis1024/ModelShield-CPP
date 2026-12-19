@@ -1,0 +1,69 @@
+#include "service.hpp"
+#include "modelshield/secure_model.hpp"
+
+#include <llama.h>
+
+#include <iostream>
+#include <set>
+
+namespace {
+using namespace modelshield;
+
+int run(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--help") {
+        std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE --scratch DIR "
+                     "--model-id ID --model-version VERSION [--payload-sha256 HEX] [--max-mib N] "
+                     "[--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n";
+        return 0;
+    }
+    http::Config config;
+    LoadPolicy policy;
+    std::set<std::string_view> seen;
+    for (int i = 2; i < argc; i += 2) {
+        const std::string_view flag = argv[i];
+        if (i + 1 >= argc || !seen.insert(flag).second) return 2;
+        const auto* value = argv[i + 1];
+        if (flag == "--public-key") policy.trusted_public_key = value;
+        else if (flag == "--data-key") policy.data_key = value;
+        else if (flag == "--scratch") policy.scratch_directory = value;
+        else if (flag == "--model-id") policy.expected.model_id = value;
+        else if (flag == "--model-version") policy.expected.model_version = value;
+        else if (flag == "--payload-sha256") policy.payload_sha256 = value;
+        else if (flag == "--max-mib") {
+            policy.max_plaintext_bytes = static_cast<std::uint64_t>(http::number(value, 1, 65536)) << 20;
+        } else if (flag == "--port") config.port = http::number(value, 0, 65535);
+        else if (flag == "--timeout-ms") config.timeout_ms = http::number(value, 1, 120000);
+        else if (flag == "--threads") config.inference.threads = http::number(value, 1, 32);
+        else if (flag == "--ctx") config.inference.context = http::number(value, 64, 8192);
+        else if (flag == "--max-tokens") config.inference.max_tokens = http::number(value, 1, 2048);
+        else return 2;
+    }
+    if (argc < 2 || policy.trusted_public_key.empty() || policy.data_key.empty() ||
+        policy.scratch_directory.empty() || policy.expected.model_id.empty() ||
+        policy.expected.model_version.empty() || config.inference.max_tokens >= config.inference.context) {
+        return 2;
+    }
+    llama_log_set([](ggml_log_level, const char*, void*) {}, nullptr);
+    return http::serve(config, [&] {
+        auto model = std::make_shared<SecureModel>(argv[1], policy);
+        if (config.inference.context > model->trained_context()) throw InferenceError("invalid_context");
+        return [model](const auto& messages, GenerationOptions options) {
+            return model->generate(messages, std::move(options));
+        };
+    });
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    try {
+        const int code = run(argc, argv);
+        if (code == 2) std::cerr << "invalid_options (see --help)\n";
+        return code;
+    } catch (const std::invalid_argument&) {
+        std::cerr << "invalid_options (see --help)\n";
+        return 2;
+    } catch (...) {
+        std::cerr << "server_failed\n";
+        return 1;
+    }
+}

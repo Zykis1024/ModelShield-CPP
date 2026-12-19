@@ -14,8 +14,8 @@
 | 3 | [权重加密、解密和安全打包 · 已完成](docs/phase-3-report.md) | D09–12 |
 | 4 | [llama.cpp 接入与原始 GGUF 推理基线 · 已完成](docs/phase-4-report.md) | D03–05 |
 | 5 | [安全模型加载 SDK · 已完成](docs/phase-5-report.md) | D13–15 |
-| 6 | 常驻非流式 HTTP 推理服务，接入 SecureModel、就绪检查、并发限制和超时取消 | D16–18 |
-| 7 | 自动化测试与性能实验 | D19 |
+| 6 | [常驻非流式 HTTP 推理服务 · 已完成](docs/phase-6-report.md) | D16–18 |
+| 7 | 自动化测试与性能实验，补齐端到端回归、并发压力、尾延迟与资源趋势 | D19 |
 | 8 | 容器与版本交付 | D20 |
 | 9 | SecureLLM 联调 | D21–25 |
 | 10 | BinaryGuard 契约与综合验收，工具就绪后再做实测 | D26–30、B+1–3 |
@@ -136,8 +136,10 @@ ModelShield-CPP/
 ├── ROADMAP.md
 ├── CMakeLists.txt / CMakePresets.json
 ├── include/modelshield/          SDK 公开接口
-├── src/                         package、crypto、loader、inference
-├── apps/                        CLI 与 HTTP 服务
+├── src/                         package、crypto、loader
+├── apps/                        模型包 CLI
+├── inference/                   llama.cpp 适配与安全模型加载
+├── server/                      常驻 HTTP 推理服务
 ├── tests/                       单测、合成夹具、集成测试
 ├── benchmarks/                  性能对照程序
 ├── contracts/                   HTTP 样例与制品报告格式

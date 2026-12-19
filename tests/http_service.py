@@ -1,0 +1,240 @@
+"""Loopback acceptance checks. All processes, packages and keys are short-lived."""
+import contextlib
+import hashlib
+import http.client
+import json
+from pathlib import Path
+import select
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLES = ROOT / "contracts/http/v1"
+CHAT = "/v1/chat/completions"
+SAMPLE = json.loads((SAMPLES / "request.json").read_text())
+HOST = "127.0.0.1"
+
+
+def payload(text, **extra):
+    return {**SAMPLE, "messages": [{"role": "user", "content": text}], **extra}
+
+
+def check(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def call(port, path=CHAT, data=None, status=200, headers=None):
+    connection = http.client.HTTPConnection(HOST, port, timeout=135)
+    if data is not None and not isinstance(data, bytes):
+        data = json.dumps(data, ensure_ascii=False).encode()
+    try:
+        connection.request("GET" if data is None else "POST", path, data,
+                           {"Content-Type": "application/json", **(headers or {})})
+        response = connection.getresponse()
+        body = response.read()
+        allowed = status if isinstance(status, tuple) else (status,)
+        check(response.status in allowed, f"expected {allowed}, got {response.status}")
+        check(response.getheader("Content-Type", "").startswith("application/json"), "not JSON")
+        if headers and "X-Request-ID" in headers and response.status == 200:
+            check(response.getheader("X-Request-ID") == headers["X-Request-ID"], "lost id")
+        result = json.loads(body)
+        if response.status >= 400 and path == CHAT:
+            check(set(result["error"]) == {"code", "message"}, "invalid error response")
+        return result
+    finally:
+        connection.close()
+
+
+@contextlib.contextmanager
+def server(*args):
+    events = []
+    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        check(select.select([proc.stdout], [], [], 30)[0], "no startup event")
+        event = json.loads(proc.stdout.readline())
+        check(event["event"] == "listening", "failed to bind")
+        yield event["port"], events, proc
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+        try:
+            out, err = proc.communicate(timeout=90)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise
+        check(proc.returncode == 0, f"server exit {proc.returncode}: {err[-300:]}")
+        check(not err and not any(s in out for s in ("NEVER_EXPOSE", "SENSITIVE", "publisher.pem",
+                                                     "data.key", "/private/", "request_body")),
+              "unexpected diagnostic data")
+        events.extend(json.loads(line) for line in out.splitlines())
+        check(events[-1]["event"] == "stopped", "missing shutdown event")
+
+
+def wait_state(port, wanted="ready", busy=None, timeout=90):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        state = call(port, "/readyz", status=(200, 503) if wanted == "ready" else 503)
+        if state["status"] == wanted and (busy is None or state["busy"] == busy):
+            expected = 200 if wanted == "ready" else 503
+            return call(port, "/readyz", status=expected)
+        if state["status"] == "failed" and wanted == "ready":
+            raise RuntimeError("model startup failed")
+        time.sleep(0.01)
+    raise RuntimeError("state transition timed out")
+
+
+def slow_request(port):
+    conn = http.client.HTTPConnection(HOST, port, timeout=10)
+    conn.request("POST", CHAT, json.dumps(payload("slow")), {"Content-Type": "application/json"})
+    wait_state(port, busy=True, timeout=2)
+    return conn
+
+
+def contract(port):
+    check(call(port, "/healthz") == {"status": "live"}, "health")
+    result = call(port, data=SAMPLE, headers={"X-Request-ID": "gw-2026-1"})
+    expected = json.loads((SAMPLES / "response.json").read_text())
+    expected["choices"][0]["message"]["content"] = SAMPLE["messages"][0]["content"]
+    check(result == expected, "contract mismatch")
+    long = "中" * 4096
+    check(call(port, data=payload(long, max_tokens=1))["choices"][0]["finish_reason"] == "length",
+          "UTF-8 boundary")
+    for invalid in (payload(" "), payload("a\0b"), payload(long+"中"), payload("x", stream=True),
+                    payload("x", stream=0), payload("x", model="other"), payload("x", max_tokens=True),
+                    payload("x", max_tokens=-1), payload("x", max_tokens=129), payload("x", max_tokens=2**64-1),
+                    payload("x", path="/tmp"), {}, [], {"messages": [], "model": SAMPLE["model"]},
+                    {**SAMPLE, "messages": [{"role": "assistant", "content": "x"}]},
+                    {**SAMPLE, "messages": SAMPLE["messages"] * 33},
+                    b'{"model":"a","model":"b"}', b'[[[[[[[[[]]]]]]]]]'):
+        call(port, data=invalid, status=422)
+    call(port, data=b"{", status=400)
+    call(port, data=b'{"a":"\xff"}', status=400)
+    call(port, data=b"x" * (128 * 1024 + 1), status=413)
+    call(port, data=SAMPLE, headers={"Content-Type": "text/plain"}, status=415)
+    call(port, data=SAMPLE, headers={"X-Timeout-Ms": "99999"}, status=422)
+    call(port, data=SAMPLE, headers={"X-Request-ID": "bad id"}, status=422)
+    call(port, CHAT+"?secret=SENSITIVE", SAMPLE, status=400)
+    call(port, "/absent", status=404)
+    call(port, data=payload("overflow"), status=422)
+    call(port, data=payload("fail"), status=500)
+    call(port, data=payload("SENSITIVE"))
+
+
+def control(port):
+    conn = slow_request(port)
+    try:
+        check(call(port, data=SAMPLE, status=503)["error"]["code"] == "model_busy", "busy")
+        call(port, "/healthz")
+    finally:
+        conn.close()
+    wait_state(port, busy=False, timeout=1.5)
+    check(call(port, data=payload("slow"), headers={"X-Timeout-Ms": "40"}, status=504)
+          ["error"]["code"] == "generation_timeout", "timeout")
+    call(port, data=SAMPLE)
+    check(wait_state(port)["attempts"] == 3, "busy request entered generator")
+
+
+def test_fixture(binary, case):
+    with server(binary) as (port, events, process):
+        if case == "startup":
+            check(call(port, "/readyz", status=503)["status"] == "loading", "loading")
+            check(call(port, data=SAMPLE, status=503) ==
+                  json.loads((SAMPLES / "unavailable.json").read_text()), "not ready")
+        check(wait_state(port)["loads"] == 1, "load count")
+        if case == "contract":
+            contract(port)
+        elif case == "control":
+            control(port)
+        elif case == "shutdown":
+            conn = slow_request(port)
+            process.terminate()
+            process.wait(timeout=2)
+            conn.close()
+    outcomes = [e["status"] for e in events if e["event"] == "generation"]
+    if case == "control":
+        check(outcomes == ["cancelled", "timeout", "ok"], "wrong outcomes")
+    if case == "shutdown":
+        check(outcomes == ["cancelled"], "shutdown did not cancel")
+    if case == "startup":
+        check(not outcomes, "generated before ready")
+
+
+def protected(build, weights, tmp):
+    cli, binary = build / "modelshield-cli", build / "modelshield-server"
+    keys, key, pkg, scratch = (tmp / n for n in ("keys", "data.key", "pkg", "scratch"))
+    scratch.mkdir(mode=0o700)
+
+    def command(*args):
+        return json.loads(subprocess.check_output([cli, *args], timeout=180))
+
+    command("keygen", keys)
+    command("data-keygen", key)
+    private = keys / "publisher.pem"
+    manifest = command("pack-sealed", weights, pkg, "demo", "v1", private, key)
+    private.unlink()
+    args = [binary, pkg, "--port", "0", "--model-id", "demo", "--model-version", "v1",
+            "--scratch", scratch, "--public-key", keys / "publisher.pub.pem",
+            "--data-key", key, "--timeout-ms", "120000", "--payload-sha256", manifest["sha256"]]
+    with server(*args) as (port, events, _):
+        start = time.monotonic()
+        wait_state(port)
+        ready_ms = round((time.monotonic()-start)*1000, 2)
+        check(not list(scratch.iterdir()), "scratch residue")
+        # Remove access to inputs. A later reload would fail.
+        key.rename(tmp / "offline")
+        pkg.rename(tmp / "offline-pkg")
+        text = "Write one paragraph about how rain forms."
+        a, b = payload(text, max_tokens=16), payload("请只回答一个数字，二加二等于几？", max_tokens=16)
+        choices = [call(port, data=body)["choices"][0] for body in (a, b, a)]
+        check(choices[0] == choices[2] and choices[1] != choices[0], "state leaked")
+        check([c["finish_reason"] for c in choices] == ["length", "stop", "length"], "finish")
+        call(port, data=payload(" a"*1200), status=422)
+        call(port, data=payload(" hello"*400), headers={"X-Timeout-Ms": "10"}, status=504)
+        check(call(port, data=a)["choices"][0] == choices[0], "failed to recover")
+        status = wait_state(port, busy=False)
+        check(status["loads"] == 1 and status["attempts"] == 6, f"load or attempt count {status}")
+    check([e["status"] for e in events if e["event"] == "generation"] ==
+          ["ok", "ok", "ok", "invalid_input", "timeout", "ok"], "event order")
+    # A fresh process must refuse the same release with a damaged signature.
+    (tmp / "offline-pkg").rename(pkg)
+    (tmp / "offline").rename(key)
+    (pkg / "manifest.sig").write_bytes(bytes(64))
+    with server(*args) as (failed_port, failed_events, _):
+        failed_state = wait_state(failed_port, "failed")
+        call(failed_port, data=a, status=503)
+        check(not failed_state["loads"] and not failed_state["attempts"], "invalid release accepted")
+    check(failed_events[-1]["attempts"] == 0, "unexpected generation")
+    print(json.dumps({"ready_ms": ready_ms, "state": status, "events": events,
+                      "invalid_signature": failed_state,
+                      "answer_sha256": hashlib.sha256(choices[0]["message"]["content"].encode()).hexdigest()},
+                     indent=2))
+
+
+def failed(build, root):
+    scratch = root / "scratch"
+    scratch.mkdir(mode=0o700)
+    with server(build / "modelshield-server", root / "absent", "--public-key", root / "absent.pub",
+                "--data-key", root / "data.key", "--scratch", scratch, "--model-id", "demo",
+                "--model-version", "v1", "--port", "0") as (port, events, _):
+        check(wait_state(port, "failed")["loads"] == 0, "failure")
+        call(port, "/healthz")
+        call(port, data=SAMPLE, status=503)
+    check(events[-1]["attempts"] == 0, "generated without verified model")
+
+
+if __name__ == "__main__":
+    case, target = sys.argv[1], Path(sys.argv[2])
+    if case in ("real", "failed"):
+        with tempfile.TemporaryDirectory() as temp:
+            if case == "real":
+                subprocess.run([sys.executable, "-I", ROOT / "tools/prepare_inference.py",
+                                "--model", "--check"], stdout=subprocess.DEVNULL, check=True)
+                protected(target, Path(sys.argv[3]), Path(temp))
+            else:
+                failed(target, Path(temp))
+    else:
+        test_fixture(target, case)
