@@ -13,6 +13,7 @@ cmake --preset debug
 cmake --build --preset debug --parallel 2
 ctest --preset debug
 python3 -I tests/gateway_report.py
+python3 -I tests/documentation.py
 ```
 
 变更包格式或信任边界时，同步更新格式说明及拒绝用例。联调证据使用合成输入。上面的步骤无需下载模型。涉及推理或镜像时，补充对应测试结果。

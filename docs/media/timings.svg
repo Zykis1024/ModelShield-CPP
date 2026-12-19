@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="330" viewBox="0 0 1100 330" role="img">
+<title>Median startup and warm engine generation time in milliseconds</title>
+<rect width="1100" height="330" rx="16" fill="#f3f7fa"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#102b41">
+<text x="28" y="44" font-size="23" font-weight="700">P50 (ms)</text>
+<text x="28" y="77" font-size="18" font-weight="400">Apple M5</text>
+<text x="28" y="131" font-size="19" font-weight="700">Raw GGUF</text>
+<text x="28" y="188" font-size="19" font-weight="700">Sealed SDK</text>
+<text x="28" y="245" font-size="19" font-weight="700">Sealed HTTP</text>
+<text x="210" y="44" font-size="23" font-weight="700">Startup to ready</text>
+<text x="210" y="77" font-size="18" font-weight="400">n = 6 per path</text>
+<rect x="210" y="109" width="36.79" height="30" rx="4" fill="#537293"/>
+<text x="526" y="131" font-size="18" font-weight="700">227.92</text>
+<rect x="210" y="166" width="297.03" height="30" rx="4" fill="#007969"/>
+<text x="526" y="188" font-size="18" font-weight="700">1,840.33</text>
+<rect x="210" y="223" width="298.00" height="30" rx="4" fill="#007969"/>
+<text x="526" y="245" font-size="18" font-weight="700">1,846.33</text>
+<text x="670" y="44" font-size="23" font-weight="700">Warm engine generation</text>
+<text x="670" y="77" font-size="18" font-weight="400">n = 30 per path</text>
+<rect x="670" y="109" width="294.88" height="30" rx="4" fill="#537293"/>
+<text x="986" y="131" font-size="18" font-weight="700">136.45</text>
+<rect x="670" y="166" width="294.77" height="30" rx="4" fill="#007969"/>
+<text x="986" y="188" font-size="18" font-weight="700">136.40</text>
+<rect x="670" y="223" width="298.00" height="30" rx="4" fill="#007969"/>
+<text x="986" y="245" font-size="18" font-weight="700">137.89</text>
+<text x="28" y="302" font-size="17" font-weight="400">ModelShield 0.0.8   /   Independent scales starting at zero. Engine time excludes HTTP overhead.</text>
+</g>
+</svg>

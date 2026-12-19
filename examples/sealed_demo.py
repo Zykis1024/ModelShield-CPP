@@ -37,10 +37,21 @@ def demo(cli, root):
     if call("verify-sealed", pkg, public, key, "demo", "v1") != manifest:
         raise RuntimeError("unexpected release metadata")
     print("VERIFY  publisher, demo/v1 and all encrypted blocks verified")
-    call("extract-sealed", pkg, rejected, public, wrong, expect="authentication_failed")
-    if rejected.exists():
-        raise RuntimeError("unexpected output for wrong key")
-    print("REJECT  wrong data key, no output")
+
+    def reject(label, expected, *, data_key=key, version="v1"):
+        call("extract-sealed", pkg, rejected, public, data_key, "demo", version,
+             expect=expected)
+        if rejected.is_symlink() or rejected.exists() or list(root.glob(".modelshield-*")):
+            raise RuntimeError("unexpected residue after rejection")
+        print(f"REJECT  {label} -> {expected} (no output)")
+
+    signature = pkg / "manifest.sig"
+    original = signature.read_bytes()
+    signature.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+    reject("changed signature", "signature_invalid")
+    signature.write_bytes(original)
+    reject("expected v2", "release_mismatch", version="v2")
+    reject("wrong data key", "authentication_failed", data_key=wrong)
     call("extract-sealed", pkg, output, public, key, "demo", "v1")
     if output.read_bytes() != source.read_bytes():
         raise RuntimeError("round trip mismatch")
@@ -48,10 +59,7 @@ def demo(cli, root):
     payload = pkg / "weights.bin"
     content = payload.read_bytes()
     payload.write_bytes(content[:-1] + bytes([content[-1] ^ 1]))
-    call("extract-sealed", pkg, rejected, public, key, expect="authentication_failed")
-    if rejected.exists() or list(root.glob(".modelshield-*")):
-        raise RuntimeError("unexpected residue after rejection")
-    print("REJECT  damaged last block, no output")
+    reject("damaged last block", "authentication_failed")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384" role="img">
+  <title>ModelShield-CPP</title>
+  <defs>
+    <linearGradient id="face" x2=".8" y2="1">
+      <stop stop-color="#b2ffe2"/><stop offset="1" stop-color="#27cfb9"/>
+    </linearGradient>
+    <linearGradient id="top" x2="1" y2=".55">
+      <stop stop-color="#217791"/><stop offset="1" stop-color="#134659"/>
+    </linearGradient>
+    <g id="plate" stroke="#6dcfce" stroke-width="2" stroke-linejoin="round">
+      <path d="M-151 0v15L0 90l151-75V0L0 75Z" fill="#0b233c"/>
+      <path d="M-151 0 0-75 151 0 0 75Z" fill="url(#top)"/>
+      <path d="M0 75v15M-134 6l0 8m9-4v8m9-3v8" stroke="#87f4de"/>
+    </g>
+  </defs>
+  <rect width="384" height="384" rx="80" fill="#102a41"/>
+  <g transform="translate(192 161)">
+    <use href="#plate" y="68"/><use href="#plate" y="34"/><use href="#plate"/>
+    <path d="M0-93C23-78 49-73 79-70v56q0 69-79 105-79-36-79-105v-56c30-3 56-8 79-23Z" fill="#0a2d40" stroke="#0d3041" stroke-width="13"/>
+    <path d="M0-93C23-78 49-73 79-70v56q0 69-79 105-79-36-79-105v-56c30-3 56-8 79-23Z" fill="url(#face)" stroke="#c2fff2" stroke-width="3"/>
+    <path d="M0-91v179Q-77 52-77-14v-54q46-5 77-23" fill="#0b9d94" opacity=".3"/>
+    <path d="M-34-6-9 19 37-28" fill="none" stroke="#0a3043" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

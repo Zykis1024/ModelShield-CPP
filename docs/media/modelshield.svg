@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="304" viewBox="0 0 1280 304" role="img" aria-labelledby="title desc">
+  <title id="title">ModelShield-CPP</title>
+  <desc id="desc">Three layers of model weights sit beneath a shield with a check mark. C++20 SDK, GGUF, Apache-2.0.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".26">
+      <stop stop-color="#09192c"/><stop offset=".57" stop-color="#102a41"/><stop offset="1" stop-color="#0b3643"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".8" y2="1">
+      <stop stop-color="#b2ffe2"/><stop offset="1" stop-color="#27cfb9"/>
+    </linearGradient>
+    <linearGradient id="top" x2="1" y2=".55">
+      <stop stop-color="#217791"/><stop offset="1" stop-color="#134659"/>
+    </linearGradient>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="60" height="30">
+      <path d="M0 15 30 0 60 15 30 30Z" fill="none" stroke="#6fd3c9" stroke-width=".8" opacity=".2"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="white"/></linearGradient>
+    <mask id="right"><rect x="560" width="720" height="304" fill="url(#fade)"/></mask>
+    <g id="plate" stroke="#6dcfce" stroke-width="2" stroke-linejoin="round">
+      <path d="M-151 0v15L0 90l151-75V0L0 75Z" fill="#0b233c"/>
+      <path d="M-151 0 0-75 151 0 0 75Z" fill="url(#top)"/>
+      <path d="M0 75v15M-134 6l0 8m9-4v8m9-3v8" stroke="#87f4de"/>
+    </g>
+  </defs>
+  <rect width="1280" height="304" rx="22" fill="url(#night)"/>
+  <rect x="560" width="720" height="304" fill="url(#grid)" mask="url(#right)"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="61" y="111" fill="#f6fafc" font-size="77" font-weight="700" letter-spacing="-3">ModelShield<tspan fill="#6debd2">-CPP</tspan></text>
+    <text x="65" y="166" fill="#d6e9f2" font-size="31">Encrypted model delivery for llama.cpp</text>
+    <g transform="translate(65 207)" fill="#12334a" stroke="#387184" stroke-width="1.5">
+      <rect width="166" height="44" rx="9"/><rect x="181" width="109" height="44" rx="9"/>
+      <rect x="305" width="155" height="44" rx="9"/>
+    </g>
+    <g font-size="21" font-weight="bold" fill="#adefdf" text-anchor="middle">
+      <text x="148" y="237">C++20 SDK</text><text x="300" y="237">GGUF</text><text x="447" y="237">Apache-2.0</text>
+    </g>
+  </g>
+  <g transform="translate(1012 118)">
+    <path d="M-300-55-160 15m330 40 95 47m-455 71 98-49m174-150 147-74" fill="none" stroke="#539eaf" stroke-width="2"/>
+    <g fill="#79e9d5"><circle cx="-300" cy="-55" r="4"/><circle cx="229" cy="-100" r="4"/><circle cx="-190" cy="173" r="4"/></g>
+    <use href="#plate" y="68"/><use href="#plate" y="34"/><use href="#plate"/>
+    <path d="M0-93C23-78 49-73 79-70v56q0 69-79 105-79-36-79-105v-56c30-3 56-8 79-23Z" fill="#0a2d40" stroke="#0d3041" stroke-width="13"/>
+    <path d="M0-93C23-78 49-73 79-70v56q0 69-79 105-79-36-79-105v-56c30-3 56-8 79-23Z" fill="url(#face)" stroke="#c2fff2" stroke-width="3"/>
+    <path d="M0-91v179Q-77 52-77-14v-54q46-5 77-23" fill="#0b9d94" opacity=".3"/>
+    <path d="M-34-6-9 19 37-28" fill="none" stroke="#0a3043" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
