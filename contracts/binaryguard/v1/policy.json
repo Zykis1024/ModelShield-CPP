@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "platform": "linux",
+  "architectures": ["arm64", "amd64"],
+  "rules": ["elf.pie", "elf.full_relro", "elf.nx_stack", "elf.no_search_path", "elf.dependencies"],
+  "programs": {
+    "bin/modelshield-cli": {"role": "publisher", "additional": []},
+    "bin/modelshield-server": {"role": "inference", "additional": ["libm.so.6"]}
+  },
+  "common": ["libc.so.6", "libcrypto.so.3", "libgcc_s.so.1", "libsodium.so.23", "libstdc++.so.6"],
+  "loaders": {"arm64": "ld-linux-aarch64.so.1", "amd64": "ld-linux-x86-64.so.2"}
+}

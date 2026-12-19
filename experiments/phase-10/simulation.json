@@ -1,0 +1,48 @@
+{
+  "run_type": "fixture",
+  "audited_release": false,
+  "binaryguard": "pending",
+  "manifest_sha256": "ceeaa993250e1c10b477159c260aedd21fda66b1a1bef7f302600b151ba09641",
+  "policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
+  "cases": {
+    "pass": {
+      "exit": 0,
+      "decision": "pass",
+      "sha256": "e4d555eb09f3aef715ed804d2bee4ed61d77b4ff8ec4d994ae375cfeba66cfde"
+    },
+    "reject": {
+      "exit": 1,
+      "decision": "reject",
+      "sha256": "c37f2cf6b2c5f2ea00e31ff4e36030f51a736408f626b7ffb1ffac633fe85724"
+    },
+    "error": {
+      "exit": 2,
+      "decision": "error",
+      "sha256": "658c0ff9172d9e28036b1972ce2210d7cdf4afe7b9f6ee53ad8827e4589edf85"
+    },
+    "digest": {
+      "exit": 2,
+      "reason": "artifact_mismatch"
+    },
+    "missing_rules": {
+      "exit": 2,
+      "reason": "unexpected_fields"
+    },
+    "missing_program": {
+      "exit": 2,
+      "reason": "coverage"
+    },
+    "stale": {
+      "exit": 2,
+      "reason": "stale_report"
+    },
+    "replay": {
+      "exit": 2,
+      "reason": "wrong_run"
+    },
+    "unknown_exit": {
+      "exit": 2,
+      "reason": "exit_mismatch"
+    }
+  }
+}

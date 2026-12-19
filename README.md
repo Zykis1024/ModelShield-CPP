@@ -2,11 +2,15 @@
 
 C++20 模型文件保护 SDK、命令行工具与本地 HTTP 服务。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
 
+Phase 10 冻结 BinaryGuard v1 输入与报告契约。已复核 Linux ARM64、AMD64 两套候选的最终 ELF 与镜像，并在 ARM64 重跑 60 组真实网关对照。BinaryGuard 工具尚未锁定，正式审计保持 `pending`。可用 `python3 -I tests/binaryguard_contract.py --replay` 离线回放模拟结果。
+
+[综合验收与复现](docs/phase-10-report.md) · [BinaryGuard 契约](contracts/binaryguard/v1/README.md) · [交付门禁](tools/release_gate.py) · [脱敏观测](experiments/phase-10/joint.json)
+
 Phase 9 通过独立的 SecureLLM 网关接入本地模型。测试覆盖认证、脱敏、拒绝、断连取消、错误模型包和跨服务请求关联，保留 60 组直连与网关对照。服务二进制沿用已验证的 0.0.9 候选版。
 
 [网关联调报告](docs/phase-9-report.md) · [真实验收入口](integration/modelshield/run.py) · [离线复算](integration/modelshield/report.py) · [配对数据](experiments/phase-9/observations.json)
 
-Phase 8 提供 Linux 容器和 0.0.9 开发候选包。按提交构建最终 ELF，导出镜像，核对镜像内文件与交付清单，再通过隔离网络执行真实模型验收。BinaryGuard 审计待接入。
+Phase 8 提供 Linux 容器和 0.0.9 开发候选包。按提交构建最终 ELF，导出镜像，核对镜像内文件与交付清单，再通过隔离网络执行真实模型验收。
 
 [候选版说明与部署步骤](docs/phase-8-report.md) · [Dockerfile](Dockerfile) · [内部网络 Compose](deploy/compose.yaml) · [交付脚本](tools/release.py)
 

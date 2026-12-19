@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "mode": "candidate",
+  "binaryguard": "pending",
+  "audited_release": false,
+  "revision": "277a0132b3cfb487336fd7302d820a7e9f14acbd",
+  "architecture": "arm64",
+  "version": "0.0.9",
+  "config_digest": "sha256:49fc718ddafa909a5b7de5d3e4198665e377f84dddb6685b8704ccd30fd883da",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "manifest_sha256": "ceeaa993250e1c10b477159c260aedd21fda66b1a1bef7f302600b151ba09641",
+  "checksums_sha256": "a49758339fd3d173a4af359a02b9ad0e079a737c778d14c7dbbe8d28bb186adc",
+  "runtime_sha256": "ec420bd84e530eb8ae04ac899102d95f3fe1389cda7924b68ab6cf28e4b767c6",
+  "policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
+  "tool": null,
+  "report_sha256": null,
+  "joint": {
+    "observations_sha256": "783107bf2a01c9c3812351b0282b81a697a0d86553d7f202d1fa5bcb7f962a61",
+    "gateway_revision": "8202146522ba5badfcbaac6eb1e5da0dbccd9d51",
+    "http": "v1",
+    "gateway_image": "sha256:674f968b4a68869b9f01387c08d1c5a10e00d47d53dd4f6e4256188c1b2b53b5",
+    "modelshield_image": "sha256:e2fd9cf49e376b0e22d99a8a702e8e6f1fa450d365c7f1451eabbdc3977c0aa1",
+    "package_manifest_sha256": "0dacb5843f4ef16a66594a0decf734375bc10358a77daca2833b8b50b4a7baab",
+    "payload_sha256": "308c9b8f38367e6416c1bd747212c2e81a3ab4d0dfbb4463e839b99bc637a694",
+    "pairs": 60,
+    "summary": {
+      "pairs": 60,
+      "direct_ms": {
+        "p50": 296.3048,
+        "p95": 306.6047,
+        "max": 307.4713
+      },
+      "gateway_ms": {
+        "p50": 307.6528,
+        "p95": 318.2903,
+        "max": 327.5518
+      },
+      "paired_median_ms": 9.641,
+      "paired_median_pct": 3.179,
+      "direct_first_delta_ms": 10.0454,
+      "gateway_first_delta_ms": 9.5051,
+      "paired_mad_ms": 2.2335
+    }
+  },
+  "readelf": [
+    {
+      "path": "bin/modelshield-cli",
+      "build_id": "fcc75a7a4c61f4e91ed49842ea6e473b2316a9a6",
+      "sha256": "a4685e32b33511ea970302fb8dd7b7112809e98ab4e87c1966c7cd6604808f8e",
+      "needed": [
+        "libc.so.6",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libsodium.so.23",
+        "libstdc++.so.6"
+      ],
+      "interpreter": "/lib/ld-linux-aarch64.so.1"
+    },
+    {
+      "path": "bin/modelshield-server",
+      "build_id": "f6ab09d13ede6712ed1a175fb07f37d3afcebe4a",
+      "sha256": "0502372046a668939413007ad05d0818baf293d7ea9d1ce5cadb83b234c9fdb8",
+      "needed": [
+        "libc.so.6",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libsodium.so.23",
+        "libstdc++.so.6"
+      ],
+      "interpreter": "/lib/ld-linux-aarch64.so.1"
+    }
+  ]
+}

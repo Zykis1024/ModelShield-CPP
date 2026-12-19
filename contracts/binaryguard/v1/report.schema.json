@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BinaryGuard audit result for ModelShield Linux v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "run_type", "run_id", "created_at", "tool", "policy_sha256", "manifest_sha256", "decision", "artifacts"],
+  "properties": {
+    "schema": {"const": 1},
+    "run_type": {"enum": ["fixture", "audit"]},
+    "run_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+    "created_at": {"type": "integer", "minimum": 1},
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"const": "binaryguard"},
+        "version": {"type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+(-fixture)?$"}
+      }
+    },
+    "policy_sha256": {"$ref": "#/$defs/sha256"},
+    "manifest_sha256": {"$ref": "#/$defs/sha256"},
+    "decision": {"enum": ["pass", "reject", "error"]},
+    "artifacts": {"type": "array", "items": {"$ref": "#/$defs/artifact"}, "maxItems": 2}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"decision": {"const": "error"}}},
+      "then": {"properties": {"artifacts": {"maxItems": 0}}},
+      "else": {"properties": {"artifacts": {"minItems": 2}}}
+    },
+    {
+      "if": {"properties": {"run_type": {"const": "fixture"}}},
+      "then": {"properties": {"tool": {"properties": {"version": {"const": "0.0.0-fixture"}}}}},
+      "else": {"properties": {"tool": {"properties": {"version": {"pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"}}}}}
+    }
+  ],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "verdict": {"enum": ["pass", "reject"]},
+    "artifact": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "build_id", "sha256", "decision", "rules"],
+      "properties": {
+        "path": {"enum": ["bin/modelshield-cli", "bin/modelshield-server"]},
+        "build_id": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "decision": {"$ref": "#/$defs/verdict"},
+        "rules": {
+          "type": "object", "additionalProperties": false,
+          "required": ["elf.pie", "elf.full_relro", "elf.nx_stack", "elf.no_search_path", "elf.dependencies"],
+          "properties": {
+            "elf.pie": {"$ref": "#/$defs/verdict"},
+            "elf.full_relro": {"$ref": "#/$defs/verdict"},
+            "elf.nx_stack": {"$ref": "#/$defs/verdict"},
+            "elf.no_search_path": {"$ref": "#/$defs/verdict"},
+            "elf.dependencies": {"$ref": "#/$defs/verdict"}
+          }
+        }
+      }
+    }
+  }
+}

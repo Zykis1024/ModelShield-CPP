@@ -95,7 +95,7 @@ G01–G07 和 G09 对本地路径额外断言模拟云端调用、预算预留�
 
 ## 3. ModelShield × BinaryGuard
 
-[候选包交付脚本](../tools/release.py)已生成 dist/artifacts.json，schema 为 1。artifacts 数组列出 strip 后的两个自有 ELF，runtime 数组另列镜像文件。binaryguard 状态固定为 pending。后续应对原始候选的同一份文件做检查，保留清单和审计结果各自的摘要。
+[候选包交付脚本](../tools/release.py)已生成 dist/artifacts.json，schema 为 1。artifacts 数组列出 strip 后的两个自有 ELF，runtime 数组另列镜像文件。binaryguard 状态固定为 pending。[Phase 10](phase-10-report.md) 已对同一份文件做双架构预检。正式报告和收据保存在 dist 之外。
 
 ### 先固定输入和输出
 
@@ -103,10 +103,10 @@ G01–G07 和 G09 对本地路径额外断言模拟云端调用、预算预留�
 - **输入清单**　每项至少包含相对路径、角色、平台、目标架构、源码提交、构建标识、文件字节数和 SHA-256。策略按程序和动态库区分，明确允许的架构、动态依赖与发布配置。
 - **输出报告**　至少包含 schema 版本、工具版本、策略摘要、制品摘要、逐项结果、总决策和运行类型。约定退出码 0 表示通过，1 表示策略拒绝，2 表示工具或输入错误。其他退出码、报告缺失、工具错误、无适用规则或摘要不符均不得算通过。
 
-候选 CLI 契约，待 BinaryGuard 实现时共同确认。
+[ModelShield 消费方契约 v1](../contracts/binaryguard/v1/README.md) 已冻结。门禁为每次进程调用分配随机运行号与临时报告路径，工具实现后按以下接口联调。
 
 ```sh
-binaryguard audit --manifest dist/artifacts.json --policy ci/linux-release.yaml --output dist/audit.json
+binaryguard audit --manifest "$MANIFEST" --policy "$POLICY" --run-id "$RUN_ID" --output "$NEW_REPORT"
 ```
 
 ### 模拟和真实审计如何衔接

@@ -18,7 +18,7 @@
 | 7 | [自动化测试与性能实验 · 已完成](docs/phase-7-report.md) | D19 |
 | 8 | [容器化与版本交付 · 已完成](docs/phase-8-report.md) | D20 |
 | 9 | [SecureLLM-Infra-Lab 网关联调 · 已完成](docs/phase-9-report.md) | D21–25 |
-| 10 | BinaryGuard 契约与综合验收，工具就绪后再做实测 | D26–30、B+1–3 |
+| 10 | [BinaryGuard 契约与综合验收 · 已完成](docs/phase-10-report.md)，真实工具审计待执行 | D26–30、B+1–3 |
 | 11 | 集中学习、源码精读、面试复盘 | 全部主题 |
 
 **阶段交付约定**　每个开发阶段通过本地验收后，将代码、测试和文档一起提交并推送到 `Zykis1024/ModelShield-CPP` 私有仓库，核对远端提交与 Linux CI 结果。交付总结写明下一阶段的名称和具体任务。模型、密钥和构建产物留在本地。
@@ -112,7 +112,7 @@
 
 ### 学习主题 7–10 · 接入其他两个项目
 
-按 [联调与验收清单](docs/integration-plan.md) 执行。按当前开发编号，Phase 8 准备发布制品，Phase 9 接入网关并汇总两仓实测，Phase 10 在 BinaryGuard 可用后执行审计。每步都有独立完成条件。
+按 [联调与验收清单](docs/integration-plan.md) 执行。按当前开发编号，Phase 8 准备发布制品，Phase 9 接入网关并汇总两仓实测，Phase 10 验证 BinaryGuard 契约与候选交付，工具可用后再执行真实审计。每步都有独立完成条件。
 
 ## 需要持续维护的两张实验表
 

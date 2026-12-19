@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "run_type": "fixture",
+  "run_id": "00000000000000000000000000000000",
+  "created_at": 1700000001,
+  "tool": {
+    "name": "binaryguard",
+    "version": "0.0.0-fixture"
+  },
+  "policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
+  "manifest_sha256": "ceeaa993250e1c10b477159c260aedd21fda66b1a1bef7f302600b151ba09641",
+  "decision": "error",
+  "artifacts": []
+}

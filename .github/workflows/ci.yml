@@ -47,6 +47,21 @@ jobs:
           ctest --preset ${{ matrix.preset }}
           build/${{ matrix.preset }}/modelshield-cli version
 
+  contract:
+    name: Linux / BinaryGuard contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate schemas and replay fixtures and joint evidence
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-jsonschema
+          /usr/bin/python3 -I tests/binaryguard_contract.py
+          /usr/bin/python3 -I tests/binaryguard_contract.py --replay | cmp - experiments/phase-10/simulation.json
+
   inference:
     name: Linux / GGUF and local HTTP
     runs-on: ubuntu-24.04
@@ -96,6 +111,17 @@ jobs:
           python3 -I tools/release.py --verify build/restored/dist
           python3 -I tests/release.py build/restored/dist
           sha256sum candidate-linux-amd64.tar.gz
+      - name: Check final ELF files and test release refusal
+        run: |
+          python3 -I tools/release_gate.py candidate --dist build/restored/dist --revision "$GITHUB_SHA" --out build/candidate-gate
+          python3 -I tests/gate_candidate.py build/restored/dist
+      - name: Retain candidate receipt separately
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: modelshield-gate-${{ github.sha }}
+          path: build/candidate-gate/receipt.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Retain private development candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

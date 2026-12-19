@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "mode": "candidate",
+  "binaryguard": "pending",
+  "audited_release": false,
+  "revision": "277a0132b3cfb487336fd7302d820a7e9f14acbd",
+  "architecture": "amd64",
+  "version": "0.0.9",
+  "config_digest": "sha256:10f7a1c12b237e1c1774a60a84f112a288578ac5bf4b9759af1c3954f2bf5c0e",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "manifest_sha256": "73ab32841fa8bf445fb98de4f9c5a72eee22c92866ab239eff1405823db5d946",
+  "checksums_sha256": "bab28900eb032c598af2e014b5183437abea08644a6662a147962ea125a48add",
+  "runtime_sha256": "6885c2cdc48e72c5fbb2e362a29a0e7cec045a2860fc323679e398e4b6585020",
+  "policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
+  "tool": null,
+  "report_sha256": null,
+  "joint": null,
+  "readelf": [
+    {
+      "path": "bin/modelshield-cli",
+      "build_id": "d0b71b433b9c0603a95634d4e965d90acfd5a2fa",
+      "sha256": "5d40f080e7e044ad38777dc5da011182529c21d2d5c9e066f42b980b36e46a06",
+      "needed": [
+        "libc.so.6",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libsodium.so.23",
+        "libstdc++.so.6"
+      ],
+      "interpreter": "/lib64/ld-linux-x86-64.so.2"
+    },
+    {
+      "path": "bin/modelshield-server",
+      "build_id": "9346b5adc9ea2f5a10ebe5293eec0d29faf25e24",
+      "sha256": "641354afbebc9969305f6858d5a56fe4fb33e7c7f8e81802b18e668684c3905f",
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libsodium.so.23",
+        "libstdc++.so.6"
+      ],
+      "interpreter": "/lib64/ld-linux-x86-64.so.2"
+    }
+  ]
+}

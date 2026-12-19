@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "platform": "linux",
+  "architecture": "arm64",
+  "revision": "277a0132b3cfb487336fd7302d820a7e9f14acbd",
+  "version": "0.0.9",
+  "binaryguard": "pending",
+  "artifacts": [
+    {
+      "path": "bin/modelshield-cli",
+      "bytes": 133232,
+      "sha256": "a4685e32b33511ea970302fb8dd7b7112809e98ab4e87c1966c7cd6604808f8e",
+      "platform": "linux",
+      "architecture": "arm64",
+      "revision": "277a0132b3cfb487336fd7302d820a7e9f14acbd",
+      "version": "0.0.9",
+      "role": "publisher",
+      "build_id": "fcc75a7a4c61f4e91ed49842ea6e473b2316a9a6",
+      "needed": [
+        "libc.so.6",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libsodium.so.23",
+        "libstdc++.so.6"
+      ]
+    },
+    {
+      "path": "bin/modelshield-server",
+      "bytes": 6233056,
+      "sha256": "0502372046a668939413007ad05d0818baf293d7ea9d1ce5cadb83b234c9fdb8",
+      "platform": "linux",
+      "architecture": "arm64",
+      "revision": "277a0132b3cfb487336fd7302d820a7e9f14acbd",
+      "version": "0.0.9",
+      "role": "inference",
+      "build_id": "f6ab09d13ede6712ed1a175fb07f37d3afcebe4a",
+      "needed": [
+        "libc.so.6",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libsodium.so.23",
+        "libstdc++.so.6"
+      ]
+    }
+  ],
+  "runtime": [
+    {
+      "path": "bin/modelshield-server",
+      "bytes": 6233056,
+      "sha256": "0502372046a668939413007ad05d0818baf293d7ea9d1ce5cadb83b234c9fdb8"
+    },
+    {
+      "path": "lib/aarch64-linux-gnu/libc.so.6",
+      "bytes": 1651408,
+      "sha256": "1494cb5807f310eca95510e10c5fc6d7e16a63545e8180f270180dd0cf967633"
+    },
+    {
+      "path": "lib/aarch64-linux-gnu/libcrypto.so.3",
+      "bytes": 4532392,
+      "sha256": "322b1a55dbc35b68c19a72fea768c97a1b38e6afa72b84627327a443ee74912e"
+    },
+    {
+      "path": "lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "bytes": 133448,
+      "sha256": "046856f95f4636f1fc7c3a12bf4f3cd5634c2fc5145c3fdf7395d4f349fa69c7"
+    },
+    {
+      "path": "lib/aarch64-linux-gnu/libm.so.6",
+      "bytes": 591960,
+      "sha256": "3c4cb3be0b974edf05f023f85ab15107fb5afc2687163593d0d4cf8e80c17b39"
+    },
+    {
+      "path": "lib/aarch64-linux-gnu/libsodium.so.23",
+      "bytes": 264368,
+      "sha256": "a36a376d94f004f9276187376e998d9f511627229c49647493d47e2e9db0ced6"
+    },
+    {
+      "path": "lib/aarch64-linux-gnu/libstdc++.so.6",
+      "bytes": 2174296,
+      "sha256": "532f3a12d7b8fef6cc7a064ea106b6c4ab2365674b73e743e4a385d4ffb6c8ab"
+    },
+    {
+      "path": "lib/ld-linux-aarch64.so.1",
+      "bytes": 202912,
+      "sha256": "312027017287ea3fe0b8ca1dd169cd78936938e3ea59e12f65b4843bd49ec529"
+    },
+    {
+      "path": "licenses/Apache-2.0.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "licenses/GPL-2.txt",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "path": "licenses/GPL-3.txt",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "licenses/LGPL-2.1.txt",
+      "bytes": 26530,
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    },
+    {
+      "path": "licenses/cpp-httplib.txt",
+      "bytes": 1075,
+      "sha256": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b"
+    },
+    {
+      "path": "licenses/libc6.txt",
+      "bytes": 25467,
+      "sha256": "40c7e1f2118531f038ca22999bd976901254e1bc5cd1b0f0211bdd064c599987"
+    },
+    {
+      "path": "licenses/libgcc-s1.txt",
+      "bytes": 68194,
+      "sha256": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3"
+    },
+    {
+      "path": "licenses/libsodium23.txt",
+      "bytes": 7898,
+      "sha256": "10d3576a7a0af8afb5601f358c06eb8c24b02192bb71ed4fb9a328a0979ec74b"
+    },
+    {
+      "path": "licenses/libssl3.txt",
+      "bytes": 2543,
+      "sha256": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+    },
+    {
+      "path": "licenses/libstdc++6.txt",
+      "bytes": 68194,
+      "sha256": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3"
+    },
+    {
+      "path": "licenses/llama.cpp.txt",
+      "bytes": 1078,
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    {
+      "path": "licenses/nlohmann-json.txt",
+      "bytes": 1099,
+      "sha256": "b973e03c17c659dbedd96a2b65dedcd7ddd1ecaf8df56e9c3a0bac879a515afa"
+    }
+  ],
+  "base": "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c",
+  "packages": {
+    "libc6": "2.36-9+deb12u15",
+    "libgcc-s1": "12.2.0-14+deb12u1",
+    "libstdc++6": "12.2.0-14+deb12u1",
+    "libssl3": "3.0.22-1~deb12u2",
+    "libsodium23": "1.0.18-1+deb12u1"
+  },
+  "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+  "cmake": "cmake version 3.25.1",
+  "flags": {
+    "CMAKE_ASM_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_EXE_LINKER_FLAGS": "-Wl,-z,relro,-z,now,-z,noexecstack -pie",
+    "CMAKE_EXE_LINKER_FLAGS_RELEASE": "",
+    "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "",
+    "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "",
+    "CMAKE_STATIC_LINKER_FLAGS_RELEASE": "",
+    "GGML_NATIVE": "OFF"
+  },
+  "llama_cpp": {
+    "repository": "ggml-org/llama.cpp",
+    "revision": "7b923e60af99239b876f33c192b736623ab573cf",
+    "tag": "v1.2.0",
+    "license": "MIT",
+    "sha256": "f9de435f3b356d0be32198a3db551c100dcf2f6a4c85afb9c0f69a986a422fc0",
+    "bytes": 41303644
+  }
+}

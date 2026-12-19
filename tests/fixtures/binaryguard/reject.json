@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "run_type": "fixture",
+  "run_id": "00000000000000000000000000000000",
+  "created_at": 1700000001,
+  "tool": {
+    "name": "binaryguard",
+    "version": "0.0.0-fixture"
+  },
+  "policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
+  "manifest_sha256": "ceeaa993250e1c10b477159c260aedd21fda66b1a1bef7f302600b151ba09641",
+  "decision": "reject",
+  "artifacts": [
+    {
+      "path": "bin/modelshield-cli",
+      "build_id": "fcc75a7a4c61f4e91ed49842ea6e473b2316a9a6",
+      "sha256": "a4685e32b33511ea970302fb8dd7b7112809e98ab4e87c1966c7cd6604808f8e",
+      "decision": "pass",
+      "rules": {
+        "elf.pie": "pass",
+        "elf.full_relro": "pass",
+        "elf.nx_stack": "pass",
+        "elf.no_search_path": "pass",
+        "elf.dependencies": "pass"
+      }
+    },
+    {
+      "path": "bin/modelshield-server",
+      "build_id": "f6ab09d13ede6712ed1a175fb07f37d3afcebe4a",
+      "sha256": "0502372046a668939413007ad05d0818baf293d7ea9d1ce5cadb83b234c9fdb8",
+      "decision": "reject",
+      "rules": {
+        "elf.pie": "pass",
+        "elf.full_relro": "reject",
+        "elf.nx_stack": "pass",
+        "elf.no_search_path": "pass",
+        "elf.dependencies": "pass"
+      }
+    }
+  ]
+}
