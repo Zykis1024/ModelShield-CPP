@@ -2,7 +2,7 @@
 
 [总计划](../ROADMAP.md) · [逐日任务](study-plan.md)
 
-Phase 6 已实现 [ModelShield HTTP v1](../contracts/http/v1/README.md)，网关接入与 BinaryGuard 交付检查仍按后续阶段执行。SecureLLM 基线取自 2026-12-17 本地提交 `31e187f`，开始联调前重新核对。各仓独立开发，联动时固定对端版本。无需共享源码目录或 Git 子模块。
+[Phase 9 联调记录](phase-9-report.md)使用网关提交 `8202146` 和 ModelShield 候选版提交 `277a013`。下文保留以 SecureLLM `31e187f` 为基线的设计与验收清单，BinaryGuard 实际审计仍待执行。各仓独立开发，联动时固定对端版本。无需共享源码目录或 Git 子模块。
 
 ## 1. 谁负责哪一段
 

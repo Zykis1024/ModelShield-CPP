@@ -35,6 +35,9 @@ jobs:
           c++ --version
           python3 --version
           openssl version
+      - name: Replay paired gateway evidence
+        if: matrix.preset == 'debug'
+        run: python3 -I tests/gateway_report.py
       - name: Configure and build
         run: |
           cmake --preset ${{ matrix.preset }}

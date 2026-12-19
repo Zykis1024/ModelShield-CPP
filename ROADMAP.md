@@ -17,7 +17,7 @@
 | 6 | [常驻非流式 HTTP 推理服务 · 已完成](docs/phase-6-report.md) | D16–18 |
 | 7 | [自动化测试与性能实验 · 已完成](docs/phase-7-report.md) | D19 |
 | 8 | [容器化与版本交付 · 已完成](docs/phase-8-report.md) | D20 |
-| 9 | SecureLLM-Infra-Lab 网关联调，验证显式本地路由、双向审核、错误映射和无云端回退 | D21–25 |
+| 9 | [SecureLLM-Infra-Lab 网关联调 · 已完成](docs/phase-9-report.md) | D21–25 |
 | 10 | BinaryGuard 契约与综合验收，工具就绪后再做实测 | D26–30、B+1–3 |
 | 11 | 集中学习、源码精读、面试复盘 | 全部主题 |
 

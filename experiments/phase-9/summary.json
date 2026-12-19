@@ -1,0 +1,18 @@
+{
+  "pairs": 60,
+  "direct_ms": {
+    "p50": 305.3715,
+    "p95": 337.2526,
+    "max": 341.9525
+  },
+  "gateway_ms": {
+    "p50": 316.9465,
+    "p95": 347.4204,
+    "max": 368.6988
+  },
+  "paired_median_ms": 10.4403,
+  "paired_median_pct": 3.489,
+  "direct_first_delta_ms": 11.4987,
+  "gateway_first_delta_ms": 9.511,
+  "paired_mad_ms": 4.5209
+}
