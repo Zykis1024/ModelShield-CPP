@@ -1,0 +1,22 @@
+# ModelShield-CPP changelog · 版本记录
+
+[English](README.md) · [中文](README.zh-CN.md) · [Release notes](docs/release/README.md)
+
+## Unreleased · main
+
+- Added the optional [gateway integration](docs/phase-9-report.md), the [BinaryGuard v1 contract](contracts/binaryguard/v1/README.md) and per-host tool locks. The later [joint verification](https://github.com/Zykis1024/BinaryGuard/blob/main/docs/phase-5-report.md) used the original 0.0.9 candidates.
+- Added bilingual guides, a [model-free demo](examples/quickstart.sh), an independently replayable timing chart, CI documentation checks and notices in newly built candidates.
+
+当前分支保留 0.0.9 的开发版本号。历史验收记录只覆盖当时的二进制文件，不代表当前分支已发行。
+
+## 0.0.9 · Development candidate
+
+[Build revision](https://github.com/Zykis1024/ModelShield-CPP/tree/277a0132b3cfb487336fd7302d820a7e9f14acbd) · [Container validation](docs/phase-8-report.md)
+
+- Packaged the publisher CLI, inference server, minimal Linux runtime, inventory and checksums.
+- Added offline archive verification and container smoke tests. No model weights or deployment keys are included.
+
+## Earlier development milestones · 历史开发记录
+
+- [CPU measurements and cancellation](docs/phase-7-report.md) · [Local HTTP](docs/phase-6-report.md) · [SecureModel SDK](docs/phase-5-report.md)
+- [GGUF baseline](docs/phase-4-report.md) · [Sealed packages](docs/phase-3-report.md) · [Publisher signatures](docs/phase-2-report.md) · [File identity](docs/phase-1-report.md)

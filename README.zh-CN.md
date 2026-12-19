@@ -6,7 +6,7 @@
 
 假设部署配置指定了 `demo/v2`，有人送来签名有效的旧版 `demo/v1`。加载器仍会拒绝这个包。这个检查依赖包外配置，由部署方单独提供预期版本和密钥。
 
-[开发版 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [Apache-2.0](LICENSE) · [安全反馈](SECURITY.md)
+[开发版 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [版本记录](CHANGELOG.md) · [交付说明](docs/release/README.md) · [Apache-2.0](LICENSE) · [安全反馈](SECURITY.md)
 
 ## 五分钟演示
 

@@ -56,7 +56,7 @@ python3 -I tools/release.py --smoke
 python3 -I tools/release.py --verify dist
 ```
 
-输出目录必须是新路径。已有 dist 时可用 `--output build/rc-next` 指定下一次输出，复核时传入同一路径。只运行 `--verify` 无需 Docker 或权重。推送含 `[container]` 标记的 main 提交或手动运行 CI 可生成私有 Linux amd64 候选包。完整部署参数、资源限制和回滚办法见[阶段报告](phase-8-report.md)。
+输出目录必须是新路径。已有 dist 时可用 `--output build/rc-next` 指定下一次输出，复核时传入同一路径。只运行 `--verify` 无需 Docker 或权重。推送含 `[container]` 标记的 main 提交或手动运行 CI 可生成短期保留的 Linux amd64 开发候选包。完整部署参数、资源限制和回滚办法见[阶段报告](phase-8-report.md)。
 
 ## 一键验收与性能回归
 

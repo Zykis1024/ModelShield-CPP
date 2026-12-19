@@ -18,7 +18,7 @@ python3 -I tests/release.py dist
 - 默认输出为 dist，只接受新目录。再次构建可用 `--output build/rc-next`，后续命令也需使用该路径。默认两路编译，资源充足时可加 `--jobs 5`。
 - 没有模型时先运行不含 `--model` 的准备命令，发布入口省略 `--smoke`。此时仅构建和检查制品，release.json 中 tested 为 false，没有真实模型验收记录。
 - 使用 `--smoke` 会重新载入导出的镜像，以 Linux CLI 生成临时密钥及加密包，移除签名私钥后独立验证。仅将加密包、验证公钥及数据密钥挂入服务。独立客户端容器通过服务名发起真实推理。每个场景使用新容器，结束后移除测试容器、网络和临时文件。构建和运行镜像保留在本机。
-- 含 `[container]` 的 main 推送或手动 CI 在 Linux amd64 上构建、验收、归档、解包复验。成功后将 candidate-linux-amd64.tar.gz 保留在私有 Actions 制品中 7 天。按提交选择对应的 workflow run，下载解压后再解开 tar.gz，以保留 ELF 执行权限。
+- 含 `[container]` 的 main 推送或手动 CI 在 Linux amd64 上构建、验收、归档、解包复验。成功后将 candidate-linux-amd64.tar.gz 作为 Actions 制品保留 7 天。按提交选择对应的 workflow run，下载解压后再解开 tar.gz，以保留 ELF 执行权限。
 
 ## 制品如何对应到源码
 

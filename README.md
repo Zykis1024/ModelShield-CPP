@@ -6,7 +6,7 @@
 
 A valid signature alone would still allow an older signed model. If a deployment expects `demo/v2`, the loader rejects an authentic `demo/v1` package. The deployment supplies the expected version and keys separately.
 
-[Development build 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
+[Development build 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [Changelog](CHANGELOG.md) · [Release notes](docs/release/README.md) · [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
 
 ## Five-minute demo
 

@@ -27,3 +27,5 @@ The engineering phases below record specific builds. Phase 10 predates the Binar
 | Delivery | [8 容器](phase-8-report.md) · [9 网关](phase-9-report.md) · [10 交付契约](phase-10-report.md) |
 
 [Roadmap](../ROADMAP.md) · [Study plan](study-plan.md) · [Contribution guide](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Third-party notices](../THIRD_PARTY.md) · [Privacy review](release/privacy.md) · [Project mark](media/mark.svg)
+
+[Changelog · 版本记录](../CHANGELOG.md) · [Release notes · 交付说明](release/README.md)
