@@ -36,3 +36,26 @@
 __pycache__/
 /dist/
 /candidate-linux-*.tar.gz
+
+# Private work products and local authentication
+.ssh/
+.aws/
+.kube/
+.netrc
+.npmrc
+id_rsa
+id_ed25519
+kubeconfig
+*.kubeconfig
+*.pfx
+*.jks
+*.kdbx
+*.sqlite
+*.sqlite3
+*.dmp
+*.core
+*.onnx
+/gitleaks*.json
+/reports/
+/audit-raw/
+*.mspkg

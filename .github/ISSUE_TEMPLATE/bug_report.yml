@@ -1,0 +1,24 @@
+name: Bug report · 缺陷反馈
+description: Report a reproducible non-sensitive issue.
+body:
+  - type: markdown
+    attributes:
+      value: "For sensitive issues see [SECURITY.md](https://github.com/Zykis1024/ModelShield-CPP/blob/main/SECURITY.md). 请勿粘贴凭据、私有文件、个人路径或原始日志。"
+  - type: textarea
+    id: context
+    attributes:
+      label: Revision, OS and architecture · 提交、系统及架构
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal synthetic reproduction · 最小合成复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior · 预期与实际结果
+    validations:
+      required: true

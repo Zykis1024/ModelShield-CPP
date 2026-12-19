@@ -1,5 +1,7 @@
 **
 !Dockerfile
+!LICENSE
+!THIRD_PARTY.md
 !CMakeLists.txt
 !apps/cli.cpp
 !include/modelshield/*.hpp

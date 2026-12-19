@@ -25,6 +25,7 @@ FROM compile AS candidate
 ARG BASE
 ARG REVISION
 ARG VERSION
+COPY LICENSE THIRD_PARTY.md ./
 COPY deploy/stage.py deploy/
 RUN --network=none python3 -I deploy/stage.py "${REVISION}" "${VERSION}" "${BASE}"
 

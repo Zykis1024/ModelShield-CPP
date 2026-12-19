@@ -148,6 +148,7 @@ def build(dest, jobs, smoke):
         context = work / "context"
         # Copy only tracked build inputs and the verified archive, never the workspace.
         for file in capture("git", "ls-files", "Dockerfile", ".dockerignore", "CMakeLists.txt",
+                            "LICENSE", "THIRD_PARTY.md",
                             "deploy/stage.py", "apps", "include", "src", "server", "inference").splitlines():
             check(not (ROOT / file).is_symlink(), "symlink in build inputs")
             (context / file).parent.mkdir(parents=True, exist_ok=True)

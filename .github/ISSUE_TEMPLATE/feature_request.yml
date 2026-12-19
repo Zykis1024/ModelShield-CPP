@@ -1,0 +1,18 @@
+name: Feature request · 功能建议
+description: Describe a use case and how to verify the change.
+body:
+  - type: markdown
+    attributes:
+      value: "For sensitive issues see [SECURITY.md](https://github.com/Zykis1024/ModelShield-CPP/blob/main/SECURITY.md). 请勿粘贴凭据、私有文件、个人路径或原始日志。"
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Use case and constraints · 使用场景与限制
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria and compatibility · 验收标准与兼容性
+    validations:
+      required: true

@@ -56,6 +56,8 @@ def rootfs():
     for path in libs:
         copy(path, ROOTFS / path.lstrip("/"))
     licenses = DIST / "licenses"
+    copy(Path("LICENSE"), licenses / "ModelShield-CPP.txt")
+    copy(Path("THIRD_PARTY.md"), licenses / "third-party.txt")
     copy(UPSTREAM / "LICENSE", licenses / "llama.cpp.txt")
     copy(UPSTREAM / "vendor/cpp-httplib/LICENSE", licenses / "cpp-httplib.txt")
     mit = (UPSTREAM / "LICENSE").read_text()
