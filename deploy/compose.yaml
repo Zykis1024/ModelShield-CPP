@@ -1,0 +1,56 @@
+services:
+  modelshield:
+    image: "${MS_IMAGE:?set MS_IMAGE to the local candidate tag or image ID}"
+    pull_policy: never
+    user: "${MS_UID:-10001}:${MS_GID:-10001}"
+    command:
+      - /model
+      - --public-key
+      - /trust/publisher.pub.pem
+      - --data-key
+      - /keys/data.key
+      - --scratch
+      - /scratch
+      - --model-id
+      - "${MS_MODEL_ID:?required model ID}"
+      - --model-version
+      - "${MS_MODEL_VERSION:?required model version}"
+      - --payload-sha256
+      - "${MS_PAYLOAD_SHA256:?required trusted payload SHA-256}"
+      - --max-mib
+      - "512"
+      - --threads
+      - "2"
+      - --listen
+      - internal
+    networks: [backend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 2g
+    memswap_limit: 2g
+    ulimits:
+      core: 0
+    stop_grace_period: 45s
+    tmpfs:
+      - /scratch:rw,noexec,nosuid,nodev,size=544m,mode=0700,uid=${MS_UID:-10001},gid=${MS_GID:-10001}
+    volumes:
+      - type: bind
+        source: "${MS_PACKAGE:?absolute package path required}"
+        target: /model
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${MS_PUBLIC_KEY:?absolute public key path required}"
+        target: /trust/publisher.pub.pem
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${MS_DATA_KEY:?absolute data key path required}"
+        target: /keys/data.key
+        read_only: true
+        bind: {create_host_path: false}
+networks:
+  backend:
+    internal: true

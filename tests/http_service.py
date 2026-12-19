@@ -184,6 +184,8 @@ def protected(build, weights, tmp):
     with server(*args) as (port, events, _):
         start = time.monotonic()
         wait_state(port)
+        for probe in ("live", "ready"):
+            subprocess.run([binary, "--probe", probe, str(port)], check=True, timeout=5)
         ready_ms = round((time.monotonic()-start)*1000, 2)
         check(not list(scratch.iterdir()), "scratch residue")
         # Remove access to inputs. A later reload would fail.
@@ -219,10 +221,17 @@ def protected(build, weights, tmp):
 def failed(build, root):
     scratch = root / "scratch"
     scratch.mkdir(mode=0o700)
-    with server(build / "modelshield-server", root / "absent", "--public-key", root / "absent.pub",
+    binary = build / "modelshield-server"
+    for bad in (["--probe", "unknown", "1"], ["--probe", "ready", "0"],
+                ["absent", "--listen", "public"]):
+        check(subprocess.run([binary, *bad], capture_output=True).returncode == 2, "invalid option")
+    with server(binary, root / "absent", "--public-key", root / "absent.pub",
                 "--data-key", root / "data.key", "--scratch", scratch, "--model-id", "demo",
                 "--model-version", "v1", "--port", "0") as (port, events, _):
         check(wait_state(port, "failed")["loads"] == 0, "failure")
+        for kind, code in (("live", 0), ("ready", 1)):
+            check(subprocess.run([binary, "--probe", kind, str(port)], timeout=5).returncode == code,
+                  "probe did not distinguish failed startup from liveness")
         call(port, "/healthz")
         call(port, data=SAMPLE, status=503)
     check(events[-1]["attempts"] == 0, "generated without verified model")

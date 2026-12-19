@@ -1,0 +1,94 @@
+"""Build-time only. Inventory the final, stripped Linux programs and runtime files."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+OUT = Path("out")
+UPSTREAM = OUT / "_deps/llama_cpp-src"
+DIST = Path("/dist")
+ROOTFS = Path("/rootfs")
+
+
+def run(*cmd):
+    return subprocess.check_output(cmd, text=True).strip()
+
+
+def copy(source, target):
+    target.parent.mkdir(exist_ok=True, parents=True)
+    shutil.copy(source, target)
+
+
+def metadata(path, root):
+    return dict(path=path.relative_to(root).as_posix(), bytes=path.stat().st_size,
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+def program(name, role, common):
+    binary = DIST / "bin" / name
+    copy(OUT / name, binary)
+    run("strip", "--strip-unneeded", binary)
+    notes = run("readelf", "-n", binary)
+    build_id = re.search(r"Build ID: ([a-f0-9]+)", notes).group(1)
+    dynamic = run("readelf", "-dW", binary)
+    headers = run("readelf", "-lW", binary)
+    if not ("DYN" in run("readelf", "-h", binary) and "GNU_RELRO" in headers
+            and "BIND_NOW" in dynamic and re.search(r"GNU_STACK\s+.*\sRW\s", headers)
+            and "RPATH" not in dynamic and "RUNPATH" not in dynamic):
+        raise ValueError(f"unexpected ELF release flags for {name}")
+    return dict(**metadata(binary, DIST), **common, role=role, build_id=build_id,
+                needed=sorted(re.findall(r"Shared library: \[(.*?)\]", dynamic)))
+
+
+def rootfs():
+    server = DIST / "bin/modelshield-server"
+    copy(server, ROOTFS / "bin/modelshield-server")
+    # Only inspect the program we just built. Preserve the loader's exact paths.
+    linked = run("ldd", server)
+    if "not found" in linked:
+        raise ValueError("missing runtime dependency")
+    libs = set(re.findall(r"(/[^\s]+)\s+\(0x", linked))
+    if not libs:
+        raise ValueError("no runtime detected")
+    for path in libs:
+        copy(path, ROOTFS / path.lstrip("/"))
+    licenses = DIST / "licenses"
+    copy(UPSTREAM / "LICENSE", licenses / "llama.cpp.txt")
+    copy(UPSTREAM / "vendor/cpp-httplib/LICENSE", licenses / "cpp-httplib.txt")
+    mit = (UPSTREAM / "LICENSE").read_text()
+    credit = "Copyright (c) 2013 - 2025 Niels Lohmann <https://nlohmann.me>"
+    (licenses / "nlohmann-json.txt").write_text(re.sub(r"Copyright .*", credit, mit, count=1))
+    packages = ["libc6", "libgcc-s1", "libstdc++6", "libssl3", "libsodium23"]
+    for pkg in packages:
+        copy(Path("/usr/share/doc") / pkg / "copyright", licenses / (pkg + ".txt"))
+    for name in ("GPL-3", "GPL-2", "LGPL-2.1", "Apache-2.0"):
+        copy(Path("/usr/share/common-licenses") / name, licenses / (name + ".txt"))
+    shutil.copytree(licenses, ROOTFS / "licenses")
+    return {p: run("dpkg-query", "-W", "-f=${Version}", p) for p in packages}
+
+
+def main(revision, version, base):
+    if not re.fullmatch("[a-f0-9]{40}", revision) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError("supply REVISION and VERSION via tools/release.py")
+    common = dict(platform="linux", architecture=run("dpkg", "--print-architecture"),
+                  revision=revision, version=version)
+    programs = [program("modelshield-cli", "publisher", common),
+                program("modelshield-server", "inference", common)]
+    if run(DIST / "bin/modelshield-cli", "version") != "ModelShield " + version:
+        raise ValueError("version mismatch")
+    packages = rootfs()
+    cache = dict(re.findall(r"^(CMAKE_\w+_FLAGS_RELEASE|CMAKE_EXE_LINKER_FLAGS|GGML_NATIVE):\w+=(.*)$",
+                            (OUT / "CMakeCache.txt").read_text(), re.M))
+    result = dict(schema=1, **common, binaryguard="pending", artifacts=programs,
+                  runtime=[metadata(p, ROOTFS) for p in sorted(ROOTFS.rglob("*")) if p.is_file()],
+                  base=base, packages=packages, compiler=run("g++", "--version").splitlines()[0],
+                  cmake=run("cmake", "--version").splitlines()[0], flags=cache,
+                  llama_cpp=json.loads(Path("inference/lock.json").read_text())["llama_cpp"])
+    (DIST / "artifacts.json").write_text(json.dumps(result, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

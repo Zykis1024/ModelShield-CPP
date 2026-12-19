@@ -2,6 +2,10 @@
 
 C++20 模型文件保护 SDK、命令行工具与本地 HTTP 服务。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
 
+Phase 8 提供 Linux 容器和 0.0.9 开发候选包。按提交构建最终 ELF，导出镜像，核对镜像内文件与交付清单，再通过隔离网络执行真实模型验收。BinaryGuard 审计待接入。
+
+[候选版说明与部署步骤](docs/phase-8-report.md) · [Dockerfile](Dockerfile) · [内部网络 Compose](deploy/compose.yaml) · [交付脚本](tools/release.py)
+
 Phase 7 为原始句柄、加密包和常驻 HTTP 服务提供一键验收。包含启动与生成分段计时、同步并发、超时与断连恢复、连续请求资源采样和离线回放。服务在 CPU 计算过程中也能响应客户端断连。
 
 [实验报告](docs/phase-7-report.md) · [性能图表](experiments/phase-7/dashboard.svg) · [原始数据](experiments/phase-7/observations.jsonl) · [一键验收脚本](benchmarks/acceptance.py)
@@ -33,7 +37,7 @@ ctest --preset debug
 ./build/debug/modelshield-cli version
 ```
 
-应输出 `ModelShield 0.0.8`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
+应输出 `ModelShield 0.0.9`。运行 `./build/debug/modelshield-cli --help` 查看帮助。缺少命令、未知命令或多余参数会写入标准错误并返回 2。
 
 | 预设 | 用途 | 目录 |
 |---|---|---|
@@ -61,6 +65,18 @@ ctest --preset inference
 需要对推理库和适配器一起做内存检查时，使用 [inference-sanitize 预设](docs/phase-4-report.md#内存检查与跨平台复验)。
 
 不下载权重时省略 `--model`，并在配置时传入 `-DMODELSHIELD_REAL_TESTS=OFF`。这样仍会编译推理入口并测试无效输入。Linux CI 在常规推送和拉取请求时检查推理构建与错误分支。手动运行工作流或推送含 `[gguf]` 标记的 main 提交会追加真实模型验证。
+
+## 构建 Linux 开发候选包
+
+在干净的 Git 检出目录中，以能使用 Docker 和 Compose 的非 root 用户运行。构建工具链使用 Debian 镜像，首次运行需要网络。准备好依赖后，编译阶段断网执行。
+
+```sh
+python3 -I tools/prepare_inference.py --model
+python3 -I tools/release.py --smoke
+python3 -I tools/release.py --verify dist
+```
+
+输出目录必须是新路径。已有 dist 时可用 `--output build/rc-next` 指定下一次输出，复核时传入同一路径。只运行 `--verify` 无需 Docker 或权重。推送含 `[container]` 标记的 main 提交或手动运行 CI 可生成私有 Linux amd64 候选包。完整部署参数、资源限制和回滚办法见[阶段报告](docs/phase-8-report.md)。
 
 ## 一键验收与性能回归
 

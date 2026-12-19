@@ -13,8 +13,12 @@ int run(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE --scratch DIR "
                      "--model-id ID --model-version VERSION [--payload-sha256 HEX] [--max-mib N] "
-                     "[--metrics 0|1] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n";
+                     "[--metrics 0|1] [--listen loopback|internal] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
+                     "modelshield-server --probe live|ready PORT\n";
         return 0;
+    }
+    if (argc == 4 && std::string_view(argv[1]) == "--probe") {
+        return http::probe(argv[2], http::number(argv[3], 1, 65535));
     }
     http::Config config;
     LoadPolicy policy;
@@ -31,7 +35,11 @@ int run(int argc, char** argv) {
         else if (flag == "--model-id") policy.expected.model_id = value;
         else if (flag == "--model-version") policy.expected.model_version = value;
         else if (flag == "--payload-sha256") policy.payload_sha256 = value;
-        else if (flag == "--max-mib") {
+        else if (flag == "--listen") {
+            const std::string_view mode = value;
+            if (mode != "loopback" && mode != "internal") return 2;
+            config.internal_network = mode == "internal";
+        } else if (flag == "--max-mib") {
             policy.max_plaintext_bytes = static_cast<std::uint64_t>(http::number(value, 1, 65536)) << 20;
         } else if (flag == "--port") config.port = http::number(value, 0, 65535);
         else if (flag == "--timeout-ms") config.timeout_ms = http::number(value, 1, 120000);

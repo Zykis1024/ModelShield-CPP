@@ -34,3 +34,5 @@
 *.mspkg/
 .modelshield-*/
 __pycache__/
+/dist/
+/candidate-linux-*.tar.gz

@@ -7,7 +7,8 @@ namespace modelshield::http {
 struct Config {
     // Opt-in diagnostics for the local benchmark. Never sent over HTTP.
     LoadReport* metrics = nullptr;
-    int port = 8080;  // zero lets the OS pick a loopback port
+    bool internal_network = false;
+    int port = 8080;  // zero lets the OS pick a port
     int timeout_ms = 15000;
     GenerationOptions inference{1024, 128, 4};
 };
@@ -15,6 +16,7 @@ struct Config {
 using Generator = std::function<Completion(const std::vector<ChatMessage>&, GenerationOptions)>;
 using Loader = std::function<Generator()>;
 
+int probe(std::string_view kind, int port);
 int serve(const Config& config, const Loader& load);
 int number(std::string_view value, int low, int high);
 }  // namespace modelshield::http

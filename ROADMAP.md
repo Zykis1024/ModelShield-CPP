@@ -16,8 +16,8 @@
 | 5 | [安全模型加载 SDK · 已完成](docs/phase-5-report.md) | D13–15 |
 | 6 | [常驻非流式 HTTP 推理服务 · 已完成](docs/phase-6-report.md) | D16–18 |
 | 7 | [自动化测试与性能实验 · 已完成](docs/phase-7-report.md) | D19 |
-| 8 | 容器化与版本交付，构建 Linux 镜像、验证非 root 部署和健康检查、生成制品清单 | D20 |
-| 9 | SecureLLM 联调 | D21–25 |
+| 8 | [容器化与版本交付 · 已完成](docs/phase-8-report.md) | D20 |
+| 9 | SecureLLM-Infra-Lab 网关联调，验证显式本地路由、双向审核、错误映射和无云端回退 | D21–25 |
 | 10 | BinaryGuard 契约与综合验收，工具就绪后再做实测 | D26–30、B+1–3 |
 | 11 | 集中学习、源码精读、面试复盘 | 全部主题 |
 

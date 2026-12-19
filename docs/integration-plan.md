@@ -25,7 +25,7 @@ Phase 6 已实现 [ModelShield HTTP v1](../contracts/http/v1/README.md)，网关
 
 ### 内部 HTTP v1
 
-当前服务只监听 127.0.0.1。未来接入容器网络前须单独设计受控的内部绑定及访问策略。联合 Compose 仅发布网关端口，内部服务只对网关所在网络可达。首版假设单机受控网络，多租户或跨主机前另做服务身份与传输保护。客户端不指定模型路径、密钥路径或后端地址。
+原生服务默认监听 127.0.0.1。[Phase 8 部署](phase-8-report.md)显式使用内部监听，服务名为 modelshield，只接入 backend 内部网络，不映射宿主机端口。联合 Compose 仅发布网关端口，内部服务只对网关所在网络可达。首版假设单机受控网络，多租户或跨主机前另做服务身份与传输保护。客户端不指定模型路径、密钥路径或后端地址。
 
 | 方法 | 路径 | 预期 |
 |---|---|---|
@@ -94,6 +94,8 @@ Phase 6 已实现 [ModelShield HTTP v1](../contracts/http/v1/README.md)，网关
 G01–G07 和 G09 对本地路径额外断言模拟云端调用、预算预留、结算都为零。报告分开统计到达服务次数、引擎加载次数和生成次数。优先用合成服务覆盖确定性分支，真实模型做可用性验证，不能用合成回复代替真实推理证据。
 
 ## 3. ModelShield × BinaryGuard
+
+[候选包交付脚本](../tools/release.py)已生成 dist/artifacts.json，schema 为 1。artifacts 数组列出 strip 后的两个自有 ELF，runtime 数组另列镜像文件。binaryguard 状态固定为 pending。后续应对原始候选的同一份文件做检查，保留清单和审计结果各自的摘要。
 
 ### 先固定输入和输出
 

@@ -291,6 +291,18 @@ void routes(httplib::Server& server, Service& service) {
 }
 }  // namespace
 
+int probe(std::string_view kind, int port) {
+    if (kind != "live" && kind != "ready") return 2;
+    httplib::Client client("127.0.0.1", port);
+    client.set_connection_timeout(1, 0);
+    client.set_read_timeout(1, 0);
+    client.set_write_timeout(1, 0);
+    const auto response = client.Get(kind == "live" ? "/healthz" : "/readyz");
+    if (!response || response->status != 200) return 1;
+    const auto body = Json::parse(response->body, nullptr, false);
+    return body.is_object() && body.contains("status") && body["status"] == kind ? 0 : 1;
+}
+
 int serve(const Config& config, const Loader& load) {
     std::signal(SIGPIPE, SIG_IGN);
     std::signal(SIGTERM, interrupt);
@@ -298,7 +310,7 @@ int serve(const Config& config, const Loader& load) {
     Service service(config);
     httplib::Server server;
     routes(server, service);
-    constexpr char host[] = "127.0.0.1";
+    const char* host = config.internal_network ? "0.0.0.0" : "127.0.0.1";
     int port = config.port;
     if (port == 0) port = server.bind_to_any_port(host);
     else if (!server.bind_to_port(host, port)) port = -1;

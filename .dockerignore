@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!CMakeLists.txt
+!apps/cli.cpp
+!include/modelshield/*.hpp
+!src/*.cpp
+!src/*.hpp
+!inference/CMakeLists.txt
+!inference/lock.json
+!inference/*.cpp
+!server/*.cpp
+!server/*.hpp
+!build/downloads/llama.tar.gz
+!deploy/stage.py

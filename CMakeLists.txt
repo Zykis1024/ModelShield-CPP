@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(ModelShield VERSION 0.0.8 LANGUAGES CXX)
+project(ModelShield VERSION 0.0.9 LANGUAGES CXX)
 
 include(CTest)
 set(CMAKE_CXX_EXTENSIONS OFF)

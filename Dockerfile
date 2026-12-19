@@ -1,0 +1,42 @@
+ARG BASE=debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+FROM ${BASE} AS toolchain
+RUN apt-get -o Acquire::Retries=3 update && \
+    apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+      g++ cmake ninja-build libssl-dev libsodium-dev python3 binutils && \
+    rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+
+FROM toolchain AS compile
+COPY build/downloads/llama.tar.gz build/downloads/
+COPY CMakeLists.txt .
+COPY include/ include/
+COPY apps/ apps/
+COPY src/ src/
+COPY inference/ inference/
+COPY server/ server/
+ARG JOBS=2
+RUN --network=none cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DMODELSHIELD_INFERENCE=ON -DBUILD_TESTING=OFF \
+    -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,relro,-z,now,-z,noexecstack -pie" \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON && \
+    cmake --build out --parallel "${JOBS}" --target modelshield-cli modelshield-server
+
+FROM compile AS candidate
+ARG BASE
+ARG REVISION
+ARG VERSION
+COPY deploy/stage.py deploy/
+RUN --network=none python3 -I deploy/stage.py "${REVISION}" "${VERSION}" "${BASE}"
+
+FROM scratch AS runtime
+ARG REVISION
+ARG VERSION
+LABEL org.opencontainers.image.title="ModelShield-CPP" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.version="${VERSION}"
+COPY --from=candidate /rootfs/ /
+USER 10001:10001
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=5s --start-period=30s --timeout=3s --retries=3 \
+    CMD ["/bin/modelshield-server", "--probe", "ready", "8080"]
+ENTRYPOINT ["/bin/modelshield-server"]
