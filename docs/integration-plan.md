@@ -2,7 +2,7 @@
 
 [总计划](../ROADMAP.md) · [逐日任务](study-plan.md)
 
-[Phase 9 联调记录](phase-9-report.md)使用网关提交 `8202146` 和 ModelShield 候选版提交 `277a013`。下文保留以 SecureLLM `31e187f` 为基线的设计与验收清单，BinaryGuard 实际审计仍待执行。各仓独立开发，联动时固定对端版本。无需共享源码目录或 Git 子模块。
+[Phase 9 联调记录](phase-9-report.md)使用网关提交 `8202146` 和 ModelShield 候选版提交 `277a013`。下文保留以 SecureLLM `31e187f` 为基线的设计与验收清单，后续 [BinaryGuard 三仓验收](https://github.com/Zykis1024/BinaryGuard/blob/main/docs/phase-5-report.md) 复用两套原始候选，分别保存报告与收据。各仓独立开发，联动时固定对端版本。无需共享源码目录或 Git 子模块。
 
 ## 1. 谁负责哪一段
 

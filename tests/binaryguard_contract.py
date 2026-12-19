@@ -78,6 +78,16 @@ def exercise():
 
 
 class Contract(unittest.TestCase):
+    def test_tool_host_is_independent_of_target(self):
+        for cpu, path in (("aarch64", "lock.json"), ("x86_64", "lock.amd64.json")):
+            with patch.object(contract.platform, "machine", return_value=cpu):
+                _, lock = configuration()
+                self.assertEqual(lock, load(contract.CONTRACT / path)[0])
+                self.assertEqual(lock["binaryguard"]["version"], "0.5.0")
+        with patch.object(contract.platform, "machine", return_value="unknown"):
+            with self.assertRaisesRegex(Failure, "unsupported_tool_host"):
+                configuration()
+
     def test_archive(self):
         self.assertEqual(exercise(), load(ARCHIVE / "simulation.json")[0])
 
@@ -209,11 +219,13 @@ class Contract(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0)
 
         with (
+            patch.object(gate.os, "access", return_value=True),
             patch.object(subprocess, "run", side_effect=replay),
             self.assertRaisesRegex(Failure, "wrong_run_type"),
         ):
             gate.invoke(stub, pin, FIX, PROGRAMS, receipt)
         with (
+            patch.object(gate.os, "access", return_value=True),
             patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
             self.assertRaises(Failure),
         ):

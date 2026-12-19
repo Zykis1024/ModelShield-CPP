@@ -2,7 +2,7 @@
 
 C++20 模型文件保护 SDK、命令行工具与本地 HTTP 服务。Phase 3 使用 libsodium secretstream 分块加密权重，用 Ed25519 签名绑定发布信息和密文 SHA-256。运行端通过可信公钥和独立的数据密钥完成验证与解密。模型名称、版本和长度仍可见。
 
-Phase 10 冻结 BinaryGuard v1 输入与报告契约。已复核 Linux ARM64、AMD64 两套候选的最终 ELF 与镜像，并在 ARM64 重跑 60 组真实网关对照。BinaryGuard 工具尚未锁定，正式审计保持 `pending`。可用 `python3 -I tests/binaryguard_contract.py --replay` 离线回放模拟结果。
+已锁定 [BinaryGuard 0.5.0](https://github.com/Zykis1024/BinaryGuard/releases/tag/v0.5.0)。原始 0.0.9 候选包保持不变，审计结论由独立收据提供。两个目标均接受了静态审计。ARM64 另用原始服务与网关镜像重跑了 60 对请求。详见[三仓复验](https://github.com/Zykis1024/BinaryGuard/blob/main/docs/phase-5-report.md)。Phase 10 文档与夹具保留当时尚未锁定工具的历史状态。
 
 [综合验收与复现](docs/phase-10-report.md) · [BinaryGuard 契约](contracts/binaryguard/v1/README.md) · [交付门禁](tools/release_gate.py) · [脱敏观测](experiments/phase-10/joint.json)
 

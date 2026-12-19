@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+import platform
 import re
 from pathlib import Path
 
@@ -72,8 +73,17 @@ def version_one(data):
     require(type(data.get("schema")) is int and data["schema"] == 1, "unknown_schema")
 
 
+def tool_architecture():
+    # The auditor runs on the host CPU, independent of the inspected ELF target.
+    arch = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "amd64", "amd64": "amd64"}
+    host = arch.get(platform.machine().lower())
+    require(host is not None, "unsupported_tool_host")
+    return host
+
+
 def configuration():
-    lock, _ = load(LOCK)
+    path = LOCK if tool_architecture() == "arm64" else CONTRACT / "lock.amd64.json"
+    lock, _ = load(path)
     fields(lock, ("schema", "binaryguard", "policy_sha256"))
     version_one(lock)
     policy, sha = load(POLICY)

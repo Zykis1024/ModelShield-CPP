@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
+  "binaryguard": {
+    "version": "0.5.0",
+    "sha256": "6b1dd39b57c6fccf5d55edbfd7a7902341be851ac81c19c873c30ae123454742"
+  }
+}

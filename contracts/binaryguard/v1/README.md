@@ -1,6 +1,6 @@
 # BinaryGuard 交付契约 v1
 
-本目录定义 ModelShield 消费方接口。[工具锁](lock.json)中的 `binaryguard` 当前为 `null`，正式审计会以 `binaryguard_unpinned` 停止。测试夹具只参与离线回放。当前可交付的是开发候选。
+[BinaryGuard 0.5.0 候选](https://github.com/Zykis1024/BinaryGuard/releases/tag/v0.5.0) 的源码提交为 `6ac71b3ad375aca3874f95691a9303a98e3d7d5d`。按工具运行主机选择 [ARM64 锁](lock.json) 或 [AMD64 锁](lock.amd64.json)。两者都可检查两种架构的程序。每把锁记录解包后可执行文件的 SHA-256。运行前另行检查归档来源和压缩包摘要。原始候选的 `pending` 字段不回写。
 
 ## 输入与信任边界
 
@@ -11,7 +11,7 @@
 
 ## 外部进程
 
-待 BinaryGuard 可用时，在锁文件中将 `binaryguard` 设为包含三段数字版本 `version` 与受信任发行文件小写十六进制 `sha256` 的对象。使用专用只读工具路径，先核对发行来源。由门禁生成 16 字节随机数，编码为 32 位小写十六进制，传入以下参数。工作目录为私有临时目录，路径均为绝对路径。
+锁文件中 `binaryguard` 为包含三段数字版本 `version` 与受信任发行文件小写十六进制 `sha256` 的对象。使用专用只读工具路径，先核对发行来源。由门禁生成 16 字节随机数，编码为 32 位小写十六进制，传入以下参数。工作目录为私有临时目录，路径均为绝对路径。
 
 ```sh
 binaryguard audit --manifest "$MANIFEST" --policy "$POLICY" \
@@ -39,6 +39,26 @@ python3 -I tools/release_gate.py audit --dist dist --tool /opt/binaryguard/bin/b
   --revision "$REVISION" --out build/audit
 ```
 
-仅 `candidate` 可省略 `--schemas`，便于复用已有的离线 Linux 构建镜像。两种模式都强制程序身份、策略、清单与镜像核对。可同时提供 `--joint` 与 `--gateway-revision`，校验同一候选、同一镜像 ID、网关版本、测试脚本摘要及请求计数，并重新计算配对统计。不同主机导入导致镜像 ID 变化时需单独核实并保留对应运行记录，不要编辑历史摘要。
+仅 `candidate` 可省略 `--schemas`，便于复用已有的离线 Linux 构建镜像。两种模式都强制程序身份、策略、清单与镜像核对。候选预检可同时提供 `--joint` 与 `--gateway-revision`，校验同一候选、同一镜像 ID、网关版本、测试脚本摘要及请求计数，并重新计算配对统计。不同主机导入导致镜像 ID 变化时需单独核实并保留对应运行记录，不要编辑历史摘要。
 
 [模拟夹具](../../../tests/fixtures/binaryguard)使用固定运行号、时间、`run_type=fixture` 和 `0.0.0-fixture`。详见[复验步骤与结果](../../../docs/phase-10-report.md)。
+
+
+## 同一候选的联合审计
+
+[复验驱动](../../../integration/modelshield/recheck.py) 在已具备历史 ARM64 镜像、权重和网关检出的测试机上运行。它复核镜像 ID、标签、网关提交与原交付包摘要，沿用 Phase 10 请求流程，不构建镜像。先在受控 Linux 主机完成静态审计。再在测试机上执行下列命令，保存原始输出摘要。
+
+```sh
+python3 -I integration/modelshield/recheck.py --gateway "$GATEWAY" --dist dist --output build/joint.json
+```
+
+由可信调用方提供网关提交、镜像 ID 和本轮采集的观测摘要，在 Linux 门禁执行联合审计。每次调用均生成新的运行号。收据的 `invocation` 保存工具主机架构、运行号、起止时间与退出码。明确使用 `--target-architecture` 防止在流水线中放错包。
+
+```sh
+python3 -I tools/release_gate.py audit --dist dist --tool /opt/binaryguard/bin/binaryguard \
+  --revision "$REVISION" --target-architecture arm64 --joint build/joint.json \
+  --gateway-revision "$GATEWAY_REVISION" --gateway-image "$GATEWAY_IMAGE_ID" \
+  --joint-sha256 "$OBSERVATIONS_SHA256" --out build/fresh-joint-audit
+```
+
+仅有静态审计时收据中的 `joint` 为空。联合验收须检查该字段，禁止用另一个目标架构的观测补齐。保留的历史记录仅供复核，不能代替可信环境中的新运行。

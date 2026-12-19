@@ -23,6 +23,7 @@ from guard_contract import (
     configuration,
     hex_id,
     inventory,
+    tool_architecture,
     load,
     require,
     validate,
@@ -102,7 +103,9 @@ def joint_evidence(path, revision, candidate, receipt):
         ),
         "joint_digest",
     )
-    for name in ("run.py", "peer.py"):
+    required = {"run.py", "peer.py"}
+    require(set(data["harness"]) in (required, required | {"recheck.py"}), "harness_mismatch")
+    for name in data["harness"]:
         require(
             data["harness"][name] == digest(ROOT / "integration/modelshield" / name),
             "harness_mismatch",
@@ -131,6 +134,7 @@ def invoke(tool, pin, dist, programs, receipt):
         and digest(tool) == pin["sha256"],
         "tool_digest",
     )
+    require(os.access(tool, os.X_OK), "tool_unavailable")
     run_id = secrets.token_hex(16)
     with tempfile.TemporaryDirectory() as tmp:
         report_path = Path(tmp) / "report.json"
@@ -155,6 +159,7 @@ def invoke(tool, pin, dist, programs, receipt):
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        ended = int(time.time())
         report, sha = load(report_path)
         schema_check("report", report)
         decision = validate(
@@ -164,7 +169,7 @@ def invoke(tool, pin, dist, programs, receipt):
             version=pin["version"],
             run_id=run_id,
             start=started,
-            end=int(time.time()),
+            end=ended,
             manifest_sha=receipt["manifest_sha256"],
             policy_sha=receipt["policy_sha256"],
             programs=programs,
@@ -175,6 +180,13 @@ def invoke(tool, pin, dist, programs, receipt):
         )
         raw = report_path.read_bytes()
         require(hashlib.sha256(raw).hexdigest() == sha, "report_changed")
+        receipt["invocation"] = {
+            "host_architecture": tool_architecture(),
+            "run_id": run_id,
+            "start": started,
+            "end": ended,
+            "exit": result.returncode,
+        }
         return decision, raw, sha
 
 
@@ -195,6 +207,8 @@ def run(args):
     manifest, sha = load(dist / "artifacts.json")
     programs = inventory(manifest, policy)
     require(hex_id(args.revision, 40) and args.revision == manifest["revision"], "wrong_revision")
+    if args.target_architecture:
+        require(manifest["architecture"] == args.target_architecture, "wrong_target")
     if args.mode == "audit" or args.schemas:
         schema_check("manifest", manifest)
     metadata, _ = load(dist / "release.json")
@@ -225,6 +239,10 @@ def run(args):
     }
     if args.joint:
         receipt["joint"] = joint_evidence(args.joint, args.gateway_revision, candidate, receipt)
+        if args.mode == "audit":
+            joint = receipt["joint"]
+            require(joint["gateway_image"] == args.gateway_image, "gateway_image_mismatch")
+            require(joint["observations_sha256"] == args.joint_sha256, "joint_digest_mismatch")
     receipt["readelf"] = [inspect_elf(dist / p, row, policy) for p, row in programs.items()]
     raw, code = None, 0
     if args.mode == "audit":
@@ -272,7 +290,15 @@ def main():
     parser.add_argument("--tool", type=Path)
     parser.add_argument("--joint", type=Path)
     parser.add_argument("--gateway-revision")
+    parser.add_argument("--target-architecture", choices=("amd64", "arm64"))
+    parser.add_argument("--gateway-image")
+    parser.add_argument("--joint-sha256")
     args = parser.parse_args()
+    if args.joint and args.mode == "audit":
+        if not (args.gateway_image and args.joint_sha256 and args.target_architecture):
+            parser.error("joint audit requires target architecture, gateway image and observations digest")
+    elif args.gateway_image or args.joint_sha256:
+        parser.error("gateway image and observations digest require a joint audit")
     if bool(args.joint) != bool(args.gateway_revision) or (args.mode == "candidate" and args.tool):
         parser.error("supply both joint arguments together, --tool only with audit")
     try:
