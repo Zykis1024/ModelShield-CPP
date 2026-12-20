@@ -124,7 +124,11 @@ class Runtime(unittest.TestCase):
                      rollback="rollback_denied", requests=rows,
                      timings_ms=dict(failover=10, recovery=90, promotion=40, drain=2, replacement=60))
         cluster = dict(cluster="100", members=["123", "124", "125"])
-        control = dict(schema=1, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
+        credentials = dict(schema=1, protocol="TLSv1.3", revision=12, denials=2,
+                           rbac=dict.fromkeys(policy.PERMISSIONS, "denied"),
+                           checks=dict(policy.TLS_RESULTS, original_server="a"*64, new_server="b"*64),
+                           previous="c"*64, active="d"*64, switch_ms=250, revoke_ms=25, server_ms=80)
+        control = dict(schema=2, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
                        before=cluster, after=copy.deepcopy(cluster), revisions=[2, 3, 7, 12, 15],
                        restored=dict(east=12, west=12), decisions=policy.DECISIONS.copy(),
                        timings_ms=dict(takeover=5000, promotion=400, drain=200,
@@ -136,6 +140,33 @@ class Runtime(unittest.TestCase):
                     valid=dict(isolation=self.events, watch=watch, final=dict(attempts=69),
                                          transitions=[initial, dict(blocked, event="runtime_watch")]),
                     invalid=dict(isolation=self.events, transitions=[initial]))
+
+    def test_identity_replay(self):
+        valid = self.joint()["consensus"]["identity"]
+        policy.identity(valid, 12)
+        for field in valid:
+            bad = valid.copy()
+            del bad[field]
+            with self.assertRaisesRegex(Failure, "identity_shape"):
+                policy.identity(bad, 12)
+        for field, value in (("schema", True), ("protocol", "TLSv1.2"), ("revision", 15),
+                             ("revision", 12.0), ("denials", 1), ("active", valid["previous"]),
+                             ("previous", "x"*64), ("switch_ms", 0), ("revoke_ms", True),
+                             ("server_ms", -1), ("checks", None)):
+            with self.assertRaises(Failure):
+                policy.identity(valid | {field: value}, 12)
+        for field in ("rbac", "checks"):
+            for name in valid[field]:
+                for value in ("allowed", "200" if valid[field][name] != "200" else "403"):
+                    bad = copy.deepcopy(valid)
+                    bad[field][name] = value
+                    with self.assertRaises(Failure):
+                        policy.identity(bad, 12)
+        for name in ("new_server", "original_server"):
+            bad = copy.deepcopy(valid)
+            bad["checks"][name] = valid["active"]
+            with self.assertRaisesRegex(Failure, "identity_rotation"):
+                policy.identity(bad, 12)
 
     def test_consensus(self):
         joint = self.joint()

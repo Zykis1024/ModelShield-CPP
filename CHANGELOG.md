@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [mutual TLS, scoped etcd roles and live certificate rotation](docs/control-identity.md). The v9 index binds identity refusals, four distinct leaf fingerprints and the pinned release revision.
+
 - Added a [three-member etcd drill](docs/consensus.md) with two gateways. The v8 index binds fenced promotion, global drain and partition recovery on each architecture.
 
 - Added [trusted rolling upgrades](docs/rolling-upgrades.md), read-only replica snapshots and conditional promotion. The v7 index binds the ordered recovery drill and its measurements.

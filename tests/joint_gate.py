@@ -115,6 +115,15 @@ def real(source, dist, archive):
                 forged["consensus"]["decisions"][field] = True
             trace.write_text(json.dumps(forged))
             reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})), reason)
+        for section, field, value, reason in (
+            ("rbac", "broker_publish", "allowed", "identity_permissions"),
+            ("checks", "retired_session", "200", "identity_checks"),
+            ("checks", "old_anchor", "accepted", "identity_checks"),
+        ):
+            forged = json.loads(original)
+            forged["consensus"]["identity"][section][field] = value
+            trace.write_text(json.dumps(forged))
+            reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})), reason)
         trace.write_bytes(original)
         saved = files / "decision.json"
         raw = saved.read_bytes()
