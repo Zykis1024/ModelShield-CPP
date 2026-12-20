@@ -1,6 +1,6 @@
 # 分布式可信控制面与多网关一致性
 
-[Dual gateway drill](../integration/modelshield/consensus.py) · [Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/cfbba72ed8bf44f9de4af938d1eff4918f2704e5/docs/modelshield.md) · [Offline verifier](../tools/runtime_policy.py)
+[Dual gateway drill](../integration/modelshield/consensus.py) · [Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/fe073e2230c719ee48cf5dbdd82e876afac05427/docs/modelshield.md) · [Offline verifier](../tools/runtime_policy.py)
 
 Two gateways share a single release and three inference slots. Admission and promotion serialize through etcd. A controller lease can expire while an inference reservation remains valid. A lost majority blocks new local requests. This is an isolated single-host lab.
 
@@ -17,7 +17,7 @@ Two gateways share a single release and three inference slots. Admission and pro
 
 1. 复用[滚动升级](rolling-upgrades.md)的签名、加密与 C++ admit 命令。两个独立候选来自同一个可信起点。先校验签名、发布者、模型明文和序号，再将通过校验的只读快照交给控制端。推理副本只加载指定快照，候选 C 必须通过运行时检查、错误摘要拒绝和真实试推理。
 2. 控制端通过租约竞争唯一发布权。控制键创建修订号作为隔离令牌。发布事务同时检查节点名、令牌、活动发布修订号和上一轮排空状态。准备时保存的旧状态摘要必须与当前读取一致。新序号和信任状态版本均须递增。运维进程在租约到期后竞争新租约，不自动续约。
-3. 网关检查副本元数据和当前状态。准入事务同时比较活动发布修订号与槽位是否空闲。读旧版本后发生切换的请求无法取得旧占位。准入成功后使用清单摘要固定一次推理，已准入的旧请求可在切换后结束。内部代理无法通过 HTTP 执行管理命令。
+3. 网关检查副本元数据和当前状态。准入事务同时比较活动发布修订号与槽位是否空闲。读旧版本后发生切换的请求无法取得旧占位。准入成功后使用清单摘要固定一次推理，已准入的旧请求可在切换后结束。内部代理无法通过准入接口 执行管理命令。
 4. 旧版本所有槽位的持久占位均消失后，持有有效令牌的控制端才可提交全局排空记录。还须检查推理进程空闲才能替换副本。进程退出、断网或租约超时均无法证明推理结束。异常占位需隔离相关进程并离线核对。控制端不得用本地指标或超时替代事务。
 
 ## 复现与证据
@@ -32,10 +32,10 @@ Two gateways share a single release and three inference slots. Admission and pro
 | 东侧代理与成员网络断开 | 东侧返回 runtime_untrusted，西侧仍能生成，重连后东侧恢复 |
 | 暂停首选成员，随后暂停第二个成员 | 仍有多数派时可请求，失去多数派后两侧均拒绝，恢复后两侧只接受新版 |
 
-v8 交付索引绑定每个架构的 joint.json 与第 4 版 isolation.json。[复验](supply-chain.md)独立检查前后集群及三个成员的身份、五个递增修订号、两侧恢复版本、15 个事务判断、12 次请求及五项耗时。请求按 request ID 关联网关审核和三个服务的生成事件。排空测试使用可控的占位记录，真实推理互斥单独测量。
+v9 交付索引绑定每个架构的 joint.json 与第 5 版 isolation.json。[复验](supply-chain.md)独立检查前后集群及三个成员的身份、五个递增修订号、两侧恢复版本、15 个事务判断、19 次请求、五项共识耗时及[双向证书轮换记录](control-identity.md)。请求按 request ID 关联网关审核和三个服务的生成事件。排空测试使用可控的占位记录，真实推理互斥单独测量。
 
 timings_ms 以单次墙钟时间记录接管、提交、排空、两侧依次拒绝及恢复。包括 Docker、进程启动、探测及日志核对开销。接管从停止旧进程前计时，恢复从解除暂停前计时。不能外推为生产延迟分位数。
 
 ## 适用范围
 
-etcd 使用[线性一致读取与条件事务](https://etcd.io/docs/v3.6/learning/api/)，通过 [v3 HTTP 接口](https://etcd.io/docs/v3.6/dev-guide/api_grpc_gateway/)调用。集群和代理使用可信单机隔离网络与明文 HTTP。受信宿主、审批目录和控制组件必须完好。没有跨主机容灾、mTLS、etcd RBAC 或整组存储回滚防护。etcd 仅用于测试，未包含在推理镜像的 SBOM 内。签名证据证明受信工作流记录了这些观察，离线复验无法重现当时的内核状态。
+etcd 使用[线性一致读取与条件事务](https://etcd.io/docs/v3.6/learning/api/)，通过原生 gRPC 和[双向 TLS](control-identity.md)调用。控制面使用隔离的 Docker 网络与按角色授权的客户端证书。受信宿主、审批目录和控制组件必须完好。没有跨主机容灾或整组存储回滚防护。etcd 仅用于测试，未包含在推理镜像的 SBOM 内。签名证据证明受信工作流记录了这些观察，离线复验无法重现当时的内核状态。

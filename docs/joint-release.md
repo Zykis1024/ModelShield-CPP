@@ -10,7 +10,7 @@ Both native **verify** jobs feed the [supply-chain gate](supply-chain.md). The w
 
 - **container** 只编译一次。取同一个构建容器的 /dist 与 /rootfs，使用独立的 scratch 打包上下文。原始镜像通过真实模型冒烟测试后，归档 dist，传递 Actions 制品 ID、原始 tar.gz 的 SHA-256 和运行尝试号。交付清单保留 pending，不回写结果。
 - **audit** 在新运行器按 ID 下载，核对摘要后仅恢复受限路径、类型、大小和数量的普通文件。候选冻结为只读。核验镜像单层库存、配置、服务 ELF 与交付文件的一致性。按锁下载 [BinaryGuard v0.5.0](https://github.com/Zykis1024/BinaryGuard/releases/tag/v0.5.0)，检查发行包、build.json、工具摘要与策略，再执行正式 v1 audit。通用 scan 结果无效。
-- **live** 重新下载同一制品和静态证据，复算报告和已锁定的收据摘要后才允许加载镜像。只构建网关，锁定[带有本地路由的提交](https://github.com/Zykis1024/SecureLLM-Infra-Lab/commit/cfbba72ed8bf44f9de4af938d1eff4918f2704e5)。它来自网关草稿 PR 38，不包含独立的 Redis 分支。运行前后复核两端镜像 ID、标签、架构及源代码。镜像重导入后 ID 改变会停止。禁止修改历史记录来强行对齐。
+- **live** 重新下载同一制品和静态证据，复算报告和已锁定的收据摘要后才允许加载镜像。只构建网关，锁定[带有本地路由的提交](https://github.com/Zykis1024/SecureLLM-Infra-Lab/commit/fe073e2230c719ee48cf5dbdd82e876afac05427)。它来自网关草稿 PR 38，不包含独立的 Redis 分支。运行前后复核两端镜像 ID、标签、架构及源代码。镜像重导入后 ID 改变会停止。禁止修改历史记录来强行对齐。
 - 使用同一候选中的发布 CLI、服务和锁定的 Qwen 权重，测试临时密封包与坏签名副本。两对预热后交替比较 30 对直连与网关输出。检查鉴权、策略、忙碌、断连、恢复、请求关联及计数。随后执行[运行时漂移演练](isolation.md)，独立核对隔离前后的生成次数与网关审计。随后按同一镜像 ID 运行[三副本故障恢复与滚动升级](rolling-upgrades.md)。每次都重新生成观测，再执行一次带联合证据的 BinaryGuard 审计。两份报告有不同随机运行号，各自检查时间窗口、退出码与完整规则覆盖。
 - **verify** 等待当前架构的上述任务成功，在独立运行器恢复原始归档和证据。使用上游独立传递的公钥指纹验证 Ed25519 签名，重新计算原始归档、目录、策略、两份报告、收据、联调统计与运行身份，执行拒绝测试。结果和摘要在任务摘要中查看。任何缺项、错配、报告重放或非零退出都阻断通过。只重跑部分任务会因尝试号不匹配而被拒绝。
 

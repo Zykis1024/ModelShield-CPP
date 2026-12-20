@@ -22,6 +22,8 @@ Two clean native builds compare both ELF programs, every runtime file and a fixe
 
 [Coordinate two gateways](docs/consensus.md) with a three-member etcd cluster. Exercise stale leaders, split connectivity, overlapping requests and quorum loss.
 
+[Rotate control-plane identities](docs/control-identity.md) on live connections. Check mutual TLS, per-role etcd access and recovery from an incomplete certificate deployment.
+
 ## Five-minute demo
 
 Use a local checkout on macOS or Linux. This runs the real packaging CLI with **131,075 synthetic bytes** and temporary keys. It needs no model download, GPU, API key or Docker. Install only the dependencies for your platform.

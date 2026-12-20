@@ -8,37 +8,17 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import identity
 from rollout import CHAT, Fleet, SLOTS, elapsed, provision
 from run import capture, check, inspect, logs
 
 ETCD = "gcr.io/etcd-development/etcd@sha256:397189418d1a00e500c0605ad18d1baf3b541a1004d768448c367e48071622e5"
 GATES = {"east": "gateway", "west": "gateway-west"}
-MEMBERS = """
-import http.client,json,time
-end = time.monotonic()+40
-while time.monotonic()<end:
-    try:
-        rows = []
-        for host in ("kv1","kv2","kv3"):
-            c = http.client.HTTPConnection(host,2379,timeout=2)
-            c.request("POST","/v3/maintenance/status","{}",{"Content-Type":"application/json"})
-            row = json.load(c.getresponse())
-            c.close()
-            h = row["header"]
-            rows.append([h["cluster_id"], h["member_id"], row["leader"], row["version"]])
-        if len({r[2] for r in rows}) == 1 and rows[0][2] in {r[1] for r in rows}:
-            print(json.dumps(rows))
-            break
-    except (OSError,KeyError,ValueError,http.client.HTTPException):
-        pass
-    time.sleep(.25)
-else:
-    raise TimeoutError("members not ready")
-"""
 RESERVE = """
-import http.client, json, sys
+import http.client, json, sys, os
+from app.control_tls import client
 action, epoch, slot, nonce = sys.argv[1:]
-conn = http.client.HTTPConnection("admission",8090,timeout=5)
+conn = http.client.HTTPSConnection("control-"+os.environ["CONTROL_NODE"],8090,timeout=5,context=client())
 conn.request("POST", "/"+action, json.dumps(dict(epoch=int(epoch),slot=slot,nonce=nonce)),
              {"Content-Type":"application/json"})
 reply = conn.getresponse()
@@ -66,6 +46,8 @@ class Cluster(Fleet):
             (self.root / f"kv{i}").mkdir(mode=0o700)
         self.env.update(MS_CATALOG=str(catalog), MS_KV=str(self.root))
         self.configure(dict(a=old, b=old, c=new))
+        identity.prepare(self)
+        identity.bootstrap(self)
         self.compose("up", "-d", "--no-build")
         self.ids, self.ports = {}, {}
         self.quorum = self.project + "_quorum"
@@ -81,10 +63,16 @@ class Cluster(Fleet):
                   and info["Image"] == (inspect(ETCD)["Id"] if member else self.tag)
                   and info["HostConfig"]["ReadonlyRootfs"]
                   and (self.quorum in networks) == (not edge), "control identity or isolation")
+            label = ("gateway-" + ("east" if name=="gateway" else "west")) if edge else name.replace("control-", "broker-")
+            mounts = {m["Destination"]: m["Source"] for m in info["Mounts"] if m["Type"]=="bind" and not m["RW"]}
+            expected = {"/identity": str(self.pki / label)}
+            if not (edge or member):
+                expected["/usr/local/bin/etcdctl"] = str(self.pki / "etcdctl")
+            check(mounts == expected and not any(m["Type"]=="bind" and m["RW"] and
+                  (not member or m["Destination"] != "/data") for m in info["Mounts"]), "credential mount")
             if edge:
                 address = self.compose("port", name, "8000")
-                check(address.startswith("127.0.0.1:") and
-                      not any(m["Type"] == "bind" for m in info["Mounts"]), "exposed gateway")
+                check(address.startswith("127.0.0.1:"), "exposed gateway")
                 self.ports[name] = int(address.split(":")[-1])
             else:
                 check(not info["HostConfig"]["PortBindings"], "exposed control plane")
@@ -97,16 +85,17 @@ class Cluster(Fleet):
             self.probe(slot, "verify", new if slot == "c" else old)
 
     def membership(self):
-        rows = json.loads(capture("docker", "exec", self.ids["control-west"],
-                                  "python", "-I", "-c", MEMBERS))
-        members = [row[1] for row in rows]
-        check(len(set(members)) == 3 and len({row[0] for row in rows}) == 1 and
-              all(row[3] == "3.6.8" for row in rows), "wrong cluster")
-        return dict(cluster=rows[0][0], members=members)
+        end = time.monotonic()+35
+        while True:
+            try:
+                return identity.members(self)
+            except (subprocess.CalledProcessError, ValueError, KeyError):
+                if time.monotonic() >= end:
+                    raise
+                time.sleep(.4)
 
     def control(self, side, *args):
-        return int(capture("docker", "exec", self.ids["control-" + side], "python", "-m",
-                           "app.coordination", *map(str, args)))
+        return identity.operator(self, side, *args)
 
     def wait_control(self, side, *args):
         end = time.monotonic() + 40
@@ -121,7 +110,7 @@ class Cluster(Fleet):
         raise TimeoutError("no authority")
 
     def ticket(self, side, action, epoch, slot, nonce):
-        result = capture("docker", "exec", self.ids[GATES[side]], "python", "-I", "-c",
+        result = capture("docker", "exec", self.ids[GATES[side]], "python", "-c",
                          RESERVE, action, str(epoch), slot, nonce)
         check(result in ("True", "False"), "invalid admission")
         return result == "True"
@@ -175,7 +164,7 @@ def exercise(dist, gateway, image, tag, root):
 
     try:
         pool.start(old, new)
-        leader = pool.wait_control("east", "elect", 6)
+        leader = pool.wait_control("east", "elect", 10)
         first = pool.control("east", "publish", leader, 0, "-", old["manifest"])
         check(first > leader, "bootstrap failed")
         decide("contender", pool.control("west", "elect", 4))
@@ -253,7 +242,8 @@ def exercise(dist, gateway, image, tag, root):
         for side in GATES:
             record(side, "restored", "v2")
         times["restore_both"] = elapsed(start)
-        return dict(schema=1, etcd=ETCD, before=pool.members, after=reunited,
+        rotation = identity.rotate(pool, second, record)
+        return dict(schema=2, identity=rotation, etcd=ETCD, before=pool.members, after=reunited,
                     initial=old["manifest"], promoted=new["manifest"],
                     revisions=[leader, first, successor, second, drained], restored=restored,
                     decisions=decisions, requests=requests, timings_ms=times)

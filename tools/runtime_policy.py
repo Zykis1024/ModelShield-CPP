@@ -68,7 +68,7 @@ def report(dist, joint):
     candidate(dist, acceptance)
     for name in ("valid", "invalid"):
         validate(joint[name].get("isolation"))
-    return {"schema": 4, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
+    return {"schema": 5, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
             "revision": acceptance["revision"], "architecture": acceptance["architecture"],
             "policy_sha256": load(POLICY)[1], "compose_sha256": hashlib.sha256(RECIPE.read_bytes()).hexdigest(),
             "acceptance_sha256": acceptance_sha, "config_digest": acceptance["config_digest"],
@@ -146,6 +146,10 @@ ADMISSIONS = (
     ("east", "reconnected", "v2"), ("east", "one_down", "v2"),
     ("east", "no_majority", "runtime_untrusted"), ("west", "no_majority", "runtime_untrusted"),
     ("east", "restored", "v2"), ("west", "restored", "v2"),
+    ("east", "incomplete", "runtime_untrusted"), ("west", "unaffected", "v2"),
+    ("east", "repaired", "v2"), ("east", "rotated", "v2"),
+    ("east", "stale_client", "runtime_untrusted"), ("east", "retired", "v2"),
+    ("east", "new_anchor", "v2"),
 )
 DECISIONS = dict(contender=False, expired=False, wrong_owner=False, stale_base=False,
                  a=True, b=True, conflict=False, foreign_delete=False, wrong_nonce=False,
@@ -158,9 +162,9 @@ def consensus(joint):
     data = joint.get("consensus")
     require(isinstance(data, dict) and set(data) == {
         "schema", "etcd", "before", "after", "initial", "promoted", "revisions", "restored",
-        "requests", "decisions", "timings_ms",
+        "requests", "decisions", "timings_ms", "identity",
     }, "consensus_shape")
-    require(type(data["schema"]) is int and data["schema"] == 1 and data["etcd"] == ETCD
+    require(type(data["schema"]) is int and data["schema"] == 2 and data["etcd"] == ETCD
             and hex_id(data["initial"]) and hex_id(data["promoted"])
             and data["initial"] != data["promoted"], "consensus_identity")
     cluster = data["before"]
@@ -177,6 +181,7 @@ def consensus(joint):
             and isinstance(data["restored"], dict) and set(data["restored"]) == {"east", "west"}
             and all(type(n) is int and n == revs[3] for n in data["restored"].values()),
             "consensus_revision")
+    identity(data["identity"], revs[3])
     require(isinstance(data["decisions"], dict) and data["decisions"] == DECISIONS
             and all(type(v) is bool for v in data["decisions"].values()), "consensus_fence")
     expected = [dict(side=side, event=event, result=result,
@@ -190,3 +195,33 @@ def consensus(joint):
             and all(type(n) is int and 0 < n <= 1500000 for n in times.values()),
             "consensus_measurements")
     return data
+
+
+PERMISSIONS = ("broker_publish", "cross_slot", "cross_model", "operator_slot", "broker_admin")
+TLS_RESULTS = dict(before="200", expired="tls_denied", foreign="tls_denied", missing="tls_denied",
+                   wrong_side="403", wrong_server="hostname", not_active="403",
+                   overlap_old="200", overlap_new="200", retired_session="403",
+                   retired="403", active="200", old_anchor="unknown_issuer",
+                   retired_server="unknown_issuer")
+
+
+def identity(proof, epoch):
+    """Require both live rotation directions and actual etcd authorization refusals."""
+    require(isinstance(proof, dict) and set(proof) == {
+        "schema", "protocol", "rbac", "checks", "previous", "active", "revision",
+        "denials", "switch_ms", "revoke_ms", "server_ms",
+    }, "identity_shape")
+    require(type(proof["schema"]) is int and proof["schema"] == 1
+            and proof["protocol"] == "TLSv1.3" and type(proof["revision"]) is int
+            and proof["revision"] == epoch, "identity_binding")
+    require(proof["rbac"] == dict.fromkeys(PERMISSIONS, "denied"), "identity_permissions")
+    checks = proof["checks"]
+    require(isinstance(checks, dict) and set(checks) == set(TLS_RESULTS) | {
+        "original_server", "new_server"
+    } and all(checks[k] == v for k, v in TLS_RESULTS.items()), "identity_checks")
+    certs = (proof["previous"], proof["active"], checks["original_server"], checks["new_server"])
+    require(all(hex_id(cert) for cert in certs) and len(set(certs)) == 4, "identity_rotation")
+    require(type(proof["denials"]) is int and 2 <= proof["denials"] < 2**53
+            and all(type(proof[k]) is int and 0 < proof[k] <= 1500000
+                    for k in ("switch_ms", "revoke_ms", "server_ms")), "identity_measurements")
+    return proof
