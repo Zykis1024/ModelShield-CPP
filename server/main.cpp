@@ -14,7 +14,7 @@ int run(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE (--scratch DIR | --scratch-mode memfd) "
                      "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE] | --frozen-trust DIR] [--payload-sha256 HEX] [--max-mib N] "
-                     "[--data-slot a|b|c] [--metrics 0|1] [--listen loopback|internal] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
+                     "[--data-slot a|b|c] [--metrics 0|1] [--listen loopback|internal] [--queue-limit 0] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
                      "modelshield-server --probe|--probe-tls live|ready PORT\n";
         return 0;
     }
@@ -62,6 +62,7 @@ int run(int argc, char** argv) {
         } else if (flag == "--max-mib") {
             policy.max_plaintext_bytes = static_cast<std::uint64_t>(http::number(value, 1, 65536)) << 20;
         } else if (flag == "--port") config.port = http::number(value, 0, 65535);
+        else if (flag == "--queue-limit") config.queue_limit = static_cast<std::size_t>(http::number(value, 0, 2));
         else if (flag == "--timeout-ms") config.timeout_ms = http::number(value, 1, 120000);
         else if (flag == "--threads") config.inference.threads = http::number(value, 1, 32);
         else if (flag == "--ctx") config.inference.context = http::number(value, 64, 8192);

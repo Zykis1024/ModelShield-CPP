@@ -1,4 +1,5 @@
 #include "service.hpp"
+#include "admission.hpp"
 #include "channel.hpp"
 #include "process_stats.hpp"
 #ifdef MODELSHIELD_ISOLATION
@@ -164,7 +165,7 @@ struct Service {
     std::unique_ptr<Channel> channel;
     std::atomic<State> state{State::starting};
     std::atomic_uint64_t next_id{0}, attempts{0}, loads{0};
-    std::atomic_bool busy{false};
+    Admission gate;
     Generator generate;  // published once by the ready state transition
 
 #ifdef MODELSHIELD_ISOLATION
@@ -183,6 +184,8 @@ struct Service {
 #endif
 
     void complete(const Request& req, Response& res) {
+        const auto start = Clock::now();
+        Channel::Grant grant;
         const auto deny = [&] { error(res, 503, "runtime_untrusted", "Runtime verification failed."); };
         const auto current = state.load();
         if (quarantined()) return deny();
@@ -193,7 +196,7 @@ struct Service {
             constexpr auto pin = "X-ModelShield-Manifest";
             if (req.get_header_value_count(pin) != 1 ||
                 req.get_header_value(pin) != config.release->digest) return deny();
-            if (channel && !channel->authorize(req, config.release->digest)) {
+            if (channel && !channel->authorize(req, config.release->digest, grant)) {
                 log_event({{"event","grant_denied"}});
                 return error(res, 403, "runtime_untrusted", "Request authorization failed.");
             }
@@ -215,15 +218,6 @@ struct Service {
         } catch (const std::invalid_argument&) {
             return error(res, 422, "invalid_request", "Invalid timeout.");
         }
-        if (busy.exchange(true)) {
-            res.set_header("Retry-After", "1");
-            return error(res, 503, "model_busy", "Model is busy.");
-        }
-        struct Release {
-            std::atomic_bool& flag;
-            ~Release() { flag = false; }
-        } release{busy};
-        const auto start = Clock::now();
         options.deadline = start + std::chrono::milliseconds(timeout);
         // The handler owns the socket until synchronous generate() has joined
         // all CPU work. Limit socket probes to one per 5 ms inside a batch.
@@ -234,6 +228,23 @@ struct Service {
             if (req.is_connection_closed()) disconnected = true;
             return disconnected.load();
         };
+        Admission::Lease lease(gate);
+        const auto enqueued = Clock::now();
+        switch (lease.enter(config.queue_limit, start + std::chrono::milliseconds(timeout), closed)) {
+        case Admission::Result::full:
+            res.set_header("Retry-After", "1");
+            return error(res, 503, "model_busy", "Model is busy.");
+        case Admission::Result::timeout:
+            return error(res, 504, "generation_timeout", "Generation timed out.");
+        case Admission::Result::cancelled:
+            return error(res, 503, "generation_cancelled", "Generation cancelled.");
+        case Admission::Result::acquired:
+            break;
+        }
+        const auto wait = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - enqueued);
+        if (channel && config.queue_limit && !channel->current(req, grant)) {
+            return error(res, 403, "runtime_untrusted", "Request authorization failed.");
+        }
         options.cancelled = closed;
         options.cpu_cancelled = [&] {
             if (stopping || disconnected) return true;
@@ -247,6 +258,7 @@ struct Service {
         };
         const auto serial = ++attempts;
         Json event = Json::object();
+        if (config.queue_limit) event["queue_us"] = wait.count();
         const char* outcome = "ok";
         try {
             options.checkpoint();
@@ -370,7 +382,7 @@ void routes(httplib::Server& server, Service& service) {
             Json data = {{"model", pkg.model_id}, {"version", pkg.model_version},
                                {"sequence", publication.sequence}, {"key_id", publication.key_id},
                                {"publisher", publication.publisher}, {"manifest", release.digest},
-                               {"busy", service.busy.load()}};
+                               {"busy", service.gate.busy()}};
             if (service.channel) data["boot"] = service.channel->boot();
             respond(res, 200, data);
         });
@@ -384,9 +396,10 @@ void routes(httplib::Server& server, Service& service) {
         const auto current = service.state.load();
         const auto state = stopping ? State::stopping :
                            service.quarantined() ? State::failed : current;
-        respond(res, state == State::ready ? 200 : 503,
-                {{"status", label(state)}, {"busy", service.busy.load()},
-                 {"loads", service.loads.load()}, {"attempts", service.attempts.load()}});
+        Json data = {{"status", label(state)}, {"busy", service.gate.busy()},
+                     {"loads", service.loads.load()}, {"attempts", service.attempts.load()}};
+        if (service.config.queue_limit) data["queued"] = service.gate.depth();
+        respond(res, state == State::ready ? 200 : 503, data);
     });
     server.Post(chat_route, [&](const Request& req, Response& res) { service.complete(req, res); });
 }
@@ -408,6 +421,7 @@ int probe(std::string_view kind, int port, bool secure) {
 }
 
 int serve(const Config& config, const Loader& load) {
+    if (config.queue_limit > 2) throw std::invalid_argument("invalid_queue_limit");
 #ifdef MODELSHIELD_ISOLATION
     isolation::preflight();
 #endif

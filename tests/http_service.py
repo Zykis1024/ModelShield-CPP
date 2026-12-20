@@ -1,5 +1,6 @@
 """Loopback acceptance checks. All processes, packages and keys are short-lived."""
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import http.client
 import json
@@ -140,8 +141,46 @@ def control(port):
     check(wait_state(port)["attempts"] == 3, "busy request entered generator")
 
 
+def queue_control(port):
+    def wait_depth(expected):
+        until = time.monotonic() + 2
+        while time.monotonic() < until:
+            if wait_state(port)["queued"] == expected:
+                return
+            time.sleep(0.01)
+        raise RuntimeError("unexpected queue depth")
+
+    with contextlib.ExitStack() as stack:
+        active = stack.enter_context(contextlib.closing(slow_request(port)))
+        call(port, data=SAMPLE, headers={"X-Timeout-Ms": "60"}, status=504)
+        wait_depth(0)
+
+        def submit(name, depth):
+            conn = stack.enter_context(contextlib.closing(http.client.HTTPConnection(HOST, port, timeout=5)))
+            conn.request("POST", CHAT, json.dumps(payload(name)),
+                         {"Content-Type": "application/json", "X-Request-ID": name})
+            wait_depth(depth)
+            return conn
+
+        gone = submit("abandoned", 1)
+        first = submit("first", 2)
+        check(call(port, data=SAMPLE, status=503)["error"]["code"] == "model_busy", "overflow")
+        call(port, "/healthz")
+        gone.close()
+        wait_depth(1)
+        second = submit("second", 2)
+        check(wait_state(port)["attempts"] == 1, "queue consumed inference slots")
+        active.close()
+        for conn, name in [(first, "first"), (second, "second")]:
+            reply = conn.getresponse()
+            check(reply.status == 200 and json.loads(reply.read())["choices"][0]["message"]["content"]
+                  == name, "wrong queued result")
+        wait_depth(0)
+        check(wait_state(port, busy=False)["attempts"] == 3, "queue attempt count")
+
+
 def test_fixture(binary, case):
-    with server(binary) as (port, events, process):
+    with server(binary, *(["queue"] if case == "queue" else [])) as (port, events, process):
         if case == "startup":
             check(call(port, "/readyz", status=503)["status"] == "loading", "loading")
             check(call(port, data=SAMPLE, status=503) ==
@@ -149,6 +188,8 @@ def test_fixture(binary, case):
         check(wait_state(port)["loads"] == 1, "load count")
         if case == "contract":
             contract(port)
+        elif case == "queue":
+            queue_control(port)
         elif case == "control":
             control(port)
         elif case == "shutdown":
@@ -157,6 +198,11 @@ def test_fixture(binary, case):
             process.wait(timeout=2)
             conn.close()
     outcomes = [e["status"] for e in events if e["event"] == "generation"]
+    if case == "queue":
+        entries = [e for e in events if e["event"] == "generation"]
+        check(outcomes == ["cancelled", "ok", "ok"] and
+              [e["request_id"] for e in entries[1:]] == ["first", "second"] and
+              all(e["queue_us"] > 0 for e in entries[1:]), "queue order or wait accounting")
     if case == "control":
         check(outcomes == ["cancelled", "timeout", "ok"], "wrong outcomes")
     if case == "shutdown":
@@ -189,7 +235,7 @@ def protected(build, weights, tmp, managed=False):
             "--scratch", scratch, "--public-key", keys / "publisher.pub.pem",
             "--data-key", key, "--timeout-ms", "120000", "--payload-sha256", manifest["sha256"]]
     if managed:
-        args.extend(["--trust-store", store])
+        args.extend(["--trust-store", store, "--queue-limit", "2"])
     with server(*args) as (port, events, _):
         start = time.monotonic()
         wait_state(port)
@@ -208,10 +254,19 @@ def protected(build, weights, tmp, managed=False):
         call(port, data=payload(" a"*1200), status=422)
         call(port, data=payload(" hello"*400), headers={"X-Timeout-Ms": "10"}, status=504)
         check(call(port, data=a)["choices"][0] == choices[0], "failed to recover")
+        if managed:
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                batch = list(pool.map(lambda body: call(port, data=body)["choices"][0], (a, b, a)))
+            check(batch == choices, "concurrent results diverged")
         status = wait_state(port, busy=False)
-        check(status["loads"] == 1 and status["attempts"] == 6, f"load or attempt count {status}")
-    check([e["status"] for e in events if e["event"] == "generation"] ==
-          ["ok", "ok", "ok", "invalid_input", "timeout", "ok"], "event order")
+        expected = 9 if managed else 6
+        check(status["loads"] == 1 and status["attempts"] == expected, f"load or attempt count {status}")
+    generations = [e for e in events if e["event"] == "generation"]
+    outcomes = ["ok", "ok", "ok", "invalid_input", "timeout", "ok"]
+    if managed:
+        outcomes.extend(["ok"] * 3)
+        check(all(e["queue_us"] >= 0 for e in generations), "missing wait metric")
+    check([e["status"] for e in generations] == outcomes, "event order")
     # A fresh process must reject a revoked signer or damaged signature.
     (tmp / "offline-pkg").rename(pkg)
     (tmp / "offline").rename(key)
@@ -236,7 +291,7 @@ def failed(build, root):
     scratch.mkdir(mode=0o700)
     binary = build / "modelshield-server"
     for bad in (["--probe", "unknown", "1"], ["--probe", "ready", "0"],
-                ["absent", "--listen", "public"]):
+                ["absent", "--queue-limit", "3"], ["absent", "--listen", "public"]):
         check(subprocess.run([binary, *bad], capture_output=True).returncode == 2, "invalid option")
     with server(binary, root / "absent", "--public-key", root / "absent.pub",
                 "--data-key", root / "data.key", "--scratch", scratch, "--model-id", "demo",
