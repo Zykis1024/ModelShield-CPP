@@ -3,6 +3,7 @@
 #include "signature.hpp"
 #include "sealed_stream.hpp"
 #include "descriptor.hpp"
+#include "digest.hpp"
 #include "verified_input.hpp"
 #include "trust.hpp"
 
@@ -91,10 +92,7 @@ FileInfo transfer(Reader& input, std::FILE* output = nullptr) {
     if (!input.size || input.size > max_payload_bytes) {
         throw PackageError("invalid_size");
     }
-    std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> ctx(EVP_MD_CTX_new(), EVP_MD_CTX_free);
-    if (!ctx || EVP_DigestInit_ex(ctx.get(), EVP_sha256(), nullptr) != 1) {
-        throw PackageError("hash_failed");
-    }
+    detail::PayloadDigest digest;
     std::array<unsigned char, 65536> buffer;
     auto remaining = input.size;
     while (remaining > 0) {
@@ -102,28 +100,14 @@ FileInfo transfer(Reader& input, std::FILE* output = nullptr) {
         if (std::fread(buffer.data(), 1, n, input.file.get()) != n) {
             throw PackageError("read_failed");
         }
-        if (EVP_DigestUpdate(ctx.get(), buffer.data(), n) != 1) {
-            throw PackageError("hash_failed");
-        }
+        digest.add(buffer.data(), n);
         if (output) {
             write_all(output, buffer.data(), n);
         }
         remaining -= n;
     }
     check_end(input.file.get());
-    std::array<unsigned char, 32> digest{};
-    unsigned int length{};
-    if (EVP_DigestFinal_ex(ctx.get(), digest.data(), &length) != 1 || length != digest.size()) {
-        throw PackageError("hash_failed");
-    }
-    constexpr char hex[] = "0123456789abcdef";
-    std::string hash;
-    hash.reserve(64);
-    for (const auto byte : digest) {
-        hash += hex[byte >> 4];
-        hash += hex[byte & 15];
-    }
-    return {input.size, std::move(hash)};
+    return {input.size, digest.finish()};
 }
 
 // Destination parents are trusted local directories. Exclusive rename is
@@ -395,6 +379,10 @@ SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_k
     if (payload.size != pkg.payload.bytes) {
         throw PackageError("size_mismatch");
     }
+    // The stream reader already owns a complete wire block. Avoid a second
+    // libc read-ahead buffer for this sequential, single-use ciphertext handle.
+    if (std::setvbuf(payload.file.get(), nullptr, _IONBF, 0) != 0)
+        throw PackageError("read_failed");
     auto secret = open_data_key(data_key);
     reject_member_key(secret, fd);
     auto* destination = open_destination(pkg);

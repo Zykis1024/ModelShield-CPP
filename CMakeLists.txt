@@ -69,6 +69,11 @@ if(BUILD_TESTING)
     add_test(NAME package.manifest COMMAND manifest_tests)
 
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME benchmark.load_replay COMMAND "${Python3_EXECUTABLE}" -I
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/load_compare.py" --replay
+        "${CMAKE_CURRENT_SOURCE_DIR}/experiments/phase-22/apple-arm64.json")
+    add_test(NAME benchmark.load_validation COMMAND "${Python3_EXECUTABLE}" -I
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/load_validation.py")
     add_test(NAME benchmark.analysis COMMAND "${Python3_EXECUTABLE}" -I
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/benchmark_analysis.py")
     foreach(scenario IN ITEMS roundtrip block_sizes invalid_inputs metadata strict_manifest
@@ -114,7 +119,7 @@ if(BUILD_TESTING)
     endforeach()
 
     add_executable(sealed_stream_tests tests/sealed_stream_tests.cpp)
-    target_link_libraries(sealed_stream_tests PRIVATE ModelShield::core Sodium::Sodium)
+    target_link_libraries(sealed_stream_tests PRIVATE ModelShield::core Sodium::Sodium OpenSSL::Crypto)
     target_include_directories(sealed_stream_tests PRIVATE src)
     modelshield_defaults(sealed_stream_tests)
     add_test(NAME sealed.stream_tags COMMAND sealed_stream_tests)
