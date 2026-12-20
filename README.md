@@ -16,6 +16,8 @@ The [runtime dependency graph](docs/reachability.md) explains why each library s
 
 Two clean native builds compare both ELF programs, every runtime file and a fixed inference response. [Rebuilds and Debian update checks](docs/reproducibility.md) explain how a changed package holds a release.
 
+[Runtime isolation](docs/isolation.md) checks cgroup v2 limits before startup and seals file access after loading. The delivery includes isolation evidence and an ARM64 timing comparison.
+
 ## Five-minute demo
 
 Use a local checkout on macOS or Linux. This runs the real packaging CLI with **131,075 synthetic bytes** and temporary keys. It needs no model download, GPU, API key or Docker. Install only the dependencies for your platform.

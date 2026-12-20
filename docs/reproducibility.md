@@ -22,7 +22,7 @@ Two independent GitHub-hosted jobs per architecture build the same commit withou
 
 ## 如何核验
 
-1. 先执行[离线验签](supply-chain.md)。使用产生该候选的同一版验证器。v4 索引绑定两端的 `rebuild.json`、`reproducibility.json` 及[对照表](../contracts/rebuild-baseline.json)。对照表从 [Phase 11 已验签归档](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50574431336)提取，依据索引中的文件摘要核对。
+1. 先执行[离线验签](supply-chain.md)。使用产生该候选的同一版验证器。v5 索引绑定两端的 `rebuild.json`、`reproducibility.json` 及[对照表](../contracts/rebuild-baseline.json)。对照表从 [Phase 11 已验签归档](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50574431336)提取，依据索引中的文件摘要核对。
 2. 验证器从原始归档重算测量值，对照第二个任务的记录。运行编号、尝试号、架构、提交或任一测量值不一致即拒绝。第二份二进制不随包分发，复核依赖 CI 对第二次测量来源的保证。需要独立重建时使用相同提交和原生 Linux 架构，按下方命令生成第三份记录。
 3. 查看 `updates` 和 `regression`。版本或锁摘要漂移、基准推理结果变化会阻断放行。数据库变化会单独标识。公告消失不自动更改 VEX 结论。
 

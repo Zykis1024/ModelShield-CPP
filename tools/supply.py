@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reachability
 import remediation
 import reproducible
+import runtime_policy
 from guard_contract import fields, hex_id, load, require
 from inventory import POLICY, bom
 from joint_gate import proof, unpack
@@ -139,7 +140,8 @@ def replay(directory, arch, revision, attempt):
             graph.update(archive_sha256=record["archive_sha256"], run_attempt=attempt)
             inventory = bom(dist, record)
             inventory["dependencies"] = reachability.dependencies(graph)
-            return record, inventory, graph, reproducible.measure(dist, revision, arch)
+            runtime = runtime_policy.report(dist, load(evidence / "joint.json", 2 << 20)[0])
+            return record, inventory, graph, reproducible.measure(dist, revision, arch), runtime
         finally:
             for folder in (dist, dist / "bin", dist / "licenses"):
                 if folder.is_dir():
@@ -158,7 +160,7 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
         risk = directory / "risk.json"
         if scanner:
             file_set(directory, expected)
-        decision, inventory, graph, measurement = replay(directory, arch, revision, attempt)
+        decision, inventory, graph, measurement, runtime = replay(directory, arch, revision, attempt)
         receipt = load(directory / "rebuild.json")[0]
         if scanner:
             dump(sbom, inventory)
@@ -179,6 +181,7 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
         if scanner:
             print(arch, measurement["programs"], measurement["tree_sha256"], rebuild["regression"])
         reports["reproducibility.json"] = rebuild
+        reports["isolation.json"] = runtime
         for name, data in reports.items():
             if scanner:
                 dump(directory / name, data)
@@ -193,7 +196,8 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
             "policy": outcome, "gateway_image": decision["gateway_image"],
             "modelshield_image": decision["modelshield_image"],
         }
-    return {"schema": 4, "rebuild_baseline_sha256": digest(reproducible.BASELINE),
+    return {"schema": 5, "isolation_policy_sha256": digest(runtime_policy.POLICY),
+            "rebuild_baseline_sha256": digest(reproducible.BASELINE),
             "footprint_sha256": digest(reachability.BASELINE),
             "baseline_index_sha256": remediation.INDEX_SHA,
             "review_sha256": digest(remediation.REVIEW), "repository": REPO, "revision": revision, "ref": ref,

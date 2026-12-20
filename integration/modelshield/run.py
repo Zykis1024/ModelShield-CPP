@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 from release import capture, check, digest, verify
+import runtime_policy
 
 
 def inspect(cid):
@@ -217,6 +218,7 @@ def exercise(dist, gateway, image, tag, work, pairs):
             gw = compose("ps", "-aq", "gateway")
             ms = compose("ps", "-aq", "modelshield")
             front, back = inspect(gw), inspect(ms)
+            runtime_policy.inspect_container(back)
             (network,) = back["NetworkSettings"]["Networks"]
             (port,) = front["HostConfig"]["PortBindings"]["8000/tcp"]
             check(
@@ -268,6 +270,7 @@ def exercise(dist, gateway, image, tag, work, pairs):
                 "mock was forwarded",
             )
             result["mock_control"] = control
+            result["isolation"] = runtime_policy.checkpoints(model_log)
             correlate(result, gateway_log, model_log, valid)
             return result
         finally:

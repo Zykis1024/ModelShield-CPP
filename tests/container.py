@@ -11,6 +11,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from release import capture, check, verify
+import runtime_policy
 
 # No mounts or credentials on the peer. Never log the model's response.
 PEER = """
@@ -65,6 +66,11 @@ def exercise(out, work, image):
         return json.loads(capture(*restricted, "--network=none", "-v", f"{work}:/work",
                                   "-v", f"{weights}:/weights:ro", tool, "/dist/bin/modelshield-cli", *args))
 
+    refused = subprocess.run([*restricted, "--network=none", "--ulimit", "memlock=0:0",
+                              "-v", f"{work}:/work", tool, "/dist/bin/modelshield-cli",
+                              "data-keygen", "/work/denied.key"], capture_output=True, timeout=30)
+    check(refused.returncode == 1 and refused.stderr.strip() == b"modelshield: key_memory_failed"
+          and not (work / "denied.key").exists(), "unlocked data key")
     cli("keygen", "/work/keys")
     cli("data-keygen", "/work/data.key")
     sealed = cli("pack-sealed", "/weights", "/work/pkg", "demo", "v1",
@@ -94,6 +100,9 @@ def exercise(out, work, image):
             compose("up", "-d", "--no-build")
             cid = compose("ps", "-aq", "modelshield")
             info = inspect(cid)
+            if info["State"]["Status"] == "exited":
+                raise ValueError("server refused container policy")
+            runtime_policy.inspect_container(info)
             host = info["HostConfig"]
             check(info["Image"] == image["local_image_id"] and info["Config"]["User"] == user
                   and host["ReadonlyRootfs"] and "ALL" in host["CapDrop"]
@@ -130,11 +139,30 @@ def exercise(out, work, image):
                                                       "attempts": int(valid)}, "unclean shutdown")
             check(not any(t in log for t in ("rain forms", "data.key", "publisher.pem")), "sensitive log")
             events = [json.loads(line) for line in log.splitlines() if line.startswith("{")]
+            row["isolation"] = runtime_policy.checkpoints(events)
             row["snapshots"] = [e for e in events if e.get("event") == "library_snapshot"]
             row["exit"] = after["ExitCode"]
             return row
         finally:
             compose("down", "--timeout", "45")
+
+    # More restrictive settings require a reviewed profile, too. Never relax
+    # isolation in a refusal test. Failure must precede binding or model access.
+    refusals = {"memlock": "key_memory_failed"}
+    try:
+        for option, (value, reason) in runtime_policy.NEGATIVE.items():
+            test = work / "refusal.yaml"
+            test.write_text(f"services:\n  modelshield:\n    {option}: {value}\n")
+            result = subprocess.run(
+                ["docker", "compose", "-p", project, "-f", out / "compose.yaml", "-f", test,
+                 "run", "--rm", "--no-deps", "-T", "modelshield"],
+                env=env, capture_output=True, text=True, timeout=45)
+            check(result.returncode == 78 and not result.stdout.strip()
+                  and "isolation_failed " + reason in result.stderr.splitlines(),
+                  "isolation refusal failed: " + option)
+            refusals[option] = reason
+    finally:
+        compose("down", "--timeout", "45")
 
     cases = {"valid": scenario("valid")}
     sig = work / "pkg/manifest.sig"
@@ -148,7 +176,8 @@ def exercise(out, work, image):
     (work / "data.key").chmod(0o640)
     cases["key_permissions"] = scenario("key_permissions")
     return dict(revision=image["revision"], architecture=image["architecture"],
-                config_digest=image["config_digest"], model_sha256=lock["model"]["sha256"], cases=cases)
+                config_digest=image["config_digest"], model_sha256=lock["model"]["sha256"],
+                cases=cases, refusals=refusals)
 
 
 if __name__ == "__main__":

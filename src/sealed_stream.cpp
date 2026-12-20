@@ -1,6 +1,10 @@
 #include "sealed_stream.hpp"
 
 #include <sodium.h>
+#ifdef MODELSHIELD_LOCK_KEYS
+#include <sys/mman.h>
+#include <span>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -38,11 +42,31 @@ void require_eof(std::FILE* file) {
 }
 
 struct Secret {
+#ifdef MODELSHIELD_LOCK_KEYS
+    // Never lock/unlock a stack page shared with unrelated secrets.
+    static unsigned char* allocate() {
+        void* page = mmap(nullptr, data_key_bytes, PROT_READ | PROT_WRITE,
+                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        if (page == MAP_FAILED) throw PackageError("key_memory_failed");
+        if (madvise(page, data_key_bytes, MADV_DONTDUMP) || sodium_mlock(page, data_key_bytes)) {
+            munmap(page, data_key_bytes);
+            throw PackageError("key_memory_failed");
+        }
+        return static_cast<unsigned char*>(page);
+    }
+    std::span<unsigned char, data_key_bytes> bytes{allocate(), data_key_bytes};
+    ~Secret() {
+        sodium_memzero(bytes.data(), bytes.size());
+        sodium_munlock(bytes.data(), bytes.size());
+        munmap(bytes.data(), bytes.size());
+    }
+#else
     std::array<unsigned char, data_key_bytes> bytes{};
+    ~Secret() { sodium_memzero(bytes.data(), bytes.size()); }
+#endif
     Secret() = default;
     Secret(const Secret&) = delete;
     Secret& operator=(const Secret&) = delete;
-    ~Secret() { sodium_memzero(bytes.data(), bytes.size()); }
 };
 
 // One state and two fixed buffers per stream, regardless of payload size.

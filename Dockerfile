@@ -21,7 +21,7 @@ ENV LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}
 RUN --network=none set -eu; x86=OFF; if [ "$(dpkg --print-architecture)" = amd64 ]; then x86=ON; fi; \
     cmake -DGGML_SSE42:BOOL=$x86 -DGGML_F16C:BOOL=$x86 -DGGML_FMA:BOOL=$x86 \
     -DGGML_BMI2:BOOL=$x86 -DGGML_AVX:BOOL=$x86 -DGGML_AVX2:BOOL=$x86 -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DMODELSHIELD_INFERENCE=ON -DBUILD_TESTING=OFF \
+    -DMODELSHIELD_INFERENCE=ON -DMODELSHIELD_ISOLATION=ON -DBUILD_TESTING=OFF \
     -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG -ffunction-sections -fdata-sections" \
     -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -ffunction-sections -fdata-sections" \
     -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,relro,-z,now,-z,noexecstack,--gc-sections -pie" \

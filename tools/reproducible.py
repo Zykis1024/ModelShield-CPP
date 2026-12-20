@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reachability
 import runtime_updates
+import runtime_policy
 from guard_contract import ROOT, fields, hex_id, load, require
 from release import CLI, SERVER, digest, sha, verify
 
@@ -69,6 +70,7 @@ def measure(dist, revision, arch):
     require(image["tested"] is True and image["architecture"] == arch, "untested_rebuild")
     manifest, manifest_sha = load(dist / "artifacts.json")
     acceptance = load(dist / "acceptance.json")[0]
+    runtime_policy.candidate(dist, acceptance)
     build, build_sha = load(dist / "build-evidence.json")
     tools = build["toolchain"]
     fields(tools, "lock_sha256 installed_sha256 epoch ninja linker".split())

@@ -1,0 +1,131 @@
+"""Mutation controls for runtime and signed evidence, no container privileges required."""
+import copy
+import json
+from pathlib import Path
+from statistics import median
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from guard_contract import Failure, ROOT, load
+import runtime_policy as policy
+from release import digest
+
+
+def container():
+    mounts = [dict(Destination=d, Type="bind", RW=False)
+              for d in ("/model", "/keys/data.key", "/trust/publisher.pub.pem")]
+    host = dict(ReadonlyRootfs=True, Privileged=False, PortBindings={}, CapAdd=None, CapDrop=["ALL"],
+                PidMode="", IpcMode="private", Devices=[], SecurityOpt=["no-new-privileges:true"],
+                Memory=2 << 30, MemorySwap=2 << 30, PidsLimit=128, NanoCpus=2_000_000_000,
+                Tmpfs={"/scratch": "rw,noexec,nosuid,nodev"},
+                Ulimits=[dict(Name="nofile", Soft=256, Hard=256), dict(Name="core", Soft=0, Hard=0)])
+    return dict(Config=dict(User="10001:10001"), HostConfig=host, Mounts=mounts)
+
+
+class Runtime(unittest.TestCase):
+    def setUp(self):
+        self.events = load(policy.POLICY)[0]["events"]
+        self.report = dict(revision="f"*40, architecture="arm64", config_digest="sha256:"+"1"*64,
+                           cases={k: dict(isolation=copy.deepcopy(self.events))
+                                  for k in ("valid", "bad_signature", "wrong_pin", "key_permissions")},
+                           refusals=dict(cpus="cpu.max", pids_limit="pids.max", ulimits="rlimit",
+                                         memlock="key_memory_failed"))
+
+    def test_privileges_and_namespaces(self):
+        info = container()
+        policy.inspect_container(info)
+        for key, value in dict(Privileged=True, CapAdd=["ANY"], CapDrop=[], SecurityOpt=[],
+                               PidMode="host", IpcMode="host", Devices=["extra"], DeviceRequests=[{}],
+                               ReadonlyRootfs=False, PortBindings={"8080/tcp": []}).items():
+            with self.subTest(key=key), self.assertRaises(Failure):
+                policy.inspect_container(info | {"HostConfig": info["HostConfig"] | {key: value}})
+        for user in ("0:1", "1:0", "root", "1"):
+            with self.assertRaises(Failure):
+                policy.inspect_container(info | {"Config": {"User": user}})
+
+    def test_resources(self):
+        info = container()
+        for key in ("Memory", "MemorySwap", "PidsLimit", "NanoCpus", "Ulimits"):
+            with self.subTest(key=key), self.assertRaises(Failure):
+                value = [] if key == "Ulimits" else 0
+                policy.inspect_container(info | {"HostConfig": info["HostConfig"] | {key: value}})
+
+    def test_filesystem(self):
+        for i in range(3):
+            info = container()
+            info["Mounts"][i]["RW"] = True
+            with self.assertRaises(Failure):
+                policy.inspect_container(info)
+        for flag in ("nodev", "nosuid", "noexec"):
+            info = container()
+            fs = info["HostConfig"]["Tmpfs"]
+            fs["/scratch"] = fs["/scratch"].replace(flag, "")
+            with self.assertRaises(Failure):
+                policy.inspect_container(info)
+
+    def test_order(self):
+        first, last = self.events
+        log = [first, dict(event="listening"), last, dict(event="state")]
+        self.assertEqual(policy.checkpoints(log), self.events)
+        for changed in (log[1:], log[::-1], log + [last], self.events, log[:2] + log[:1] + log[2:]):
+            with self.assertRaises(Failure):
+                policy.checkpoints(changed)
+
+    def test_event_identity(self):
+        for i, row in enumerate(self.events):
+            for key in row:
+                bad = copy.deepcopy(self.events)
+                bad[i].pop(key)
+                with self.assertRaises(Failure):
+                    policy.validate(bad)
+        with self.assertRaises(Failure):
+            policy.validate([self.events[0] | {"dumpable": 0}, self.events[1]])
+
+    def test_recipe_and_refusals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            recipe = dest / "compose.yaml"
+            recipe.write_bytes(policy.RECIPE.read_bytes())
+            policy.candidate(dest, self.report)
+            for name in self.report["refusals"]:
+                bad = copy.deepcopy(self.report)
+                bad["refusals"].pop(name)
+                with self.assertRaisesRegex(Failure, "isolation_refusals"):
+                    policy.candidate(dest, bad)
+            recipe.write_text(recipe.read_text().replace("cpus: 2.0", "cpus: 1.0"))
+            with self.assertRaisesRegex(Failure, "isolation_recipe"):
+                policy.candidate(dest, self.report)
+
+    def test_gateway_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            (path / "compose.yaml").write_bytes(policy.RECIPE.read_bytes())
+            (path / "acceptance.json").write_text(json.dumps(self.report))
+            joint = {k: dict(isolation=self.events) for k in ("valid", "invalid")}
+            self.assertEqual(policy.report(path, joint)["architecture"], "arm64")
+            for key in joint:
+                with self.assertRaisesRegex(Failure, "isolation_mismatch"):
+                    policy.report(path, joint | {key: {}})
+
+    def test_timings(self):
+        data = load(ROOT / "experiments/isolation/arm64.json")[0]
+        self.assertEqual(data["compose_sha256"], digest(policy.RECIPE))
+        rows = data["trials"]
+        self.assertEqual("".join(r["side"] for r in rows), "ABBABAAB")
+        self.assertEqual(len({r["response"] for r in rows}), 1)
+        for side in "AB":
+            chosen = [r for r in rows if r["side"] == side]
+            samples = sorted(v for r in chosen for v in r["request_ns"])
+            self.assertEqual(len(samples), 40)
+            self.assertGreater(min(samples), 0)
+            summary = data["summary"][side]
+            self.assertEqual(summary["ready_ms"], median(r["ready_ms"] for r in chosen))
+            self.assertEqual(summary["p50_ms"], median(samples)/1e6)
+            self.assertEqual(summary["p95_ms"], samples[37]/1e6)
+            self.assertEqual(summary["serial_rps"], round(40e9/sum(samples), 4))
+
+
+if __name__ == "__main__":
+    unittest.main()

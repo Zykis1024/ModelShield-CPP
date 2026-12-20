@@ -238,7 +238,27 @@ class Contract(unittest.TestCase):
         candidate["local_image_id"] = record["joint"]["modelshield_image"]
         joint = ARCHIVE / "joint.json"
         rev = record["joint"]["gateway_revision"]
-        self.assertEqual(gate.joint_evidence(joint, rev, candidate, record), record["joint"])
+        # Preserve the original artifact and refuse pre-isolation evidence at the current gate.
+        archived, fingerprint = load(joint, 2 << 20)
+        self.assertEqual(fingerprint, record["joint"]["observations_sha256"])
+        self.assertEqual(archived["harness"]["run.py"], digest(ROOT / "experiments/phase-9/run.py.txt"))
+        self.assertEqual(gate.analyze(archived), record["joint"]["summary"])
+        with self.assertRaisesRegex(Failure, "harness_mismatch"):
+            gate.joint_evidence(joint, rev, candidate, record)
+
+        # Synthetic fixture for the current contract. Never change historical evidence.
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        joint = Path(work.name) / "fixture.json"
+        archived["harness"]["run.py"] = digest(ROOT / "integration/modelshield/run.py")
+        joint.write_text(json.dumps(archived))
+        with self.assertRaisesRegex(Failure, "isolation_mismatch"):
+            gate.joint_evidence(joint, rev, candidate, record)
+        for case in ("valid", "invalid"):
+            archived[case]["isolation"] = load(gate.runtime_policy.POLICY)[0]["events"]
+        joint.write_text(json.dumps(archived))
+        expected = record["joint"] | {"observations_sha256": digest(joint)}
+        self.assertEqual(gate.joint_evidence(joint, rev, candidate, record), expected)
         for key in candidate:
             with self.subTest(key=key), self.assertRaises(Failure):
                 gate.joint_evidence(joint, rev, dict(candidate, **{key: "other"}), record)
