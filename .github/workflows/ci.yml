@@ -105,6 +105,7 @@ jobs:
           /usr/bin/python3 -I tests/supply_chain.py
           /usr/bin/python3 -I tests/remediation.py
           /usr/bin/python3 -I tests/risk_review.py
+          /usr/bin/python3 -I tests/queue_soak.py
           /usr/bin/python3 -I tests/dependency_graph.py
           /usr/bin/python3 -I tests/reproducible.py
           /usr/bin/python3 -I tests/isolation.py
@@ -138,7 +139,9 @@ jobs:
           ctest --preset inference -R '^(inference[.]|secure[.]real$|http[.](real|managed)$)'
       - name: Exercise all three benchmark paths without machine-dependent timing gates
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gguf]'))
-        run: python3 -I benchmarks/acceptance.py --prepared --smoke
+        run: |
+          python3 -I benchmarks/acceptance.py --prepared --smoke
+          python3 -I benchmarks/queue_soak.py --waves 4
 
   amd64:
     needs: repository
