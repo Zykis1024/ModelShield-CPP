@@ -133,7 +133,13 @@ class Runtime(unittest.TestCase):
                        race=[200, 403], attempts=1,
                        ready_us={k: list(range(1,21)) for k in ("fresh","reused")},
                        p95_us=dict(fresh=19, reused=19))
-        control = dict(schema=3, data_plane=channel, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
+        def pins(labels, start):
+            return {k:f"{i:064x}" for i,k in enumerate(labels,start)}
+        renewal = dict(schema=1, epoch=12, previous=pins(["east","west","a","b","c"],1),
+                       active=pins(["east","west","a","b","c"],6), checks=copy.deepcopy(policy.RENEWAL_CHECKS),
+                       failures=2, switch_ms=100, retired_ms=12500, ttl=900, grace=12,
+                       revisions=[3]*3, boot=pins("abc",11), after=pins("abc",11))
+        control = dict(schema=4, workload=renewal, data_plane=channel, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
                        before=cluster, after=copy.deepcopy(cluster), revisions=[2, 3, 7, 12, 15],
                        restored=dict(east=12, west=12), decisions=policy.DECISIONS.copy(),
                        timings_ms=dict(takeover=5000, promotion=400, drain=200,
@@ -172,6 +178,22 @@ class Runtime(unittest.TestCase):
             bad["checks"][name] = valid["active"]
             with self.assertRaisesRegex(Failure, "identity_rotation"):
                 policy.identity(bad, 12)
+
+    def test_workload(self):
+        proof = self.joint()["consensus"]["workload"]
+        policy.workload(proof,12)
+        for name in proof:
+            with self.assertRaisesRegex(Failure,"workload_shape"):
+                policy.workload({k:v for k,v in proof.items() if k != name},12)
+        for name in proof["checks"]:
+            with self.assertRaisesRegex(Failure,"workload_refusals"):
+                policy.workload(proof | {"checks":proof["checks"] | {name:True}},12)
+        for k,v in (("epoch",11),("revisions",[3,3,2]),("failures",False),("schema",True),
+                    ("previous",proof["active"]),("ttl",0),("retired_ms",101),
+                    ("switch_ms",0),("grace",0),("boot",{}),("active",None),
+                    ("after",proof["boot"] | {"c":"0"*64})):
+            with self.assertRaises(Failure):
+                policy.workload(proof | {k:v},12)
 
     def test_channel(self):
         valid = self.joint()["consensus"]["data_plane"]

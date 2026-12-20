@@ -72,7 +72,7 @@ def report(dist, joint):
     candidate(dist, acceptance)
     for name in ("valid", "invalid"):
         validate(joint[name].get("isolation"))
-    return {"schema": 6, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
+    return {"schema": 7, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
             "revision": acceptance["revision"], "architecture": acceptance["architecture"],
             "policy_sha256": load(POLICY)[1], "compose_sha256": hashlib.sha256(RECIPE.read_bytes()).hexdigest(),
             "acceptance_sha256": acceptance_sha, "config_digest": acceptance["config_digest"],
@@ -154,6 +154,11 @@ ADMISSIONS = (
     ("east", "repaired", "v2"), ("east", "rotated", "v2"),
     ("east", "stale_client", "runtime_untrusted"), ("east", "retired", "v2"),
     ("east", "new_anchor", "v2"),
+    ("east", "issuer_down", "v2"), ("west", "partial_update", "v2"),
+    ("east", "inflight_rotation", "v2"), ("east", "new_gateway", "v2"),
+    ("west", "peer_gateway", "v2"), ("east", "retirement", "v2"),
+    ("east", "vault_offline", "runtime_untrusted"), ("west", "vault_isolation", "v2"),
+    ("east", "vault_restored", "v2"),
 )
 DECISIONS = dict(contender=False, expired=False, wrong_owner=False, stale_base=False,
                  a=True, b=True, conflict=False, foreign_delete=False, wrong_nonce=False,
@@ -166,9 +171,9 @@ def consensus(joint):
     data = joint.get("consensus")
     require(isinstance(data, dict) and set(data) == {
         "schema", "etcd", "before", "after", "initial", "promoted", "revisions", "restored",
-        "requests", "decisions", "timings_ms", "identity", "data_plane",
+        "requests", "decisions", "timings_ms", "identity", "data_plane", "workload",
     }, "consensus_shape")
-    require(type(data["schema"]) is int and data["schema"] == 3 and data["etcd"] == ETCD
+    require(type(data["schema"]) is int and data["schema"] == 4 and data["etcd"] == ETCD
             and hex_id(data["initial"]) and hex_id(data["promoted"])
             and data["initial"] != data["promoted"], "consensus_identity")
     cluster = data["before"]
@@ -187,6 +192,7 @@ def consensus(joint):
             "consensus_revision")
     identity(data["identity"], revs[3])
     data_plane(data["data_plane"], revs[3], data["promoted"])
+    workload(data["workload"], revs[3])
     require(isinstance(data["decisions"], dict) and data["decisions"] == DECISIONS
             and all(type(v) is bool for v in data["decisions"].values()), "consensus_fence")
     expected = [dict(side=side, event=event, result=result,
@@ -260,4 +266,37 @@ def data_plane(proof, revision, manifest):
                     and all(type(t) is int and 0 < t <= 18000000 for t in row)
                     and type(p95[k]) is int and sorted(row)[18] == p95[k]
                     for k, row in samples.items()), "channel_latency")
+    return proof
+
+
+RENEWAL_CHECKS = dict(partial=[2, 2, 1], mismatch=1, expired=1, rollback=3,
+                      stale=["403", "403", "same_socket"], retired_signer="denied",
+                      active_signer="active", stale_key=403)
+
+
+def workload(proof, epoch):
+    require(isinstance(proof, dict) and set(proof) == {
+        "schema", "epoch", "previous", "active", "checks", "failures", "switch_ms",
+        "retired_ms", "ttl", "grace", "revisions", "boot", "after",
+    }, "workload_shape")
+    require(all(type(proof[k]) is int and proof[k] == v for k,v in
+                dict(schema=1, epoch=epoch, failures=2, ttl=900, grace=12).items())
+            and proof["revisions"] == [3, 3, 3]
+            and all(type(n) is int for n in proof["revisions"]), "workload_binding")
+    require(json.dumps(proof["checks"], sort_keys=True) ==
+            json.dumps(RENEWAL_CHECKS, sort_keys=True), "workload_refusals")
+    pins = []
+    for name in ("previous", "active", "boot", "after"):
+        group = proof[name]
+        slots = {"a", "b", "c"}
+        if name in ("previous", "active"):
+            slots.update(("east", "west"))
+        require(isinstance(group, dict) and set(group) == slots and
+                all(hex_id(pin) for pin in group.values()), "workload_identity")
+        if name != "after":
+            pins.extend(group.values())
+    require(proof["boot"] == proof["after"] and len(set(pins)) == 13, "workload_continuity")
+    switch, retired = proof["switch_ms"], proof["retired_ms"]
+    require(type(switch) is int and type(retired) is int and 0 < switch < retired <= 120000
+            and retired >= proof["grace"]*1000, "workload_time")
     return proof

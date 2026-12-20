@@ -1,6 +1,6 @@
 # 控制面身份、权限与证书轮换
 
-[Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/b7526f62aeeebefeba4d127fcf27ba587b904831/docs/modelshield.md) · [Issuance and drill](../integration/modelshield/identity.py) · [Release verifier](../tools/runtime_policy.py)
+[Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/561780d3f846635a203db8f08a9992bf515ff534/docs/modelshield.md) · [Issuance and drill](../integration/modelshield/identity.py) · [Release verifier](../tools/runtime_policy.py)
 
 The control plane uses TLS 1.3 with client certificates. A broker can reserve inference slots but cannot publish models. The lab rotates both ends of a live admission channel, rejects a revoked client on its original connection and checks that the model revision stays fixed.
 
@@ -19,7 +19,7 @@ The control plane uses TLS 1.3 with client certificates. A broker can reserve in
 
 按[滚动升级指南](rolling-upgrades.md)的命令运行完整联调。额外需要 OpenSSL 3、Docker 引擎与本机一致的 Linux CPU 架构，以及可供非 root 用户执行的工作目录。macOS 上先将 Homebrew 的 openssl@3 加入 PATH。默认不对外映射控制端口。禁止复用已有集群、真实私钥或生产数据目录。
 
-实验临时签发密钥，销毁签发私钥后先启动三个成员。一次性 root 容器创建用户和精确授权，确认启用后销毁 root 凭据。仅在完成初始化后启动应用。每个容器只读挂载自己的凭据。常驻代理没有发布快照目录、发布私钥或 Docker 套接字。运维命令由临时容器单独运行。
+实验临时签发控制面凭据，销毁控制面签发私钥后先启动三个成员。一次性 root 容器创建用户和精确授权，确认启用后销毁 root 凭据。仅在完成初始化后启动应用。每个容器只读挂载自己的凭据。常驻代理没有发布快照目录、发布私钥或 Docker 套接字。运维命令由临时容器单独运行。
 
 ## 如何检验轮换
 
@@ -33,6 +33,6 @@ The control plane uses TLS 1.3 with client certificates. A broker can reserve in
 
 ## 交付与限制
 
-v10 索引绑定第 6 版 isolation.json 及原始 joint.json。每个架构在原有 12 次请求上新增 7 次真实请求。复验覆盖 5 项权限拒绝、16 项身份观察、4 个不同的叶证书指纹和既定发布修订号。switch_ms 统计切换客户端到释放旧占位并完成推理核验，revoke_ms 统计撤销到确认原会话收到拒绝，server_ms 统计切换服务证书到移除旧根并完成推理核验。计时包含容器和日志检查开销，单次数据不代表线上延迟。
+v11 索引绑定第 7 版 isolation.json 及原始 joint.json。每个架构含 12 次共识、7 次控制面和 9 次[工作负载轮换](workload-identity.md)请求。复验覆盖 5 项权限拒绝、16 项身份观察、4 个不同的叶证书指纹和既定发布修订号。switch_ms 统计切换客户端到释放旧占位并完成推理核验，revoke_ms 统计撤销到确认原会话收到拒绝，server_ms 统计切换服务证书到移除旧根并完成推理核验。计时包含容器和日志检查开销，单次数据不代表线上延迟。
 
-[验签](supply-chain.md)用于验证受信构建任务产生的证据。临时密钥、证书与管理员身份不进入交付包。实验信任宿主、系统时钟与签发流程，仅轮换网关客户端和代理服务端。未实现 etcd 集群换根、通用 CRL 或 OCSP 服务、跨主机容灾及[数据面](inference-channel.md)在线换证。生产集群需要另行设计长期签发、续期与管理员恢复流程。
+[验签](supply-chain.md)用于验证受信构建任务产生的证据。临时密钥、证书与管理员身份不进入交付包。实验信任宿主、系统时钟与签发流程，仅轮换网关客户端和代理服务端。未实现 etcd 集群换根、通用 CRL 或 OCSP 服务、跨主机容灾。[推理数据面单独轮换](workload-identity.md)。生产集群需要另行设计长期签发、续期与管理员恢复流程。

@@ -1,6 +1,6 @@
 # 分布式可信控制面与多网关一致性
 
-[Dual gateway drill](../integration/modelshield/consensus.py) · [Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/b7526f62aeeebefeba4d127fcf27ba587b904831/docs/modelshield.md) · [Offline verifier](../tools/runtime_policy.py)
+[Dual gateway drill](../integration/modelshield/consensus.py) · [Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/561780d3f846635a203db8f08a9992bf515ff534/docs/modelshield.md) · [Offline verifier](../tools/runtime_policy.py)
 
 Two gateways share a single release and three inference slots. Admission and promotion serialize through etcd. A controller lease can expire while an inference reservation remains valid. A lost majority blocks new local requests. This is an isolated single-host lab.
 
@@ -32,7 +32,7 @@ Two gateways share a single release and three inference slots. Admission and pro
 | 东侧代理与成员网络断开 | 东侧返回 runtime_untrusted，西侧仍能生成，重连后东侧恢复 |
 | 暂停首选成员，随后暂停第二个成员 | 仍有多数派时可请求，失去多数派后两侧均拒绝，恢复后两侧只接受新版 |
 
-v10 交付索引绑定每个架构的 joint.json 与第 6 版 isolation.json。[复验](supply-chain.md)独立检查前后集群及三个成员的身份、五个递增修订号、两侧恢复版本、15 个事务判断、19 次请求、五项共识耗时及[双向证书轮换记录](control-identity.md)。请求按 request ID 关联网关审核和三个服务的生成事件。排空测试使用可控的占位记录，真实推理互斥单独测量。
+v11 交付索引绑定每个架构的 joint.json 与第 7 版 isolation.json。[复验](supply-chain.md)独立检查前后集群及三个成员的身份、五个递增修订号、两侧恢复版本、15 个事务判断、28 次请求、五项共识耗时及[双向证书轮换记录](control-identity.md)。请求按 request ID 关联网关审核和三个服务的生成事件。排空测试使用可控的占位记录，真实推理互斥单独测量。
 
 timings_ms 以单次墙钟时间记录接管、提交、排空、两侧依次拒绝及恢复。包括 Docker、进程启动、探测及日志核对开销。接管从停止旧进程前计时，恢复从解除暂停前计时。不能外推为生产延迟分位数。
 

@@ -37,7 +37,7 @@ def authority(folder, name):
     return base
 
 
-def issue(ca, dest, name, cn, san, usage, days=1):
+def issue(ca, dest, name, cn, san, usage, days=1, *, window=None):
     dest.mkdir(exist_ok=True, mode=0o700, parents=True)
     key, cert = dest / (name + ".key"), dest / (name + ".crt")
     csr, ext = ca.parent / "request", ca.parent / "extensions"
@@ -46,7 +46,10 @@ def issue(ca, dest, name, cn, san, usage, days=1):
     openssl("req", "-new", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
             "-keyout", key, "-out", csr, "-subj", "/CN=" + cn)
     key.chmod(0o600)
-    if days < 0:
+    if days < 0 or window:
+        begin, end = window or (946684800, 946771200)
+        def stamp(t):
+            return time.strftime("%y%m%d%H%M%SZ", time.gmtime(t))
         # OpenSSL 3.0 and later accept explicit validity dates through ca.
         config = ca.parent / "ca.conf"
         db = ca.parent / "index"
@@ -57,7 +60,7 @@ def issue(ca, dest, name, cn, san, usage, days=1):
                           "policy=names\n[names]\ncommonName=supplied\n")
         openssl("ca", "-config", config, "-batch", "-rand_serial", "-notext", "-in", csr,
                 "-cert", ca.with_suffix(".crt"), "-keyfile", ca.with_suffix(".key"),
-                "-startdate", "200101000000Z", "-enddate", "200102000000Z",
+                "-startdate", stamp(begin), "-enddate", stamp(end),
                 "-extfile", ext, "-out", cert)
     else:
         openssl("x509", "-req", "-in", csr, "-CA", ca.with_suffix(".crt"),

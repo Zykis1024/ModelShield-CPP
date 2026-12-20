@@ -13,13 +13,14 @@ from run import capture, check, inspect, logs, runtime_policy
 
 
 def prepare(pool, signers):
-    from identity import authority, issue
+    from identity import issue
+    from workload import Issuer
 
-    clients, servers = [authority(signers, "data-" + role) for role in ("clients", "servers")]
+    pool.issuer = Issuer(pool, signers)
+    clients, servers = pool.issuer.clients, pool.issuer.servers
     layout = json.loads(pool.layout.read_text())
     for slot, host in SLOTS.items():
         target = pool.pki / ("replica-" + slot)
-        issue(servers, target, "server", host, "DNS:" + host + ",IP:127.0.0.1", "serverAuth")
         issue(clients, target, "probe", "probe-" + slot, "URI:urn:probe:" + slot, "clientAuth")
         shutil.copy(clients.with_suffix(".crt"), target / "clients.crt")
         shutil.copy(servers.with_suffix(".crt"), target / "servers.crt")
@@ -35,20 +36,7 @@ def prepare(pool, signers):
     for name in ("probe.crt", "probe.key", "servers.crt"):
         shutil.copy(replica / name, limited / name)
     pool.layout.write_text(json.dumps(layout))
-    for side in ("east", "west"):
-        edge = pool.pki / ("gateway-" + side) / "data"
-        pin = issue(clients, edge, "client", "edge-" + side, "URI:urn:edge:" + side, "clientAuth")
-        shutil.copy(servers.with_suffix(".crt"), edge / "servers.crt")
-        broker = pool.pki / ("broker-" + side) / "data"
-        broker.mkdir(mode=0o700)
-        (broker / "client.pin").write_text(pin)
-        for slot in SLOTS:
-            target = pool.pki / ("replica-" + slot)
-            key = broker / (slot + ".key")
-            key.write_text(secrets.token_hex(32))
-            key.chmod(0o600)
-            shutil.copy(key, target / (side + ".key"))
-            (target / (side + ".pin")).write_text(pin)
+    pool.issuer.bootstrap()
 
 
 # stdin only. Do not put capabilities into docker arguments or logs.
@@ -168,7 +156,9 @@ def unauthenticated():
             bare = ssl.create_default_context(cafile="/identity/data/servers.crt")
             if test == "tls12":
                 bare.maximum_version = ssl.TLSVersion.TLSv1_2
-                bare.load_cert_chain("/identity/data/client.crt","/identity/data/client.key")
+                from app.control_tls import generation
+                from app.data_plane import ROOT
+                bare.load_cert_chain(*generation(ROOT,"client"))
             if test == "wrong_name":
                 import socket
                 with socket.create_connection((host,8080),timeout=4) as sock:
@@ -215,17 +205,17 @@ def remote(pool, slot, mode, *, west=False, **kwargs):
         text=True, input=json.dumps(dict(host=SLOTS[slot], mode=mode, **kwargs)), timeout=110))
 
 
-def packet(pool, slot, release, *, age=0, boot=None):
+def packet(pool, slot, release, *, age=0, boot=None, stale=None):
     # Privileged offline canary for staged replicas before publication.
-    material = pool.pki / "broker-east" / "data"
+    pin, material = pool.issuer.active["east"]
     body = json.dumps(dict(model="modelshield-local", max_tokens=4,
                            messages=[dict(role="user", content="Describe rain.")]))
     rid = "drill-" + secrets.token_hex(12)
     head = f"ms1.east.1.{int(time.time()) - age}.{secrets.token_hex(32)}"
     data = "\n".join((head, "POST", CHAT, slot, boot or release["boot"], release["manifest"],
-                      (material / "client.pin").read_text(), rid, "15000",
+                      pin, rid, "15000",
                       hashlib.sha256(body.encode()).hexdigest()))
-    tag = hmac.digest((material / (slot + ".key")).read_bytes(), data.encode(), "sha256").hex()
+    tag = hmac.digest((stale or material)["keys"][slot].encode(), data.encode(), "sha256").hex()
     headers = {"Content-Type": "application/json", "X-Request-ID": rid, "X-Timeout-Ms": "15000",
                "X-ModelShield-Manifest": release["manifest"], "X-ModelShield-Grant": head + "." + tag}
     return dict(body=body, headers=headers)
@@ -278,7 +268,7 @@ for path in ("/readyz","/releasez","/v1/chat/completions"):
     name = "X-ModelShield-Grant"
     del headers[name]
     rid = headers["X-Request-ID"]
-    binding = dict(request_id=rid, timeout=15000, boot=live["boot"], manifest=live["manifest"],
+    binding = dict(credential=pool.issuer.active["east"][0],request_id=rid, timeout=15000, boot=live["boot"], manifest=live["manifest"],
                    digest=hashlib.sha256(request["body"].encode()).hexdigest())
     ticket = dict(epoch=epoch, slot="c", nonce=nonce, binding=binding)
     checks, race, attempts = remote(pool, "c", "negative", ticket=ticket, **request,

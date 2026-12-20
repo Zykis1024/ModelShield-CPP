@@ -375,6 +375,11 @@ void routes(httplib::Server& server, Service& service) {
             respond(res, 200, data);
         });
     }
+    if (service.channel) {
+        server.Get("/workloadz", [&](const Request&, Response& res) {
+            res.set_content(service.channel->status().dump(), "application/json");
+        });
+    }
     server.Get("/readyz", [&](const Request&, Response& res) {
         const auto current = service.state.load();
         const auto state = stopping ? State::stopping :
@@ -413,7 +418,8 @@ int serve(const Config& config, const Loader& load) {
     std::unique_ptr<httplib::Server> listener_server;
     if (!config.data_slot.empty()) {
         service.channel = std::make_unique<Channel>(config.data_slot);
-        listener_server = std::make_unique<httplib::SSLServer>(Channel::setup);
+        listener_server = std::make_unique<httplib::SSLServer>(
+            [&](httplib::tls::ctx_t raw) { return service.channel->setup(raw); });
     } else {
         listener_server = std::make_unique<httplib::Server>();
     }
