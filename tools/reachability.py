@@ -83,8 +83,8 @@ def analyze(dist, binaryguard=None):
     owners = library_owners(manifest["runtime"], arch)
     loader, = [p for p in owners if Path(p).name.startswith("ld-linux-")]
     elf = evidence["elf"]
-    fields(evidence, "schema revision architecture compile elf".split())
-    require(evidence["schema"] == 1 and evidence["architecture"] == arch
+    fields(evidence, "schema revision architecture compile elf toolchain".split())
+    require(evidence["schema"] == 2 and evidence["architecture"] == arch
             and evidence["revision"] == manifest["revision"], "build_identity")
     fields(elf, set(owners) | {SERVER, CLI})
     flags = manifest["flags"]

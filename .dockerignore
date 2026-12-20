@@ -16,3 +16,5 @@
 !deploy/stage.py
 !deploy/runtime.json
 !tools/elf_facts.py
+!deploy/*.lock
+!deploy/fetch.sh

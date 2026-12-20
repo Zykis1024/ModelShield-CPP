@@ -149,7 +149,7 @@ def build(dest, jobs, smoke):
         # Copy only tracked build inputs and the verified archive, never the workspace.
         for file in capture("git", "ls-files", "Dockerfile", ".dockerignore", "CMakeLists.txt",
                             "LICENSE", "THIRD_PARTY.md",
-                            "deploy/stage.py", "deploy/runtime.json", "tools/elf_facts.py", "apps", "include", "src", "server", "inference").splitlines():
+                            "deploy/*.lock", "deploy/fetch.sh", "deploy/stage.py", "deploy/runtime.json", "tools/elf_facts.py", "apps", "include", "src", "server", "inference").splitlines():
             check(not (ROOT / file).is_symlink(), "symlink in build inputs")
             (context / file).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / file, context / file)
@@ -157,7 +157,7 @@ def build(dest, jobs, smoke):
         shutil.copyfile(archive, context / "build/downloads/llama.tar.gz")
         # Exactly one compiler invocation graph. Assemble the scratch image from
         # that container's staged tree, even if BuildKit evicts all cached stages.
-        build = ["docker", "build", "--provenance=false", "--build-arg", "REVISION=" + revision,
+        build = ["docker", "build", "--no-cache", "--provenance=false", "--build-arg", "REVISION=" + revision,
                  "--build-arg", "VERSION=" + version]
         subprocess.run([*build, "--target", "candidate", "--tag", name + "-builder",
                         "--build-arg", f"JOBS={jobs}", context], check=True)

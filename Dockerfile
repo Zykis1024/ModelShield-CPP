@@ -1,9 +1,9 @@
 ARG BASE=debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747
 FROM ${BASE} AS toolchain
-RUN apt-get -o Acquire::Retries=3 update && \
-    apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-      g++ cmake ninja-build libssl-dev libsodium-dev python3 binutils && \
-    rm -rf /var/lib/apt/lists/*
+COPY deploy/*.lock deploy/fetch.sh /locked/
+RUN sh /locked/fetch.sh
+RUN --network=none apt-get -y --no-install-recommends install /packages/*.deb && \
+    rm -rf /packages
 WORKDIR /src
 
 FROM toolchain AS compile
@@ -15,6 +15,8 @@ COPY src/ src/
 COPY inference/ inference/
 COPY server/ server/
 ARG JOBS=2
+ARG SOURCE_DATE_EPOCH=1797724800
+ENV LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}
 RUN --network=none cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DMODELSHIELD_INFERENCE=ON -DBUILD_TESTING=OFF \
     -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG -ffunction-sections -fdata-sections" \
