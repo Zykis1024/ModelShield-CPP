@@ -2,7 +2,7 @@
 import hashlib
 import json
 
-from guard_contract import ROOT, load, require
+from guard_contract import ROOT, hex_id, load, require
 
 POLICY = ROOT / "contracts/isolation.json"
 RECIPE = ROOT / "deploy/compose.yaml"
@@ -25,7 +25,7 @@ def checkpoints(log):
     return events
 
 
-def inspect_container(info):
+def inspect_container(info, *, frozen=False):
     host = info["HostConfig"]
     user = info["Config"]["User"].split(":")
     require(len(user) == 2 and all(v.isdecimal() and int(v) > 0 for v in user), "runtime_user")
@@ -40,8 +40,11 @@ def inspect_container(info):
     limits = {v["Name"]: (v["Soft"], v["Hard"]) for v in host["Ulimits"]}
     require(limits.get("core") == (0, 0) and limits.get("nofile") == (256, 256), "runtime_limits")
     binds = [m for m in info["Mounts"] if m["Type"] == "bind"]
-    require(len(binds) == 3 and all(not m["RW"] for m in binds)
-            and {m["Destination"] for m in binds} == {"/model", "/trust/publisher.pub.pem", "/keys/data.key"}
+    expected = {"/model", "/trust/publisher.pub.pem", "/keys/data.key"}
+    if frozen:
+        expected.add("/snapshot")
+    require(len(binds) == len(expected) and all(not m["RW"] for m in binds)
+            and {m["Destination"] for m in binds} == expected
             and all(m["Type"] == "bind" or (m["Type"] == "tmpfs" and m["Destination"] == "/scratch")
                     for m in info["Mounts"]), "runtime_binds")
     require(set(host["Tmpfs"]) == {"/scratch"} and
@@ -65,7 +68,8 @@ def report(dist, joint):
     candidate(dist, acceptance)
     for name in ("valid", "invalid"):
         validate(joint[name].get("isolation"))
-    return {"schema": 2, "watch": continuous(joint), "revision": acceptance["revision"], "architecture": acceptance["architecture"],
+    return {"schema": 3, "watch": continuous(joint), "rollout": rollout(joint),
+            "revision": acceptance["revision"], "architecture": acceptance["architecture"],
             "policy_sha256": load(POLICY)[1], "compose_sha256": hashlib.sha256(RECIPE.read_bytes()).hexdigest(),
             "acceptance_sha256": acceptance_sha, "config_digest": acceptance["config_digest"],
             "refusals": acceptance["refusals"], "events": acceptance["cases"]["valid"]["isolation"],
@@ -101,3 +105,34 @@ def continuous(joint):
     require(eq(watch, expected) and eq(valid.get("transitions"), [initial, dict(denied, event="runtime_watch")])
             and eq(invalid.get("transitions"), [initial]) and "watch" not in invalid, "watch_mismatch")
     return watch
+
+
+ROUTES = (
+    ("bad_signature", "a", "v1"), ("balance", "b", "v1"), ("crash", "b", "v1"),
+    ("quarantine", "a", "v1"), ("staged", "a", "v1"), ("promoted", "c", "v2"),
+    ("drained", "a", "v1"), ("no_downgrade", "", "unassigned"),
+    ("restart", "", "unassigned"), ("recovered", "c", "v2"),
+    ("rolled_a", "a", "v2"), ("rolled_b", "b", "v2"), ("balanced", "c", "v2"),
+)
+
+
+def rollout(joint):
+    """Verify ordered routing observations. The two unavailable calls must fail closed."""
+    data = joint.get("rollout")
+    require(isinstance(data, dict) and set(data) == {
+        "schema", "initial", "promoted", "highest", "rollback", "timings_ms", "requests",
+    }, "rollout_shape")
+    require(type(data["schema"]) is int and data["schema"] == 1
+            and hex_id(data["initial"]) and hex_id(data["promoted"])
+            and data["initial"] != data["promoted"] and type(data["highest"]) is int
+            and data["highest"] == 2 and data["rollback"] == "rollback_denied", "rollout_floor")
+    times = data["timings_ms"]
+    require(isinstance(times, dict)
+            and set(times) == {"failover", "recovery", "drain", "promotion", "replacement"}
+            and all(type(n) is int and 0 < n <= 1500000 for n in times.values())
+            and times["recovery"] >= times["failover"], "rollout_measurements")
+    expected = [dict(event=name, slot=slot, version=version, http=200 if slot else 503)
+                for name, slot, version in ROUTES]
+    require(json.dumps(data["requests"], sort_keys=True) == json.dumps(expected, sort_keys=True),
+            "rollout_routes")
+    return data

@@ -18,6 +18,8 @@ Two clean native builds compare both ELF programs, every runtime file and a fixe
 
 [Runtime isolation](docs/isolation.md) checks cgroup v2 limits before startup and seals file access after loading. A live verifier rechecks the kernel policy and quarantines a drifting replica. The joint gate tests direct and gateway requests before and after a CPU quota change.
 
+[Roll a signed release across three replicas](docs/rolling-upgrades.md). The gateway admits only the approved manifest, drains existing requests and refuses a downgrade even after restarting.
+
 ## Five-minute demo
 
 Use a local checkout on macOS or Linux. This runs the real packaging CLI with **131,075 synthetic bytes** and temporary keys. It needs no model download, GPU, API key or Docker. Install only the dependencies for your platform.

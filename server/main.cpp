@@ -1,4 +1,5 @@
 #include "service.hpp"
+#include "modelshield/trust.hpp"
 #include "modelshield/secure_model.hpp"
 
 #include <llama.h>
@@ -12,7 +13,7 @@ using namespace modelshield;
 int run(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE --scratch DIR "
-                     "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE]] [--payload-sha256 HEX] [--max-mib N] "
+                     "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE] | --frozen-trust DIR] [--payload-sha256 HEX] [--max-mib N] "
                      "[--metrics 0|1] [--listen loopback|internal] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
                      "modelshield-server --probe live|ready PORT\n";
         return 0;
@@ -22,6 +23,7 @@ int run(int argc, char** argv) {
     }
     http::Config config;
     LoadPolicy policy;
+    http::Release release{};
     LoadReport metrics;
     std::set<std::string_view> seen;
     for (int i = 2; i < argc; i += 2) {
@@ -30,7 +32,14 @@ int run(int argc, char** argv) {
         const auto* value = argv[i + 1];
         if (flag == "--public-key") policy.trusted_public_key = value;
         else if (flag == "--metrics") config.metrics = http::number(value, 0, 1) ? &metrics : nullptr;
-        else if (flag == "--trust-store") policy.trust_store = value;
+        else if (flag == "--trust-store" || flag == "--frozen-trust") {
+            if (policy.trust_store) return 2;
+            policy.trust_store = value;
+            if (flag == "--frozen-trust") {
+                policy.frozen_trust = true;
+                config.release = &release;
+            }
+        }
         else if (flag == "--recovery-file") policy.recovery_file = value;
         else if (flag == "--data-key") policy.data_key = value;
         else if (flag == "--scratch") policy.scratch_directory = value;
@@ -55,10 +64,12 @@ int run(int argc, char** argv) {
         policy.expected.model_version.empty() || config.inference.max_tokens >= config.inference.context) {
         return 2;
     }
+    if (policy.frozen_trust && (!policy.payload_sha256 || policy.recovery_file)) return 2;
     llama_log_set([](ggml_log_level, const char*, void*) {}, nullptr);
     return http::serve(config, [&] {
         auto model = std::make_shared<SecureModel>(argv[1], policy, config.metrics);
         if (config.inference.context > model->trained_context()) throw InferenceError("invalid_context");
+        if (policy.frozen_trust) release = {model->release(), manifest_digest(model->release())};
         return [model](const auto& messages, GenerationOptions options) {
             return model->generate(messages, std::move(options));
         };

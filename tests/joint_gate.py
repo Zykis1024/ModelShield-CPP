@@ -97,6 +97,16 @@ def real(source, dist, archive):
             ("run", args.run + "1", "decision_mismatch"),
         ):
             reject(gate.proof, Namespace(**(vars(args) | {key: value})), reason)
+        # Recompute the observation digest after forging a successful downgrade.
+        # Replay must reject the routing trace before comparing audit receipts.
+        trace = files / "joint.json"
+        original = trace.read_bytes()
+        forged = json.loads(original)
+        forged["rollout"]["requests"][7].update(http=200, slot="a", version="v1")
+        trace.write_text(json.dumps(forged))
+        reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})),
+               "rollout_routes")
+        trace.write_bytes(original)
         saved = files / "decision.json"
         raw = saved.read_bytes()
         saved.write_bytes(raw + b" ")

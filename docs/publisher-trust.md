@@ -120,3 +120,5 @@ All three paths used one unlinked 491,400,032-byte plaintext file. A state updat
 ```sh
 python3 -I benchmarks/trust.py --build build/inference --rounds 6
 ```
+
+For conditional promotion and read-only replica snapshots see [Trusted rolling upgrades](rolling-upgrades.md).

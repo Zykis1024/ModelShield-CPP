@@ -14,5 +14,10 @@ struct LoadPolicy {
     // Presence requires v2. A v2 load can never fall back to stateless v1.
     std::optional<std::filesystem::path> trust_store = std::nullopt;
     std::optional<std::filesystem::path> recovery_file = std::nullopt;
+    // A staged replica can load only the exact release in a read-only snapshot.
+    bool frozen_trust = false;
+    // Promotion compares both pins twice, including under the final store lock.
+    std::optional<std::string> expected_state = std::nullopt;
+    std::optional<std::string> expected_manifest = std::nullopt;
 };
 }  // namespace modelshield

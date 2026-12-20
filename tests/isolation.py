@@ -118,7 +118,12 @@ class Runtime(unittest.TestCase):
                                  state=dict(status="verified", reason="none", checks=42)),
                      drift=closed, restored=copy.deepcopy(closed),
                      offline=dict(metric="unreachable"), audited=2, mock=200)
-        return dict(pairs=30, valid=dict(isolation=self.events, watch=watch, final=dict(attempts=69),
+        rows = [dict(event=name, slot=slot, version=version, http=200 if slot else 503)
+                for name, slot, version in policy.ROUTES]
+        drill = dict(schema=1, initial="1"*64, promoted="2"*64, highest=2,
+                     rollback="rollback_denied", requests=rows,
+                     timings_ms=dict(failover=10, recovery=90, promotion=40, drain=2, replacement=60))
+        return dict(pairs=30, rollout=drill, valid=dict(isolation=self.events, watch=watch, final=dict(attempts=69),
                                          transitions=[initial, dict(blocked, event="runtime_watch")]),
                     invalid=dict(isolation=self.events, transitions=[initial]))
 
@@ -138,6 +143,40 @@ class Runtime(unittest.TestCase):
             joint[case]["transitions"].pop()
             with self.assertRaises(Failure):
                 policy.continuous(joint)
+
+    def test_rollout_replay(self):
+        joint = self.joint()
+        policy.rollout(joint)
+        for index in range(13):
+            bad = copy.deepcopy(joint)
+            bad["rollout"]["requests"].pop(index)
+            with self.assertRaisesRegex(Failure, "rollout_routes"):
+                policy.rollout(bad)
+        for key, value in (("highest", 1), ("rollback", "allowed"), ("promoted", "1"*64),
+                           ("schema", True), ("requests", joint["rollout"]["requests"][::-1])):
+            with self.assertRaises(Failure):
+                policy.rollout({"rollout": joint["rollout"] | {key: value}})
+        for key, value in (("recovery", 2), ("drain", True), ("promotion", -1)):
+            bad = copy.deepcopy(joint)
+            bad["rollout"]["timings_ms"][key] = value
+            with self.assertRaisesRegex(Failure, "rollout_measurements"):
+                policy.rollout(bad)
+        for index in (7, 8):
+            bad = copy.deepcopy(joint)
+            bad["rollout"]["requests"][index].update(http=200, slot="a", version="v1")
+            with self.assertRaisesRegex(Failure, "rollout_routes"):
+                policy.rollout(bad)
+
+    def test_frozen_snapshot_mount(self):
+        data = container()
+        extra = dict(Destination="/snapshot", Type="bind", RW=False)
+        data["Mounts"].append(extra)
+        policy.inspect_container(data, frozen=True)
+        with self.assertRaises(Failure):
+            policy.inspect_container(data)
+        extra["RW"] = True
+        with self.assertRaises(Failure):
+            policy.inspect_container(data, frozen=True)
 
     def test_timings(self):
         data = load(ROOT / "experiments/isolation/arm64.json")[0]

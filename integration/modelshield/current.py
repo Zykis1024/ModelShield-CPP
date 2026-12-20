@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from run import ROOT, capture, check, digest, exercise, inspect, verify
 from report import analyze
+import rollout
 
 
 def image_identity(ref, revision, arch):
@@ -62,7 +63,7 @@ def run(gateway, dist, revision, output):
         modelshield_image=image["local_image_id"], config_digest=image["config_digest"],
         architecture=arch, runtime_sha256=digest(dist / "runtime.tar"),
         pairs=lock["pairs"], binaryguard="pending",
-        harness={name: digest(HERE / name) for name in ("current.py", "run.py", "peer.py")},
+        harness={name: digest(HERE / name) for name in ("current.py", "run.py", "peer.py", "rollout.py")},
     )
     (ROOT / "build").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as work:
@@ -70,6 +71,10 @@ def run(gateway, dist, revision, output):
         ref = dict(image, image_tag=image["local_image_id"])
         result.update(exercise(dist, gateway, ref, gateway_id, Path(work), result["pairs"]))
     identities()
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as work:
+        result["rollout"] = rollout.exercise(dist, gateway, image["local_image_id"], gateway_id, Path(work))
+    identities()
+    print(json.dumps(result["rollout"]["timings_ms"]))
     print(json.dumps(analyze(result)))
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("x") as out:

@@ -93,7 +93,7 @@ if(BUILD_TESTING)
             --cli "$<TARGET_FILE:modelshield-cli>")
     set_tests_properties(signing.demo PROPERTIES TIMEOUT 45)
 
-    foreach(scenario IN ITEMS rotation binding recovery scope concurrent storage interrupted)
+    foreach(scenario IN ITEMS rotation binding recovery scope concurrent storage interrupted promotion)
         add_test(NAME trust.${scenario} COMMAND "${Python3_EXECUTABLE}" -I
             "${PROJECT_SOURCE_DIR}/tests/trust.py" "$<TARGET_FILE:modelshield-cli>"
             "${OPENSSL_CLI}" "${scenario}")

@@ -4,7 +4,14 @@
 #include "modelshield/secure_model.hpp"
 
 namespace modelshield::http {
+struct Release {
+    SealedPackage package;
+    std::string digest;
+};
+
 struct Config {
+    // Written once by the loader, published by the ready state transition.
+    Release* release = nullptr;
     // Opt-in diagnostics for the local benchmark. Never sent over HTTP.
     LoadReport* metrics = nullptr;
     bool internal_network = false;
