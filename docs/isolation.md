@@ -53,7 +53,7 @@ python3 -I tests/isolation.py
 
 [容器测试](../tests/container.py)检查 Docker 的实际设置。缩减 CPU、任务数、描述符配额各触发一次启动拒绝。禁用密钥锁页时发布 CLI 拒绝生成密钥且不留下文件。正常推理和三种加载失败均记录两个检查点。[联合验收](../integration/modelshield/run.py)对网关的正常与坏签名场景重复检查。早期网关实验的驱动快照保存在[历史目录](../experiments/phase-9/run.py.txt)，便于核对当时记录的哈希。
 
-v11 签名索引绑定策略摘要与各架构的 `isolation.json`。按[离线指南](supply-chain.md)验签，验证器从原始 acceptance 和 joint 记录重算隔离报告。测试命令为 `python3 -I tests/isolation.py`。离线验证检查受信构建任务记录的证据，无法证明此刻某台生产主机仍按同一策略运行。
+v12 签名索引绑定策略摘要与各架构的 `isolation.json`。按[离线指南](supply-chain.md)验签，验证器从原始 acceptance 和 joint 记录重算隔离报告。测试命令为 `python3 -I tests/isolation.py`。离线验证检查受信构建任务记录的证据，无法证明此刻某台生产主机仍按同一策略运行。
 
 ## ARM64 对照实验
 

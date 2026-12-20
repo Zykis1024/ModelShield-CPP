@@ -15,7 +15,7 @@ bundle=(--archive "$archive" --sha256 "$CANDIDATE_SHA")
 file_sha256() { sha256sum "$1" | cut -d' ' -f1; }
 
 sudo apt-get -o Acquire::Retries=3 update
-sudo apt-get -o Acquire::Retries=3 install -y python3-jsonschema binutils openssl
+sudo apt-get -o Acquire::Retries=3 install -y python3-jsonschema python3-cryptography binutils openssl
 "${gate[@]}" restore "${common[@]}" "${bundle[@]}"
 if [[ "$1" != audit ]]; then
   static=(--evidence "$proof" --static-sha "$STATIC_SHA")

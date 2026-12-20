@@ -22,6 +22,8 @@ Two clean native builds compare both ELF programs, every runtime file and a fixe
 
 [Coordinate two gateways](docs/consensus.md) with a three-member etcd cluster. Exercise stale leaders, split connectivity, overlapping requests and quorum loss.
 
+[Recover the identity controller](docs/issuer-recovery.md) after a lost commit acknowledgement or a partial gateway switch.
+
 [Renew workload identities](docs/workload-identity.md) during inference. Exercise isolated grant signers, a partial rollout and revocation on an existing TLS connection.
 
 [Authorize each generation](docs/inference-channel.md) with mutual TLS 1.3 and a one-use grant in consensus mode. Race two identical submissions and check the generation count.

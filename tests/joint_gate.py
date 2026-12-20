@@ -178,6 +178,14 @@ def real(source, dist, archive):
             forged["consensus"]["workload"][field] = value
             trace.write_text(json.dumps(forged))
             reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})), reason)
+        for field, value, reason in (("terms", [10,10,10], "issuer_order"),
+                                     ("replay", "0"*64, "issuer_continuity"),
+                                     ("checks", {}, "issuer_refusals"),
+                                     ("history", [], "issuer_history")):
+            forged = json.loads(original)
+            forged["consensus"]["failover"][field] = value
+            trace.write_text(json.dumps(forged))
+            reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})), reason)
         trace.write_bytes(original)
         saved = files / "decision.json"
         raw = saved.read_bytes()

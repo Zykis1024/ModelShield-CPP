@@ -64,7 +64,8 @@ def run(gateway, dist, revision, output):
         modelshield_image=image["local_image_id"], config_digest=image["config_digest"],
         architecture=arch, runtime_sha256=digest(dist / "runtime.tar"),
         pairs=lock["pairs"], binaryguard="pending",
-        harness={name: digest(HERE / name) for name in ("current.py", "run.py", "peer.py", "rollout.py", "consensus.py", "identity.py", "dataplane.py", "workload.py")},
+        harness={name: digest(HERE / name) for name in ("current.py", "run.py", "peer.py", "rollout.py", "consensus.py", "identity.py", "dataplane.py", "workload.py",
+                                     "checkpoint.py", "issuer_ha.py", "failover.py")},
     )
     (ROOT / "build").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as work:

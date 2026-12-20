@@ -8,6 +8,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import failover
 import dataplane
 import identity
 import workload
@@ -253,7 +254,8 @@ def exercise(dist, gateway, image, tag, root):
         rotation = identity.rotate(pool, second, record)
         channel = dataplane.exercise(pool, second, new)
         renewal = runtime_policy.workload(workload.exercise(pool, second, record), second)
-        return dict(schema=4, workload=renewal, data_plane=channel, identity=rotation, etcd=ETCD, before=pool.members, after=reunited,
+        recovery = failover.exercise(pool, second, record)
+        return dict(schema=5, failover=recovery, workload=renewal, data_plane=channel, identity=rotation, etcd=ETCD, before=pool.members, after=reunited,
                     initial=old["manifest"], promoted=new["manifest"],
                     revisions=[leader, first, successor, second, drained], restored=restored,
                     decisions=decisions, requests=requests, timings_ms=times)

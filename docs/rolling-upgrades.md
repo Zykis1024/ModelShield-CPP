@@ -41,7 +41,7 @@ python3 -I integration/modelshield/current.py --dist dist --gateway build/rollin
 python3 -I tests/isolation.py
 ```
 
-v11 交付索引绑定两端 evidence/joint.json 及 isolation.json 的 rollout 字段。顺序核对 13 次业务请求，其中 11 次成功，两次在唯一新版副本离线时必须返回 503，分别覆盖网关重启前后。旧副本此时仍可在隔离网络内通过指定摘要试推理。drained 是提升前已接收的请求。实际生成可能早于提交结束，另有[确定性的并发测试](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/561780d3f846635a203db8f08a9992bf515ff534/tests/test_replica_pool.py)保持旧请求直到新请求完成。
+v12 交付索引绑定两端 evidence/joint.json 及 isolation.json 的 rollout 字段。顺序核对 13 次业务请求，其中 11 次成功，两次在唯一新版副本离线时必须返回 503，分别覆盖网关重启前后。旧副本此时仍可在隔离网络内通过指定摘要试推理。drained 是提升前已接收的请求。实际生成可能早于提交结束，另有[确定性的并发测试](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/561780d3f846635a203db8f08a9992bf515ff534/tests/test_replica_pool.py)保持旧请求直到新请求完成。
 
 | timings_ms | 计时范围 |
 | --- | --- |
