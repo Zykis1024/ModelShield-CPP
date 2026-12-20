@@ -13,13 +13,13 @@ from guard_contract import ROOT, load, require
 from release import digest, sha
 
 POLICY = ROOT / "contracts/supply.json"
-SOURCE = {"libc6": "glibc", "libgcc-s1": "gcc-12", "libstdc++6": "gcc-12",
-          "libssl3": "openssl", "libsodium23": "libsodium"}
+SOURCE = {"libc6": "glibc", "libgcc-s1": "gcc-14", "libstdc++6": "gcc-14",
+          "libssl3t64": "openssl", "libsodium23": "libsodium"}
 SYSTEM = {
     "libc6": "LGPL-2.1-or-later and Debian notices",
     "libgcc-s1": "GPL-3.0-or-later WITH GCC-exception-3.1",
     "libstdc++6": "GPL-3.0-or-later WITH GCC-exception-3.1",
-    "libssl3": "Apache-2.0",
+    "libssl3t64": "Apache-2.0",
     "libsodium23": "ISC and bundled notices",
 }
 
@@ -78,7 +78,7 @@ def bom(dist, decision):
     for name, version in sorted(manifest["packages"].items()):
         license_path = dist / "licenses" / (name + ".txt")
         require(license_path.is_file(), "missing_notice")
-        purl = f"pkg:deb/debian/{quote(name)}@{quote(version)}?arch={arch}&distro=debian-12"
+        purl = f"pkg:deb/debian/{quote(name)}@{quote(version)}?arch={arch}&distro=debian-13"
         component(name, version, SYSTEM[name], purl, "runtime")
         components[-1]["properties"].append({"name": "modelshield:notice-sha256",
                                              "value": digest(license_path)})
@@ -88,7 +88,7 @@ def bom(dist, decision):
         require(len(versions) == 1, "source_version")
         version = versions.pop()
         component(source, version, "See Debian binary notices",
-                  f"pkg:deb/debian/{source}@{quote(version)}?arch=source&distro=debian-12",
+                  f"pkg:deb/debian/{source}@{quote(version)}?arch=source&distro=debian-13",
                   "debian-source")
     cpp = manifest["llama_cpp"]
     component("llama.cpp", cpp["revision"], "MIT",

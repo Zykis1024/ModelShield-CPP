@@ -63,15 +63,15 @@ def rootfs():
     mit = (UPSTREAM / "LICENSE").read_text()
     credit = "Copyright (c) 2013 - 2025 Niels Lohmann <https://nlohmann.me>"
     (licenses / "nlohmann-json.txt").write_text(re.sub(r"Copyright .*", credit, mit, count=1))
-    packages = ["libc6", "libgcc-s1", "libstdc++6", "libssl3", "libsodium23"]
+    packages = ["libc6", "libgcc-s1", "libstdc++6", "libssl3t64", "libsodium23"]
     for pkg in packages:
         copy(Path("/usr/share/doc") / pkg / "copyright", licenses / (pkg + ".txt"))
     for name in ("GPL-3", "GPL-2", "LGPL-2.1", "Apache-2.0"):
         copy(Path("/usr/share/common-licenses") / name, licenses / (name + ".txt"))
     shutil.copytree(licenses, ROOTFS / "licenses")
     versions = {p: run("dpkg-query", "-W", "-f=${Version}", p) for p in packages}
-    sources = {"libc6": "glibc", "libgcc-s1": "gcc-12", "libstdc++6": "gcc-12",
-               "libssl3": "openssl", "libsodium23": "libsodium"}
+    sources = {"libc6": "glibc", "libgcc-s1": "gcc-14", "libstdc++6": "gcc-14",
+               "libssl3t64": "openssl", "libsodium23": "libsodium"}
     for name, version in versions.items():
         source = run("dpkg-query", "-W", "-f=${source:Package} ${source:Version}", name)
         if source != f"{sources[name]} {version}":

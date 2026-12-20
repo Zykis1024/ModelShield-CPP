@@ -10,7 +10,7 @@
 
 [Three-repository release gate](docs/joint-release.md) checks the same Linux archive with BinaryGuard and 30 paired gateway requests. Both AMD64 and ARM64 run the same checks on native hosts.
 
-[Verify a candidate offline](docs/supply-chain.md) using GitHub provenance, two CycloneDX inventories and the signed dependency decision. A verified candidate can still be blocked from release.
+[Verify a candidate offline](docs/supply-chain.md) using GitHub provenance, two CycloneDX inventories and the signed dependency decision. The [OpenVEX review and SBOM diff](docs/remediation.md) track outstanding advisories across the Debian 12 to 13 upgrade.
 
 ## Five-minute demo
 

@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "reviewed": "2026-12-20",
+  "expires": "2027-01-19",
+  "base": "debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747",
+  "versions": {
+    "glibc": "2.41-12+deb13u6",
+    "openssl": "3.5.10-1~deb13u1",
+    "gcc-14": "14.2.0-19",
+    "libsodium": "1.0.18-1+deb13u1"
+  },
+  "advisories": {
+    "CVE-2026-102010": {
+      "source": "gcc-12",
+      "successor": "gcc-14",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-102010",
+      "review": "under_investigation",
+      "scope": "Policy-based container headers. The runtime lacks headers but the compiled application may include template code. Review the build dependencies."
+    },
+    "CVE-2026-107493": {
+      "source": "openssl",
+      "successor": "openssl",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-107493",
+      "review": "fixed",
+      "scope": "PEM certificate collection handling in libcrypto. ModelShield reads individual keys."
+    },
+    "CVE-2026-107496": {
+      "source": "openssl",
+      "successor": "openssl",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-107496",
+      "review": "fixed",
+      "scope": "CMS processing belongs to the shipped libcrypto. Local signing uses EVP."
+    },
+    "CVE-2026-146837": {
+      "source": "glibc",
+      "successor": "glibc",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-146837",
+      "review": "under_investigation",
+      "scope": "Catalog lookup in libc. The image lacks locale catalogs. Review environment inheritance and host CLI separately."
+    },
+    "CVE-2026-146838": {
+      "source": "glibc",
+      "successor": "glibc",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-146838",
+      "review": "under_investigation",
+      "scope": "CP1255 locale conversion. The image ships no gconv modules. Host locale behavior remains unverified."
+    },
+    "CVE-2026-19499": {
+      "source": "glibc",
+      "successor": "glibc",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-19499",
+      "review": "fixed",
+      "scope": "Monetary formatting in libc. Track the Debian version even when upstream ranges differ."
+    },
+    "CVE-2026-5435": {
+      "source": "glibc",
+      "successor": "glibc",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-5435",
+      "review": "fixed",
+      "scope": "Resolver formatting. The scratch image omits libresolv. The host CLI can have a different runtime."
+    },
+    "CVE-2026-5450": {
+      "source": "glibc",
+      "successor": "glibc",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-5450",
+      "review": "fixed",
+      "scope": "Width handling in formatted input. The CLI and server both link libc."
+    },
+    "CVE-2026-5928": {
+      "source": "glibc",
+      "successor": "glibc",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-5928",
+      "review": "fixed",
+      "scope": "Wide stream handling in libc. The shared runtime ships this library."
+    },
+    "CVE-2026-84243": {
+      "source": "glibc",
+      "successor": "glibc",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-84243",
+      "review": "fixed",
+      "scope": "Message catalog lookup. The runtime includes libc and ships no application catalogs."
+    },
+    "CVE-2026-84786": {
+      "source": "openssl",
+      "successor": "openssl",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-84786",
+      "review": "fixed",
+      "scope": "DANE belongs to the TLS stack. The scratch image ships libcrypto only. Check the distro fix for the entire source package."
+    },
+    "CVE-2026-95619": {
+      "source": "gcc-12",
+      "successor": "gcc-14",
+      "tracker": "https://security-tracker.debian.org/tracker/CVE-2026-95619",
+      "review": "under_investigation",
+      "scope": "Aligned allocation in libstdc++. Both executables link it. Keep open pending a patched runtime."
+    }
+  }
+}

@@ -69,7 +69,7 @@ class Policy(unittest.TestCase):
             descriptor = {"name": "grype", "version": load(supply.POLICY)[0]["grype"],
                           "db": db, "timestamp": "time"}
             report = {"matches": [], "descriptor": descriptor, "source": source,
-                      "distro": {"name": "debian", "version": "12"}}
+                      "distro": {"name": "debian", "version": "13"}}
             self.assertEqual(supply.normalize(report, path)["sbom_sha256"], supply.digest(path))
             for change in ({"source": source | {"target": "other"}}, {"ignoredMatches": [1]},
                            {"descriptor": descriptor | {"db": db | {"providers": ["debian"]}}}):
@@ -109,6 +109,7 @@ def controls(directory, options):
         if proc.returncode != expected:
             raise AssertionError((proc.returncode, expected, proc.stderr[:160]))
 
+    check(directory, options + ["--require-clean"], 0 if index["status"] == "eligible" else 1)
     check(directory, options + ["--require-release"], 0 if allowed else 1)
     for flag, value in (("--run", "1:1"), ("--revision", "0"*40), ("--ref", "refs/heads/other")):
         args = options.copy()
@@ -118,6 +119,7 @@ def controls(directory, options):
         copy = Path(tmp) / "delivery"
         shutil.copytree(directory, copy)
         for name in ("release-index.json", "amd64/bom.cdx.json", "arm64/risk.json",
+                     "arm64/openvex.json", "amd64/remediation.json",
                      "amd64/evidence/decision.sig", "arm64/modelshield-linux-arm64.tar.gz"):
             with (copy / name).open("ab") as stream:
                 stream.write(b" ")
@@ -130,7 +132,7 @@ def controls(directory, options):
         signature["sig"] = ("A" if sig[0] != "A" else "B") + sig[1:]
         bundle.write_text(json.dumps(data))
         check(copy, options)
-    print("Release mode and nine negative controls passed")
+    print("Both gates and eleven negative controls passed")
 
 
 if __name__ == "__main__":

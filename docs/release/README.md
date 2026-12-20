@@ -12,6 +12,8 @@ This repository distributes source. There is no stable SDK release, published co
 - **New builds.** Use a clean checkout and [build a fresh candidate](../guide.md#measure-and-deliver). The workflow's optional Linux artifacts are short-lived development outputs. Check the commit, workflow, checksums, image and tests before using them. A candidate receipt does not authorize release. Repeat the [external audit](../../contracts/binaryguard/v1/README.md) for every new package.
 - **Distribution.** Review the [license](../../LICENSE), [component notes](../../THIRD_PARTY.md), versions in `dist/artifacts.json` and notices in `dist/licenses/`. Keep credentials, plaintext, encrypted packages, private weights and raw conversations out of source and CI uploads.
 
+Current candidates use the [Debian 13 remediation ledger](../remediation.md). The table below describes the historical Debian 12 build only.
+
 ## 运行库来源 · Runtime sources
 
 The archived Debian bookworm builds record these binary package versions. The source package references below identify the corresponding Debian revisions. Use the actual manifest if versions differ, and retain the package copyright files and applicable source materials when redistributing a build.

@@ -1,0 +1,996 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:deb/debian/libc6@2.36-9%2Bdeb12u15?arch=arm64&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-2.1-or-later and Debian notices"
+          }
+        }
+      ],
+      "name": "libc6",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "runtime"
+        },
+        {
+          "name": "modelshield:notice-sha256",
+          "value": "40c7e1f2118531f038ca22999bd976901254e1bc5cd1b0f0211bdd064c599987"
+        }
+      ],
+      "purl": "pkg:deb/debian/libc6@2.36-9%2Bdeb12u15?arch=arm64&distro=debian-12",
+      "type": "library",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/libgcc-s1@12.2.0-14%2Bdeb12u1?arch=arm64&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later WITH GCC-exception-3.1"
+          }
+        }
+      ],
+      "name": "libgcc-s1",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "runtime"
+        },
+        {
+          "name": "modelshield:notice-sha256",
+          "value": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3"
+        }
+      ],
+      "purl": "pkg:deb/debian/libgcc-s1@12.2.0-14%2Bdeb12u1?arch=arm64&distro=debian-12",
+      "type": "library",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/libsodium23@1.0.18-1%2Bdeb12u1?arch=arm64&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "ISC and bundled notices"
+          }
+        }
+      ],
+      "name": "libsodium23",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "runtime"
+        },
+        {
+          "name": "modelshield:notice-sha256",
+          "value": "10d3576a7a0af8afb5601f358c06eb8c24b02192bb71ed4fb9a328a0979ec74b"
+        }
+      ],
+      "purl": "pkg:deb/debian/libsodium23@1.0.18-1%2Bdeb12u1?arch=arm64&distro=debian-12",
+      "type": "library",
+      "version": "1.0.18-1+deb12u1"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/libssl3@3.0.22-1~deb12u2?arch=arm64&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "libssl3",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "runtime"
+        },
+        {
+          "name": "modelshield:notice-sha256",
+          "value": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+        }
+      ],
+      "purl": "pkg:deb/debian/libssl3@3.0.22-1~deb12u2?arch=arm64&distro=debian-12",
+      "type": "library",
+      "version": "3.0.22-1~deb12u2"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/libstdc%2B%2B6@12.2.0-14%2Bdeb12u1?arch=arm64&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later WITH GCC-exception-3.1"
+          }
+        }
+      ],
+      "name": "libstdc++6",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "runtime"
+        },
+        {
+          "name": "modelshield:notice-sha256",
+          "value": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3"
+        }
+      ],
+      "purl": "pkg:deb/debian/libstdc%2B%2B6@12.2.0-14%2Bdeb12u1?arch=arm64&distro=debian-12",
+      "type": "library",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "See Debian binary notices"
+          }
+        }
+      ],
+      "name": "gcc-12",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "debian-source"
+        }
+      ],
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "type": "library",
+      "version": "12.2.0-14+deb12u1"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "See Debian binary notices"
+          }
+        }
+      ],
+      "name": "glibc",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "debian-source"
+        }
+      ],
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "type": "library",
+      "version": "2.36-9+deb12u15"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/libsodium@1.0.18-1%2Bdeb12u1?arch=source&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "See Debian binary notices"
+          }
+        }
+      ],
+      "name": "libsodium",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "debian-source"
+        }
+      ],
+      "purl": "pkg:deb/debian/libsodium@1.0.18-1%2Bdeb12u1?arch=source&distro=debian-12",
+      "type": "library",
+      "version": "1.0.18-1+deb12u1"
+    },
+    {
+      "bom-ref": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "licenses": [
+        {
+          "license": {
+            "name": "See Debian binary notices"
+          }
+        }
+      ],
+      "name": "openssl",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "debian-source"
+        }
+      ],
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "type": "library",
+      "version": "3.0.22-1~deb12u2"
+    },
+    {
+      "bom-ref": "pkg:github/ggml-org/llama.cpp@7b923e60af99239b876f33c192b736623ab573cf",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f9de435f3b356d0be32198a3db551c100dcf2f6a4c85afb9c0f69a986a422fc0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "llama.cpp",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "statically-linked"
+        }
+      ],
+      "purl": "pkg:github/ggml-org/llama.cpp@7b923e60af99239b876f33c192b736623ab573cf",
+      "type": "library",
+      "version": "7b923e60af99239b876f33c192b736623ab573cf"
+    },
+    {
+      "bom-ref": "pkg:github/yhirose/cpp-httplib@0.70.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "42fef14bbde8263e9886fc0aebc18facf2595a933ebf5d8e75b01171be2f4309"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "cpp-httplib",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "vendored"
+        }
+      ],
+      "purl": "pkg:github/yhirose/cpp-httplib@0.70.0",
+      "type": "library",
+      "version": "0.70.0"
+    },
+    {
+      "bom-ref": "pkg:github/nlohmann/json@3.12.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "08f19bbcc66ff3082f5caf58867b1232987dba98d82e2b29d870722fce42776b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "json",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "vendored"
+        }
+      ],
+      "purl": "pkg:github/nlohmann/json@3.12.0",
+      "type": "library",
+      "version": "3.12.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/annotated-doc@0.0.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "annotated-doc",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/annotated-doc@0.0.7",
+      "type": "library",
+      "version": "0.0.7"
+    },
+    {
+      "bom-ref": "pkg:pypi/annotated-types@0.8.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "annotated-types",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/annotated-types@0.8.0",
+      "type": "library",
+      "version": "0.8.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/anyio@4.16.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "anyio",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/anyio@4.16.0",
+      "type": "library",
+      "version": "4.16.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/certifi@2026.11.20",
+      "licenses": [
+        {
+          "license": {
+            "name": "MPL-2.0"
+          }
+        }
+      ],
+      "name": "certifi",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/certifi@2026.11.20",
+      "type": "library",
+      "version": "2026.11.20"
+    },
+    {
+      "bom-ref": "pkg:pypi/click@8.5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "click",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/click@8.5.1",
+      "type": "library",
+      "version": "8.5.1"
+    },
+    {
+      "bom-ref": "pkg:pypi/fastapi@0.165.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "fastapi",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/fastapi@0.165.2",
+      "type": "library",
+      "version": "0.165.2"
+    },
+    {
+      "bom-ref": "pkg:pypi/h11@0.16.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "h11",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/h11@0.16.0",
+      "type": "library",
+      "version": "0.16.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/httpcore@1.0.9",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "httpcore",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/httpcore@1.0.9",
+      "type": "library",
+      "version": "1.0.9"
+    },
+    {
+      "bom-ref": "pkg:pypi/httpx@0.29.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "httpx",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/httpx@0.29.0",
+      "type": "library",
+      "version": "0.29.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/idna@3.22",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "idna",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/idna@3.22",
+      "type": "library",
+      "version": "3.22"
+    },
+    {
+      "bom-ref": "pkg:pypi/opentelemetry-api@1.46.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "opentelemetry-api",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/opentelemetry-api@1.46.1",
+      "type": "library",
+      "version": "1.46.1"
+    },
+    {
+      "bom-ref": "pkg:pypi/pydantic@2.14.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pydantic",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/pydantic@2.14.4",
+      "type": "library",
+      "version": "2.14.4"
+    },
+    {
+      "bom-ref": "pkg:pypi/pydantic-core@2.50.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pydantic-core",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/pydantic-core@2.50.5",
+      "type": "library",
+      "version": "2.50.5"
+    },
+    {
+      "bom-ref": "pkg:pypi/pyyaml@6.0.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "pyyaml",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/pyyaml@6.0.4",
+      "type": "library",
+      "version": "6.0.4"
+    },
+    {
+      "bom-ref": "pkg:pypi/starlette@1.10.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "starlette",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/starlette@1.10.0",
+      "type": "library",
+      "version": "1.10.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/typing-extensions@4.16.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0"
+          }
+        }
+      ],
+      "name": "typing-extensions",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/typing-extensions@4.16.0",
+      "type": "library",
+      "version": "4.16.0"
+    },
+    {
+      "bom-ref": "pkg:pypi/typing-inspection@0.4.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "typing-inspection",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/typing-inspection@0.4.5",
+      "type": "library",
+      "version": "0.4.5"
+    },
+    {
+      "bom-ref": "pkg:pypi/uvicorn@0.56.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "name": "uvicorn",
+      "properties": [
+        {
+          "name": "modelshield:scope",
+          "value": "gateway-only"
+        }
+      ],
+      "purl": "pkg:pypi/uvicorn@0.56.0",
+      "type": "library",
+      "version": "0.56.0"
+    },
+    {
+      "bom-ref": "file:bin/modelshield-cli",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c7e62c83a14e4a697820dff7e252f65bbf601f8dfd50d23f76243aaa464c53eb"
+        }
+      ],
+      "name": "bin/modelshield-cli",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:bin/modelshield-server",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3966af3ead0541e67d5061ce072efd4e4d9f34563ca0a241b40b63a6dee3c5cc"
+        }
+      ],
+      "name": "bin/modelshield-server",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:lib/aarch64-linux-gnu/libc.so.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1494cb5807f310eca95510e10c5fc6d7e16a63545e8180f270180dd0cf967633"
+        }
+      ],
+      "name": "lib/aarch64-linux-gnu/libc.so.6",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:lib/aarch64-linux-gnu/libcrypto.so.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "322b1a55dbc35b68c19a72fea768c97a1b38e6afa72b84627327a443ee74912e"
+        }
+      ],
+      "name": "lib/aarch64-linux-gnu/libcrypto.so.3",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "046856f95f4636f1fc7c3a12bf4f3cd5634c2fc5145c3fdf7395d4f349fa69c7"
+        }
+      ],
+      "name": "lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:lib/aarch64-linux-gnu/libm.so.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c4cb3be0b974edf05f023f85ab15107fb5afc2687163593d0d4cf8e80c17b39"
+        }
+      ],
+      "name": "lib/aarch64-linux-gnu/libm.so.6",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:lib/aarch64-linux-gnu/libsodium.so.23",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a36a376d94f004f9276187376e998d9f511627229c49647493d47e2e9db0ced6"
+        }
+      ],
+      "name": "lib/aarch64-linux-gnu/libsodium.so.23",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:lib/aarch64-linux-gnu/libstdc++.so.6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "532f3a12d7b8fef6cc7a064ea106b6c4ab2365674b73e743e4a385d4ffb6c8ab"
+        }
+      ],
+      "name": "lib/aarch64-linux-gnu/libstdc++.so.6",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:lib/ld-linux-aarch64.so.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "312027017287ea3fe0b8ca1dd169cd78936938e3ea59e12f65b4843bd49ec529"
+        }
+      ],
+      "name": "lib/ld-linux-aarch64.so.1",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/Apache-2.0.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "name": "licenses/Apache-2.0.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/GPL-2.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        }
+      ],
+      "name": "licenses/GPL-2.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/GPL-3.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        }
+      ],
+      "name": "licenses/GPL-3.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/LGPL-2.1.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        }
+      ],
+      "name": "licenses/LGPL-2.1.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/ModelShield-CPP.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "name": "licenses/ModelShield-CPP.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/cpp-httplib.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4b45cbe16d7b71b89ae6127e26e0d90a029198ca5e958ad8e3d0b8bbed364d8b"
+        }
+      ],
+      "name": "licenses/cpp-httplib.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/libc6.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "40c7e1f2118531f038ca22999bd976901254e1bc5cd1b0f0211bdd064c599987"
+        }
+      ],
+      "name": "licenses/libc6.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/libgcc-s1.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3"
+        }
+      ],
+      "name": "licenses/libgcc-s1.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/libsodium23.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "10d3576a7a0af8afb5601f358c06eb8c24b02192bb71ed4fb9a328a0979ec74b"
+        }
+      ],
+      "name": "licenses/libsodium23.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/libssl3.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+        }
+      ],
+      "name": "licenses/libssl3.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/libstdc++6.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3"
+        }
+      ],
+      "name": "licenses/libstdc++6.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/llama.cpp.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        }
+      ],
+      "name": "licenses/llama.cpp.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/nlohmann-json.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b973e03c17c659dbedd96a2b65dedcd7ddd1ecaf8df56e9c3a0bac879a515afa"
+        }
+      ],
+      "name": "licenses/nlohmann-json.txt",
+      "type": "file"
+    },
+    {
+      "bom-ref": "file:licenses/third-party.txt",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "400db66779b1930544732c4348ee644e28cf5d6afddcf41b14a0247a78f97af4"
+        }
+      ],
+      "name": "licenses/third-party.txt",
+      "type": "file"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c485b78f29b3a7c2c6e4d9c903ec77d2d4f13f09069fa1076572271c330f91fc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "ModelShield-CPP",
+      "properties": [
+        {
+          "name": "modelshield:compiler",
+          "value": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0"
+        },
+        {
+          "name": "modelshield:base",
+          "value": "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c"
+        },
+        {
+          "name": "modelshield:cmake",
+          "value": "cmake version 3.25.1"
+        },
+        {
+          "name": "modelshield:flag:CMAKE_ASM_FLAGS_RELEASE",
+          "value": "-O3 -DNDEBUG"
+        },
+        {
+          "name": "modelshield:flag:CMAKE_CXX_FLAGS_RELEASE",
+          "value": "-O3 -DNDEBUG"
+        },
+        {
+          "name": "modelshield:flag:CMAKE_C_FLAGS_RELEASE",
+          "value": "-O3 -DNDEBUG"
+        },
+        {
+          "name": "modelshield:flag:CMAKE_EXE_LINKER_FLAGS",
+          "value": "-Wl,-z,relro,-z,now,-z,noexecstack -pie"
+        },
+        {
+          "name": "modelshield:flag:CMAKE_EXE_LINKER_FLAGS_RELEASE",
+          "value": ""
+        },
+        {
+          "name": "modelshield:flag:CMAKE_MODULE_LINKER_FLAGS_RELEASE",
+          "value": ""
+        },
+        {
+          "name": "modelshield:flag:CMAKE_SHARED_LINKER_FLAGS_RELEASE",
+          "value": ""
+        },
+        {
+          "name": "modelshield:flag:CMAKE_STATIC_LINKER_FLAGS_RELEASE",
+          "value": ""
+        },
+        {
+          "name": "modelshield:flag:GGML_NATIVE",
+          "value": "OFF"
+        },
+        {
+          "name": "modelshield:architecture",
+          "value": "arm64"
+        },
+        {
+          "name": "modelshield:revision",
+          "value": "106cb3a1b27e37eacf9d1b6e6192d646949dd772"
+        },
+        {
+          "name": "modelshield:runtime_sha256",
+          "value": "4b7b0c1e8ede80c17e27f0ba7a49079b7fd595337a5de56a802a52da07b93e7f"
+        },
+        {
+          "name": "modelshield:gateway_revision",
+          "value": "8202146522ba5badfcbaac6eb1e5da0dbccd9d51"
+        },
+        {
+          "name": "modelshield:gateway_image",
+          "value": "sha256:a1326dc6200244e484dd05ea321efbf844e1370155a7533dd6d5af11a700e73d"
+        },
+        {
+          "name": "modelshield:binaryguard_revision",
+          "value": "6ac71b3ad375aca3874f95691a9303a98e3d7d5d"
+        },
+        {
+          "name": "modelshield:model_sha256",
+          "value": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+        }
+      ],
+      "type": "application",
+      "version": "0.0.9"
+    }
+  },
+  "specVersion": "1.6",
+  "version": 1
+}

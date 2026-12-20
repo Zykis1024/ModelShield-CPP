@@ -4,7 +4,7 @@ The project code uses [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 | 组件 | 用途与范围 | 核对依据 |
 | --- | --- | --- |
-| [OpenSSL 3+](https://openssl-library.org/source/license/) | Crypto 库，容器使用 Debian libssl3 | Apache-2.0，附发行版版权文件 |
+| [OpenSSL 3+](https://openssl-library.org/source/license/) | Crypto 库，容器使用 Debian libssl3t64 | Apache-2.0，附发行版版权文件 |
 | [libsodium](https://github.com/jedisct1/libsodium) | 流式加密，容器使用 libsodium23 | 主许可 ISC，其他代码见包内版权文件 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/7b923e60af99239b876f33c192b736623ab573cf) | 可选 CPU 推理，容器构建使用锁定源码 | MIT，保留上游许可证 |
 | cpp-httplib、[nlohmann/json](https://json.nlohmann.me/home/license/) | 来自同一份 llama.cpp 源码的 HTTP 和 JSON 组件 | MIT，分别附带声明 |

@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import remediation
 from guard_contract import fields, hex_id, load, require
 from inventory import POLICY, bom
 from joint_gate import proof, unpack
@@ -34,7 +35,7 @@ def timestamp(value):
     return date
 
 
-def policy(findings, exceptions, when):
+def blockers_for(findings, exceptions, when):
     require(isinstance(findings, list) and isinstance(exceptions, list), "invalid_policy")
     approved = set()
     for item in exceptions:
@@ -57,6 +58,11 @@ def policy(findings, exceptions, when):
             row["severity"] == "High" and (row["id"], row["purl"]) not in approved
         ):
             blockers.append(row)
+    return blockers
+
+
+def policy(findings, exceptions, when):
+    blockers = blockers_for(findings, exceptions, when)
     return {"status": "blocked" if blockers else "eligible",
             "matches": len(findings), "blocking": len(blockers)}
 
@@ -67,7 +73,7 @@ def normalize(report, sbom):
     db = desc["db"]["status"]
     require(desc["name"] == "grype" and desc["version"] == config["grype"]
             and db["valid"] is True and {"debian", "github", "kev"} <= set(desc["db"]["providers"])
-            and report["distro"]["name"] == "debian" and report["distro"]["version"] == "12"
+            and report["distro"]["name"] == "debian" and report["distro"]["version"] == "13"
             and report["source"] == {"type": "sbom-file", "target": str(sbom)}
             and not report.get("ignoredMatches") and isinstance(report["matches"], list),
             "untrusted_scan")
@@ -149,21 +155,31 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
         decision, inventory = replay(directory, arch, revision, attempt)
         if scanner:
             dump(sbom, inventory)
-            result = subprocess.run([scanner, "sbom:" + str(sbom), "--distro", "debian:12",
+            result = subprocess.run([scanner, "sbom:" + str(sbom), "--distro", "debian:13",
                                      "-o", "json"], stdout=subprocess.PIPE, check=True, timeout=180)
             dump(risk, normalize(json.loads(result.stdout), sbom))
         require(load(sbom)[0] == inventory, "sbom_drift")
         scan = load(risk, 4 << 20)[0]
-        outcome = evaluate(scan, sbom, decision, fresh)
+        raw = evaluate(scan, sbom, decision, fresh)
+        scanned = timestamp(scan["scanned"])
+        when = datetime.now(timezone.utc) if fresh else scanned
+        blockers = blockers_for(scan["findings"], load(POLICY)[0]["exceptions"], when)
+        reports, valid = remediation.derive(arch, inventory, scan, decision, blockers, scanned, when)
+        for name, data in reports.items():
+            if scanner:
+                dump(directory / name, data)
+            require(load(directory / name, 4 << 20)[0] == data, "remediation_drift")
+        outcome = remediation.outcome(raw, reports, valid)
         identity = (scan["database"], scan["built"])
         require(database is None or database == identity, "mixed_databases")
         database = identity
         targets[arch] = {
-            "files": file_set(directory, expected | {"bom.cdx.json", "risk.json"}),
+            "files": file_set(directory, expected | remediation.OUTPUTS | {"bom.cdx.json", "risk.json"}),
             "policy": outcome, "gateway_image": decision["gateway_image"],
             "modelshield_image": decision["modelshield_image"],
         }
-    return {"schema": 1, "repository": REPO, "revision": revision, "ref": ref,
+    return {"schema": 2, "baseline_index_sha256": remediation.INDEX_SHA,
+            "review_sha256": digest(remediation.REVIEW), "repository": REPO, "revision": revision, "ref": ref,
             "run_attempt": attempt, "policy_sha256": digest(POLICY), "targets": targets,
             "status": "eligible" if all(t["policy"]["status"] == "eligible"
                                        for t in targets.values()) else "blocked"}
