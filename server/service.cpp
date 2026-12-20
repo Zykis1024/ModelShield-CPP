@@ -8,6 +8,10 @@
 #include <atomic>
 #include <charconv>
 #include <csignal>
+#include <cstdlib>
+#ifdef __linux__
+#include <link.h>
+#endif
 #include <iostream>
 #include <mutex>
 #include <set>
@@ -54,6 +58,30 @@ void log_event(const Json& event) {
     static std::mutex lock;
     std::lock_guard guard(lock);
     std::cout << event.dump() << std::endl;
+}
+
+// Enabled only by the container acceptance harness. Never expose addresses,
+// model paths, or the process environment in HTTP responses or evidence.
+void observe_libraries(const char* point) {
+#ifdef __linux__
+    const auto* enabled = std::getenv("MODELSHIELD_OBSERVE_LIBRARIES");
+    if (!enabled || std::string_view(enabled) != "1") return;
+    std::set<std::string> names;
+    const auto visit = [](dl_phdr_info* info, std::size_t, void* opaque) noexcept -> int {
+        try {
+            const std::string_view path = info->dlpi_name ? info->dlpi_name : "";
+            if (path.empty() || path == "linux-vdso.so.1") return 0;
+            if (!path.starts_with("/lib/") && !path.starts_with("/lib64/")) return 1;
+            return static_cast<std::set<std::string>*>(opaque)->emplace(path.substr(1)).second ? 0 : 1;
+        } catch (...) {
+            return 1;
+        }
+    };
+    if (dl_iterate_phdr(visit, &names) != 0) names.clear();
+    log_event({{"event", "library_snapshot"}, {"point", point}, {"files", names}});
+#else
+    (void)point;
+#endif
 }
 
 void respond(Response& res, int code, const Json& data) {
@@ -189,6 +217,7 @@ struct Service {
         try {
             options.checkpoint();
             const auto output = generate(messages, options);
+            observe_libraries("generated");
             options.checkpoint();
             if (output.text.empty() || (output.finish_reason != "length" && output.finish_reason != "stop")) {
                 throw InferenceError("invalid_output");
@@ -334,12 +363,15 @@ int serve(const Config& config, const Loader& load) {
         service.state = State::loading;
         log_event({{"event", "listening"}, {"port", port}});
         try {
+            observe_libraries("startup");
             service.generate = load();
             if (!service.generate) throw InferenceError("no_engine");
+            observe_libraries("loaded");
             ++service.loads;
             service.state = stopping ? State::stopping : State::ready;
         } catch (...) {
             // Keep probes available. Never retry with unverified weights.
+            observe_libraries("failed");
             service.state = State::failed;
         }
         Json event = {{"event", "state"}, {"status", label(service.state)}};

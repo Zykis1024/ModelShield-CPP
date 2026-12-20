@@ -7,6 +7,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import elf_facts
+
 OUT = Path("out")
 UPSTREAM = OUT / "_deps/llama_cpp-src"
 DIST = Path("/dist")
@@ -98,6 +101,13 @@ def main(revision, version, base):
     if run(DIST / "bin/modelshield-cli", "version") != "ModelShield " + version:
         raise ValueError("version mismatch")
     packages = rootfs()
+    paths = [p for p in sorted(ROOTFS.rglob("*")) if p.is_file()
+             and not p.is_relative_to(ROOTFS / "licenses")]
+    facts = {p.relative_to(ROOTFS).as_posix(): elf_facts.inspect(p) for p in paths}
+    facts["bin/modelshield-cli"] = elf_facts.inspect(DIST / "bin/modelshield-cli")
+    evidence = dict(schema=1, revision=revision, architecture=common["architecture"],
+                    compile=elf_facts.compile_inventory(OUT), elf=facts)
+    (DIST / "build-evidence.json").write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
     cache = dict(re.findall(r"^(CMAKE_\w+_FLAGS_RELEASE|CMAKE_EXE_LINKER_FLAGS|GGML_NATIVE):\w+=(.*)$",
                             (OUT / "CMakeCache.txt").read_text(), re.M))
     result = dict(schema=1, **common, binaryguard="pending", artifacts=programs,

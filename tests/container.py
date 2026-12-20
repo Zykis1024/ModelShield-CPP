@@ -77,8 +77,11 @@ def exercise(out, work, image):
                MS_PACKAGE=str(work / "pkg"), MS_PUBLIC_KEY=str(work / "keys/publisher.pub.pem"),
                MS_DATA_KEY=str(work / "data.key"))
 
+    overlay = work / "observe.yaml"
+    overlay.write_text('services:\n  modelshield:\n    environment:\n      MODELSHIELD_OBSERVE_LIBRARIES: "1"\n')
+
     def compose(*args):
-        cmd = ["docker", "compose", "-p", project, "-f", out / "compose.yaml", *args]
+        cmd = ["docker", "compose", "-p", project, "-f", out / "compose.yaml", "-f", overlay, *args]
         return subprocess.check_output(cmd, env=env, text=True, timeout=120).strip()
 
     def inspect(cid):
@@ -126,6 +129,8 @@ def exercise(out, work, image):
                   json.loads(log.splitlines()[-1]) == {"event": "stopped", "loads": int(valid),
                                                       "attempts": int(valid)}, "unclean shutdown")
             check(not any(t in log for t in ("rain forms", "data.key", "publisher.pem")), "sensitive log")
+            events = [json.loads(line) for line in log.splitlines() if line.startswith("{")]
+            row["snapshots"] = [e for e in events if e.get("event") == "library_snapshot"]
             row["exit"] = after["ExitCode"]
             return row
         finally:
