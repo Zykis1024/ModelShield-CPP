@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "events": [
+    {
+      "event": "isolation", "phase": "loading", "profile": 1,
+      "cpu_millis": 2000, "memory_mib": 2048, "swap": 0, "pids": 128,
+      "nofile": 256, "core": 0, "dumpable": false, "capabilities": 0,
+      "no_new_privileges": true, "readonly": true, "scratch_mib": 544,
+      "socket_denied": true, "exec_memory_denied": true
+    },
+    {
+      "event": "isolation", "phase": "sealed", "profile": 1,
+      "socket_denied": true, "exec_memory_denied": true, "open_denied": true
+    }
+  ]
+}

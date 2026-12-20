@@ -120,6 +120,7 @@ def controls(directory, options):
         shutil.copytree(directory, copy)
         for name in ("release-index.json", "amd64/bom.cdx.json", "arm64/risk.json",
                      "arm64/openvex.json", "amd64/remediation.json", "arm64/reachability.json",
+                     "amd64/isolation.json", "arm64/isolation.json",
                      "amd64/rebuild.json", "arm64/reproducibility.json",
                      "amd64/evidence/decision.sig", "arm64/modelshield-linux-arm64.tar.gz"):
             with (copy / name).open("ab") as stream:
@@ -133,7 +134,7 @@ def controls(directory, options):
         signature["sig"] = ("A" if sig[0] != "A" else "B") + sig[1:]
         bundle.write_text(json.dumps(data))
         check(copy, options)
-    print("Both gates and fourteen negative controls passed")
+    print("Both gates and sixteen negative controls passed")
 
 
 if __name__ == "__main__":

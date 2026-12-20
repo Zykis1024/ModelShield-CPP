@@ -28,6 +28,7 @@ from guard_contract import (
     require,
     validate,
 )
+import runtime_policy
 from release import digest, verify
 from reachability import analyze as analyze_libraries, native_recheck
 
@@ -112,6 +113,8 @@ def joint_evidence(path, revision, candidate, receipt):
             data["harness"][name] == digest(ROOT / "integration/modelshield" / name),
             "harness_mismatch",
         )
+    for case in ("valid", "invalid"):
+        runtime_policy.validate(data[case].get("isolation"))
     summary = analyze(data)
     return {
         "observations_sha256": sha,
@@ -217,6 +220,7 @@ def run(args):
     require(metadata["tested"] is True, "untested_candidate")
     acceptance, _ = load(dist / "acceptance.json")
     candidate = verify(dist, args.revision)
+    runtime_policy.candidate(dist, acceptance)
     inputs, _ = load(ROOT / "inference/lock.json")
     require(manifest["llama_cpp"] == inputs["llama_cpp"], "unexpected_llama")
     model = inputs["model"]

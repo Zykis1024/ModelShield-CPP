@@ -48,7 +48,7 @@ ctest --preset inference
 
 ## 构建 Linux 开发候选包
 
-在干净的 Git 检出目录中，以能使用 Docker 和 Compose 的非 root 用户运行。构建工具链使用 Debian 镜像，首次运行需要网络。准备好依赖后，编译阶段断网执行。
+先检查[运行时隔离要求](isolation.md)，需要 cgroup v2 和可锁页内存。在干净的 Git 检出目录中，以能使用 Docker 和 Compose 的非 root 用户运行。构建工具链使用 Debian 镜像，首次运行需要网络。准备好依赖后，编译阶段断网执行。
 
 ```sh
 python3 -I tools/prepare_inference.py --model

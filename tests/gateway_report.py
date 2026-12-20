@@ -21,7 +21,7 @@ class JointReport(unittest.TestCase):
         self.assertEqual(analyze(RUN), json.loads((DATA / "summary.json").read_text()))
         for name in ("run.py", "peer.py"):
             self.assertEqual(
-                hashlib.sha256((TOOLS / name).read_bytes()).hexdigest(),
+                hashlib.sha256((DATA / "run.py.txt" if name == "run.py" else TOOLS / name).read_bytes()).hexdigest(),
                 RUN["harness"][name],
             )
         lock = json.loads((ROOT / "inference/lock.json").read_text())
