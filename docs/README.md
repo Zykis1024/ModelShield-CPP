@@ -16,6 +16,7 @@
 | Reproduce a build · 双构建与安全更新 | [Scope and replay](reproducibility.md) | [Measurement](../tools/reproducible.py) · [Tests](../tests/reproducible.py) |
 | Roll out a model · 可信滚动升级 | [Runbook](rolling-upgrades.md) | [Controller and recovery drill](../integration/modelshield/rollout.py) |
 | Coordinate gateways · 双网关一致性 | [Protocol](consensus.md) | [Quorum drill](../integration/modelshield/consensus.py) |
+| Recover issuers · 控制器接管 | [Recovery protocol](issuer-recovery.md) | [Crash drill](../integration/modelshield/failover.py) |
 | Renew workloads · 身份自动续签 | [Protocol and recovery](workload-identity.md) | [Rotation drill](../integration/modelshield/workload.py) |
 | Authorize inference · 推理数据面 | [Protocol](inference-channel.md) | [TLS and grants](../server/channel.hpp) |
 | Rotate credentials · 控制面身份与凭据轮换 | [Runbook](control-identity.md) | [Certificate and RBAC drill](../integration/modelshield/identity.py) |

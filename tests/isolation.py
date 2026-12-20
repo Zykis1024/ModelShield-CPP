@@ -139,7 +139,13 @@ class Runtime(unittest.TestCase):
                        active=pins(["east","west","a","b","c"],6), checks=copy.deepcopy(policy.RENEWAL_CHECKS),
                        failures=2, switch_ms=100, retired_ms=12500, ttl=900, grace=12,
                        revisions=[3]*3, boot=pins("abc",11), after=pins("abc",11))
-        control = dict(schema=4, workload=renewal, data_plane=channel, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
+        history = [[f"{n:064x}",n] for n in (20,22,26,27,28)]
+        active = pins(renewal["active"],14)
+        recovery = dict(schema=1, epoch=12, cluster="100", ttl=8, terms=[21,23,25],
+                        history=history, takeover_ms=[8000,8010], checks=dict(policy.ISSUER_CHECKS),
+                        repair=history[1][0], replay=active["east"], previous=renewal["active"].copy(),
+                        active=active, revisions=[5]*3, after=renewal["after"].copy())
+        control = dict(schema=5, failover=recovery, workload=renewal, data_plane=channel, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
                        before=cluster, after=copy.deepcopy(cluster), revisions=[2, 3, 7, 12, 15],
                        restored=dict(east=12, west=12), decisions=policy.DECISIONS.copy(),
                        timings_ms=dict(takeover=5000, promotion=400, drain=200,
@@ -178,6 +184,25 @@ class Runtime(unittest.TestCase):
             bad["checks"][name] = valid["active"]
             with self.assertRaisesRegex(Failure, "identity_rotation"):
                 policy.identity(bad, 12)
+
+    def test_issuer_failover(self):
+        data = self.joint()["consensus"]
+        proof = data["failover"]
+        def replay(row):
+            policy.failover(row, data["workload"], data["before"]["cluster"], 15)
+        replay(proof)
+        for key in proof:
+            with self.assertRaisesRegex(Failure, "issuer_shape"):
+                replay({k:v for k,v in proof.items() if k != key})
+        for key in policy.ISSUER_CHECKS:
+            with self.assertRaisesRegex(Failure, "issuer_refusals"):
+                replay(proof | {"checks":proof["checks"] | {key:"allowed"}})
+        for key, val in (("epoch",13), ("cluster","1"), ("terms",[21,25,23]),
+                         ("repair","f"*64), ("history",proof["history"][::-1]),
+                         ("takeover_ms",[True,10]), ("after",{}), ("revisions",[5,4,5]),
+                         ("previous",{}), ("active",proof["previous"]), ("ttl",8.0)):
+            with self.assertRaises(Failure):
+                replay(proof | {key:val})
 
     def test_workload(self):
         proof = self.joint()["consensus"]["workload"]

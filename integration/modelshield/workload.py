@@ -3,9 +3,11 @@
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import select
 import threading
+import tempfile
 import http.client
 from concurrent.futures import ThreadPoolExecutor
 import shutil
@@ -18,10 +20,20 @@ from run import check
 
 
 def publish(path, value):
-    temp = path.with_name("." + path.name)
-    temp.write_bytes(value)
-    temp.chmod(0o600)
-    temp.replace(path)
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".publish-", delete=False) as f:
+        try:
+            f.write(value)
+            f.flush()
+            os.fsync(f.fileno())
+            os.replace(f.name, path)
+        finally:
+            if os.path.exists(f.name):
+                os.unlink(f.name)
+    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 class Issuer:
@@ -70,13 +82,26 @@ class Issuer:
     def replica(self, slot):
         return self.pool.pki / ("replica-" + slot) / "update"
 
+    @classmethod
+    def resume(cls, pool, state):
+        """Restore without bootstrapping any CA, gateway, slot or signing key."""
+        self = cls.__new__(cls)
+        self.pool = pool
+        self.home = pool.root / "issuance"
+        self.clients = self.home / "data-clients"
+        self.servers = self.home / "data-servers"
+        self.revision = state["revision"]
+        self.active = state["active"]
+        self.updates = {k: v.encode("ascii") for k, v in state["updates"].items()}
+        return self
+
     def mint(self):
         # All identities come from the registered topology, never from caller CSRs.
         serial = secrets.token_hex(12)
         folder = self.home / serial
         now = int(time.time())
         window = (now - 5, now + self.lifetime)
-        result = dict(expires=window[1])
+        result = dict(expires=window[1], leaves={})
         try:
             for slot, host in SLOTS.items():
                 dest = folder / slot
@@ -115,8 +140,10 @@ class Issuer:
                         keys={slot: secrets.token_hex(32) for slot in SLOTS},
                     ),
                 )
-            for side in SIDES:
-                (folder / side).rename(self.edge(side) / result[side][0])
+                result["leaves"][side] = {
+                    name: (dest / name).read_text("ascii")
+                    for name in ("client.key", "client.crt", "expires")
+                }
             return result
         finally:
             if folder.exists():
@@ -154,9 +181,19 @@ class Issuer:
                 self.pool.pki / ("vault-" + side) / "ring", json.dumps(ring).encode()
             )
 
+    def select_side(self, side, current):
+        pin = current[side][0]
+        folder = self.edge(side) / pin
+        folder.mkdir(mode=0o700, exist_ok=True)
+        for name in ("client.key", "client.crt", "expires"):
+            data = current["leaves"][side][name].encode("ascii")
+            if not (folder / name).exists() or (folder / name).read_bytes() != data:
+                publish(folder / name, data)
+        publish(self.edge(side) / "current", pin.encode("ascii"))
+
     def select(self, current):
         for side in SIDES:
-            replace(self.edge(side) / "current", current[side][0])
+            self.select_side(side, current)
 
     def bootstrap(self):
         self.active = self.mint()
@@ -171,9 +208,10 @@ class Issuer:
     def publish_replicas(self, current, prior=None):
         for slot in SLOTS:
             # In-place writes keep the pre-opened descriptor valid under seccomp.
-            self.replica(slot).write_bytes(
-                self.envelope(slot, self.revision + 1, current, prior)
-            )
+            with self.replica(slot).open("wb") as f:
+                f.write(self.envelope(slot, self.revision + 1, current, prior))
+                f.flush()
+                os.fsync(f.fileno())
         self.confirm(current, self.revision + 1, prior is not None)
 
     def confirm(self, current, revision, overlap):

@@ -85,9 +85,9 @@ def prepare(pool):
         issue(kv, dest, "kv", host, "DNS:" + host, "serverAuth,clientAuth")
         issue(peer, dest, "peer", host, "DNS:" + host, "serverAuth,clientAuth")
         shutil.copy(peer.with_suffix(".crt"), dest / "peer-ca.crt")
-    for role in ("root", "broker-east", "broker-west", "operator-east", "operator-west"):
+    for role in ("root", "broker-east", "broker-west", "operator-east", "operator-west", "issuer-east", "issuer-west"):
         issue(kv, directory / role, "kv", role, "URI:urn:modelshield:" + role, "clientAuth")
-    for role in (*NODES, "root", "broker-east", "broker-west", "operator-east", "operator-west"):
+    for role in (*NODES, "root", "broker-east", "broker-west", "operator-east", "operator-west", "issuer-east", "issuer-west"):
         shutil.copy(kv.with_suffix(".crt"), directory / role / "kv-ca.crt")
     pool.pins = {}
     for side in SIDES:
@@ -140,14 +140,17 @@ else:
 call("user","add","root","--no-password")
 call("user","grant-role","root","root")
 for node, other in (("east","west"),("west","east")):
-    for role in ("operator","broker"):
+    for role in ("operator","broker","issuer"):
         name = role+"-"+node
         call("user","add",name,"--no-password")
         call("role","add",name)
         def grant(mode,path):
             call("role","grant-permission",name,mode,prefix+path,
                  *(["--prefix"] if path.endswith("/") else []))
-        if role=="operator":
+        if role=="issuer":
+            grant("read","release")
+            grant("readwrite","identity/")
+        elif role=="operator":
             for path in ("release","pending","controller","initialized","drained"):
                 grant("readwrite",path)
             grant("read","held/")

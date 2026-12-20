@@ -196,7 +196,7 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
             "policy": outcome, "gateway_image": decision["gateway_image"],
             "modelshield_image": decision["modelshield_image"],
         }
-    return {"schema": 11, "isolation_policy_sha256": digest(runtime_policy.POLICY),
+    return {"schema": 12, "isolation_policy_sha256": digest(runtime_policy.POLICY),
             "rebuild_baseline_sha256": digest(reproducible.BASELINE),
             "footprint_sha256": digest(reachability.BASELINE),
             "baseline_index_sha256": remediation.INDEX_SHA,

@@ -72,7 +72,7 @@ def report(dist, joint):
     candidate(dist, acceptance)
     for name in ("valid", "invalid"):
         validate(joint[name].get("isolation"))
-    return {"schema": 7, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
+    return {"schema": 8, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
             "revision": acceptance["revision"], "architecture": acceptance["architecture"],
             "policy_sha256": load(POLICY)[1], "compose_sha256": hashlib.sha256(RECIPE.read_bytes()).hexdigest(),
             "acceptance_sha256": acceptance_sha, "config_digest": acceptance["config_digest"],
@@ -159,6 +159,9 @@ ADMISSIONS = (
     ("west", "peer_gateway", "v2"), ("east", "retirement", "v2"),
     ("east", "vault_offline", "runtime_untrusted"), ("west", "vault_isolation", "v2"),
     ("east", "vault_restored", "v2"),
+    ("east", "issuer_partition", "v2"), ("west", "issuer_crash", "v2"),
+    ("east", "issuer_split", "v2"), ("west", "issuer_split", "v2"),
+    ("east", "issuer_recovered", "v2"), ("west", "issuer_recovered", "v2"),
 )
 DECISIONS = dict(contender=False, expired=False, wrong_owner=False, stale_base=False,
                  a=True, b=True, conflict=False, foreign_delete=False, wrong_nonce=False,
@@ -171,9 +174,9 @@ def consensus(joint):
     data = joint.get("consensus")
     require(isinstance(data, dict) and set(data) == {
         "schema", "etcd", "before", "after", "initial", "promoted", "revisions", "restored",
-        "requests", "decisions", "timings_ms", "identity", "data_plane", "workload",
+        "requests", "decisions", "timings_ms", "identity", "data_plane", "workload", "failover",
     }, "consensus_shape")
-    require(type(data["schema"]) is int and data["schema"] == 4 and data["etcd"] == ETCD
+    require(type(data["schema"]) is int and data["schema"] == 5 and data["etcd"] == ETCD
             and hex_id(data["initial"]) and hex_id(data["promoted"])
             and data["initial"] != data["promoted"], "consensus_identity")
     cluster = data["before"]
@@ -193,6 +196,7 @@ def consensus(joint):
     identity(data["identity"], revs[3])
     data_plane(data["data_plane"], revs[3], data["promoted"])
     workload(data["workload"], revs[3])
+    failover(data["failover"], data["workload"], cluster["cluster"], revs[-1])
     require(isinstance(data["decisions"], dict) and data["decisions"] == DECISIONS
             and all(type(v) is bool for v in data["decisions"].values()), "consensus_fence")
     expected = [dict(side=side, event=event, result=result,
@@ -299,4 +303,40 @@ def workload(proof, epoch):
     switch, retired = proof["switch_ms"], proof["retired_ms"]
     require(type(switch) is int and type(retired) is int and 0 < switch < retired <= 120000
             and retired >= proof["grace"]*1000, "workload_time")
+    return proof
+
+ISSUER_CHECKS = dict(broker="denied", issuer="denied", partition="unavailable",
+                     stale_head="denied", term="denied", rollback="denied")
+
+
+def failover(proof, renewal, cluster, drained):
+    require(isinstance(proof, dict) and set(proof) == {
+        "schema", "epoch", "cluster", "ttl", "terms", "history", "takeover_ms", "checks",
+        "repair", "replay", "previous", "active", "revisions", "after",
+    }, "issuer_shape")
+    require(all(type(proof[k]) is int and proof[k] == v for k,v in
+                dict(schema=1, epoch=renewal["epoch"], ttl=8).items())
+            and proof["cluster"] == cluster and proof["revisions"] == [5]*3
+            and all(type(n) is int for n in proof["revisions"]), "issuer_binding")
+    require(proof["checks"] == ISSUER_CHECKS, "issuer_refusals")
+    current = proof["active"]
+    past = {pin for group in ("after", "previous", "active") for pin in renewal[group].values()}
+    require(proof["previous"] == renewal["active"] and proof["after"] == renewal["after"]
+            and isinstance(current, dict) and set(current) == set(renewal["active"])
+            and all(hex_id(v) and v not in past for v in current.values())
+            and len(set(current.values())) == 5 and proof["replay"] == current["east"],
+            "issuer_continuity")
+    history, terms = proof["history"], proof["terms"]
+    require(isinstance(history, list) and len(history) == 5
+            and all(isinstance(row, list) and len(row) == 2 and hex_id(row[0])
+                    and row[0] != "0"*64 and type(row[1]) is int for row in history)
+            and len({row[0] for row in history}) == 5 and history[1][0] == proof["repair"]
+            and isinstance(terms, list) and len(terms) == 3 and all(type(t) is int for t in terms),
+            "issuer_history")
+    a,b,c,d,e = (row[1] for row in history)
+    require(drained < a < terms[0] < b < terms[1] < terms[2] < c < d < e < 2**63,
+            "issuer_order")
+    times = proof["takeover_ms"]
+    require(isinstance(times, list) and len(times) == 2 and
+            all(type(ms) is int and 0 < ms <= 60000 for ms in times), "issuer_time")
     return proof

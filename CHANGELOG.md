@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [identity controller failover](docs/issuer-recovery.md). The v12 index binds controller terms, encrypted checkpoint digests and replay across two process exits.
+
 - Added [automatic workload renewal and isolated grant signers](docs/workload-identity.md). The v11 index binds live rotation, process continuity, retired identities and failure recovery.
 
 - Added [TLS 1.3 inference and request authorization](docs/inference-channel.md) for consensus mode. The v10 index binds grant replay tests and paired connection timings.

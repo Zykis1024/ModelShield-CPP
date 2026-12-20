@@ -33,6 +33,6 @@ The control plane uses TLS 1.3 with client certificates. A broker can reserve in
 
 ## 交付与限制
 
-v11 索引绑定第 7 版 isolation.json 及原始 joint.json。每个架构含 12 次共识、7 次控制面和 9 次[工作负载轮换](workload-identity.md)请求。复验覆盖 5 项权限拒绝、16 项身份观察、4 个不同的叶证书指纹和既定发布修订号。switch_ms 统计切换客户端到释放旧占位并完成推理核验，revoke_ms 统计撤销到确认原会话收到拒绝，server_ms 统计切换服务证书到移除旧根并完成推理核验。计时包含容器和日志检查开销，单次数据不代表线上延迟。
+v12 索引绑定第 8 版 isolation.json 及原始 joint.json。每个架构含 12 次共识、7 次控制面、9 次[工作负载轮换](workload-identity.md)和 6 次[控制器接管](issuer-recovery.md)请求。复验覆盖 5 项权限拒绝、16 项身份观察、4 个不同的叶证书指纹和既定发布修订号。switch_ms 统计切换客户端到释放旧占位并完成推理核验，revoke_ms 统计撤销到确认原会话收到拒绝，server_ms 统计切换服务证书到移除旧根并完成推理核验。计时包含容器和日志检查开销，单次数据不代表线上延迟。
 
 [验签](supply-chain.md)用于验证受信构建任务产生的证据。临时密钥、证书与管理员身份不进入交付包。实验信任宿主、系统时钟与签发流程，仅轮换网关客户端和代理服务端。未实现 etcd 集群换根、通用 CRL 或 OCSP 服务、跨主机容灾。[推理数据面单独轮换](workload-identity.md)。生产集群需要另行设计长期签发、续期与管理员恢复流程。
