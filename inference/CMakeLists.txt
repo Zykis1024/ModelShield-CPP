@@ -64,6 +64,10 @@ if(BUILD_TESTING)
     target_link_libraries(secure_sdk_tests PRIVATE ModelShield::secure)
     target_include_directories(secure_sdk_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
     modelshield_defaults(secure_sdk_tests)
+    add_test(NAME secure.trust COMMAND "${Python3_EXECUTABLE}" -I
+        "${PROJECT_SOURCE_DIR}/tests/trust.py" "$<TARGET_FILE:modelshield-cli>"
+        "${OPENSSL_CLI}" engine "$<TARGET_FILE:secure_sdk_tests>")
+    set_tests_properties(secure.trust PROPERTIES TIMEOUT 90)
     foreach(case IN ITEMS auth integrity failure cli)
         add_test(NAME secure.${case} COMMAND "${Python3_EXECUTABLE}" -I
             "${PROJECT_SOURCE_DIR}/tests/secure.py" "$<TARGET_FILE:modelshield-cli>"
@@ -138,6 +142,8 @@ if(BUILD_TESTING)
     if(MODELSHIELD_REAL_TESTS)
         add_test(NAME http.real COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
             real "$<TARGET_FILE_DIR:modelshield-server>" "${weights}")
-        set_tests_properties(http.real PROPERTIES TIMEOUT 600 RUN_SERIAL TRUE FIXTURES_REQUIRED verified_model)
+        add_test(NAME http.managed COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
+            managed "$<TARGET_FILE_DIR:modelshield-server>" "${weights}")
+        set_tests_properties(http.real http.managed PROPERTIES TIMEOUT 600 RUN_SERIAL TRUE FIXTURES_REQUIRED verified_model)
     endif()
 endif()

@@ -8,10 +8,12 @@ using namespace modelshield;
 using namespace modelshield::stats;
 
 void run(int argc, char** argv) {
-    if (argc != 6) throw std::runtime_error("bad args");
+    if (argc < 6 || argc > 8) throw std::runtime_error("bad args");
     const bool extended = std::string_view(argv[1]) == "repeat";
     const bool cycle = extended || std::string_view(argv[1]) == "cycle";
     LoadPolicy policy{argv[3], argv[4], argv[5], {"demo", "v1"}};
+    if (argc >= 7) policy.trust_store = argv[6];
+    if (argc == 8) policy.recovery_file = argv[7];
     int baseline = 0;
     for (int i = 0; i < (extended ? 8 : 3); ++i) {
         LoadReport report{7, 1, 1, true};  // verify reset on every attempt

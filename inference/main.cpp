@@ -77,6 +77,8 @@ void run(int argc, char** argv, LoadReport& report) {
         }
         if (flag == "--loader") loader = next();
         else if (flag == "--public-key") policy.trusted_public_key = next();
+        else if (flag == "--trust-store") policy.trust_store = next();
+        else if (flag == "--recovery-file") policy.recovery_file = next();
         else if (flag == "--data-key") policy.data_key = next();
         else if (flag == "--scratch") policy.scratch_directory = next();
         else if (flag == "--model-id") policy.expected.model_id = next();
@@ -97,7 +99,7 @@ void run(int argc, char** argv, LoadReport& report) {
         else throw InferenceError("unknown_option");
     }
     const bool sealed = loader == "sealed";
-    if (!sealed && (settings.contains("--public-key") || settings.contains("--data-key") ||
+    if (!sealed && (policy.trust_store || policy.recovery_file || settings.contains("--public-key") || settings.contains("--data-key") ||
         settings.contains("--scratch") || settings.contains("--model-id") ||
         settings.contains("--model-version") || settings.contains("--payload-sha256") ||
         settings.contains("--max-mib"))) {
@@ -163,7 +165,7 @@ int main(int argc, char** argv) {
                      "[--loader path|handle|sealed] [--system TEXT] [--turn USER ASSISTANT] "
                      "[--ctx N] [--threads N] [--max-tokens N] [--repeat N]\n"
                      "sealed requires --public-key FILE --data-key FILE --scratch DIR "
-                     "--model-id ID --model-version VERSION [--max-mib N] [--payload-sha256 HEX]\n";
+                     "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE]] [--max-mib N] [--payload-sha256 HEX]\n";
         return 0;
     }
     llama_log_set([](ggml_log_level, const char*, void*) {}, nullptr);

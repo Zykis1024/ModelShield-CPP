@@ -33,7 +33,7 @@ set_target_properties(Sodium::Sodium PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${SODIUM_INCLUDE_DIR}")
 
 add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package.cpp
-    src/signature.cpp src/sealed_stream.cpp src/verified_input.cpp)
+    src/signature.cpp src/trust.cpp src/sealed_stream.cpp src/verified_input.cpp)
 target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto Sodium::Sodium)
 add_library(ModelShield::core ALIAS modelshield_core)
 target_compile_features(modelshield_core PUBLIC cxx_std_20)
@@ -92,6 +92,16 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/examples/signed_demo.py"
             --cli "$<TARGET_FILE:modelshield-cli>")
     set_tests_properties(signing.demo PROPERTIES TIMEOUT 45)
+
+    foreach(scenario IN ITEMS rotation binding recovery scope concurrent storage interrupted)
+        add_test(NAME trust.${scenario} COMMAND "${Python3_EXECUTABLE}" -I
+            "${PROJECT_SOURCE_DIR}/tests/trust.py" "$<TARGET_FILE:modelshield-cli>"
+            "${OPENSSL_CLI}" "${scenario}")
+        set_tests_properties(trust.${scenario} PROPERTIES TIMEOUT 60)
+    endforeach()
+
+    add_test(NAME trust.demo COMMAND "${Python3_EXECUTABLE}" -I
+        "${PROJECT_SOURCE_DIR}/examples/trust_demo.py" --cli "$<TARGET_FILE:modelshield-cli>")
 
     add_executable(verified_tests tests/verified.cpp)
     target_link_libraries(verified_tests PRIVATE ModelShield::core)

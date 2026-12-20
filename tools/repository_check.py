@@ -8,8 +8,8 @@ PRIVATE = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\s+[A-Za-z0-9+/=]{1
 HOME = re.compile(rb"(?i)(?<![a-z0-9_.-])(?:/Users[/]|/home[/]|[a-z]:[\\/]users[\\/]|/private/var/folders[/])[^/\\\s]+")
 SUFFIXES = (".key", ".pem", ".p12", ".pfx", ".jks", ".kdbx", ".gguf", ".safetensors",
             ".bin", ".mspkg", ".onnx", ".sqlite", ".sqlite3", ".log", ".kubeconfig",
-            ".tar", ".tgz", ".tar.gz", ".zip", ".dmp", ".core")
-SENSITIVE = {"id_rsa", "id_ed25519", "kubeconfig", ".netrc", ".npmrc", ".env"}
+            ".permit", ".tar", ".tgz", ".tar.gz", ".zip", ".dmp", ".core")
+SENSITIVE = {"id_rsa", "id_ed25519", "trust.state", ".trust.pending", "kubeconfig", ".netrc", ".npmrc", ".env"}
 
 
 def reason(path, data):
@@ -61,6 +61,8 @@ def self_test():
         ("doc", b"C:" + b"\\Users\\demo\\x", "local home path"),
         ("example", b"\x7fELF", "binary or LFS object"),
         ("pointer", b"version https://" + b"git-lfs.github.com/spec/v1", "binary or LFS object"),
+        ("deployment/trust.state", b"snapshot", "local file"),
+        ("recovery.permit", b"approval", "local file"),
         ("demo.MSPKG/manifest.json", b"", "local file"),
         ("docs/sample.GGUF", b"", "local file"),
         ("tests/.env.local", b"", "local file"),

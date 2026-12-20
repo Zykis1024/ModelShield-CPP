@@ -4,7 +4,7 @@
 
 **ModelShield-CPP** packages a single GGUF file for local inference. A C++20 loader checks the publisher, the requested release and the encrypted weights before handing a verified file handle to llama.cpp. A local HTTP server can reuse that model across requests.
 
-A valid signature alone would still allow an older signed model. If a deployment expects `demo/v2`, the loader rejects an authentic `demo/v1` package. The deployment supplies the expected version and keys separately.
+**Can an authentic model still be too old?** [Managed loading](docs/publisher-trust.md) remembers the highest accepted sequence even across signing-key rotation. Two signed packages can both say `demo/v1`. After accepting sequence 7, the loader rejects sequence 2. [Try the rotation and one-use recovery demo](examples/trust_demo.py) without model weights.
 
 [Development build 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [Changelog](CHANGELOG.md) · [Release notes](docs/release/README.md) · [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
 
@@ -50,6 +50,7 @@ REJECT  damaged last block -> authentication_failed (no output)
 | Stage | What to inspect |
 | --- | --- |
 | Publish | [Sealed v1](docs/sealed-format-v1.md) uses libsodium secretstream for the weights. An Ed25519 signature covers the manifest, including the SHA-256 of the ciphertext. |
+| Authorize | [Sealed v2](docs/publisher-trust.md) adds a publisher, key fingerprint and release sequence. The store checks revocation and replay before engine admission. |
 | Load | [LoadPolicy](include/modelshield/load_policy.hpp) supplies external trust inputs. [SecureModel](inference/secure_model.cpp) closes the temporary handle before readiness. Failed verification stops before the engine call. |
 | Serve | [HTTP v1](contracts/http/v1/README.md) offers non-streaming chat on loopback. Each request gets a fresh context. A second concurrent inference gets HTTP 503. |
 | Audit | [BinaryGuard](https://github.com/Zykis1024/BinaryGuard) checks the final Linux executables against [a versioned policy](contracts/binaryguard/v1/policy.json). Its audit runs separately from inference. |

@@ -108,12 +108,12 @@ jobs:
         run: |
           cmake --preset inference -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG" -DMODELSHIELD_REAL_TESTS=ON
           cmake --build --preset inference --target modelshield-cli modelshield-infer inference_sdk_tests secure_sdk_tests modelshield-server http_fixture --parallel 2
-          ctest --preset inference -R '^(inference[.]invalid|secure[.](auth|integrity|failure|cli)|http[.](startup|contract|control|shutdown|failed))$'
+          ctest --preset inference -R '^(inference[.]invalid|secure[.](auth|integrity|failure|cli|trust)|http[.](startup|contract|control|shutdown|failed))$'
       - name: Verify and exercise public Qwen weights on demand
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gguf]'))
         run: |
           python3 -I tools/prepare_inference.py --model
-          ctest --preset inference -R '^(inference[.]|(secure|http)[.]real$)'
+          ctest --preset inference -R '^(inference[.]|secure[.]real$|http[.](real|managed)$)'
       - name: Exercise all three benchmark paths without machine-dependent timing gates
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gguf]'))
         run: python3 -I benchmarks/acceptance.py --prepared --smoke

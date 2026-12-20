@@ -10,6 +10,7 @@ import xml.etree.ElementTree as xml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benchmarks"))
 from acceptance import replay, save_records
+from trust import summarize as trust_summary
 from phase7.analysis import distribution, gate, paired, pressure, summarize, trend
 from phase7.charts import chart
 
@@ -17,6 +18,17 @@ ARCHIVE = ROOT / "experiments/phase-7"
 
 
 class Statistics(unittest.TestCase):
+    def test_trust_measurements(self):
+        evidence = json.loads((ROOT / "experiments/trust/qwen.json").read_text())
+        model = json.loads((ROOT / "inference/lock.json").read_text())["model"]
+        self.assertEqual(evidence["model_sha256"], model["sha256"])
+        self.assertEqual(evidence["scratch_bytes"], model["bytes"])
+        rows = evidence["samples"]
+        self.assertEqual(len(rows), 18)
+        self.assertEqual({(r["trial"], r["path"]) for r in rows},
+                         {(i, path) for i in range(1, 7) for path in ("v1", "advance", "restart")})
+        self.assertEqual(trust_summary(rows), evidence["medians"])
+
     def test_quantiles(self):
         self.assertEqual(distribution([100, 5])["p50"], 52.5)
         self.assertIsNone(distribution(range(19))["p95"])

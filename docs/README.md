@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Run without weights · 无模型体验 | [Five-minute demo](../README.md#five-minute-demo) | [CLI demo](../examples/sealed_demo.py) |
 | Choose a format · 选择包格式 | [Plain](package-format-v1.md) · [Signed](signed-format-v1.md) · [Sealed](sealed-format-v1.md) | [API](../include/modelshield/sealed.hpp) · [Stream](../src/sealed_stream.cpp) |
+| Manage publishers · 密钥轮换与防回滚 | [Sealed v2](publisher-trust.md) · [Demo](../examples/trust_demo.py) | [State](../src/trust.cpp) · [Tests](../tests/trust.py) |
 | Protect a release · 加载策略 | [Trust boundaries](guide.md#trust-boundaries) · [SDK 接入](phase-5-report.md) | [Policy](../include/modelshield/load_policy.hpp) · [Loader](../inference/secure_model.cpp) |
 | Send a request · 本地推理 | [HTTP v1](../contracts/http/v1/README.md) · [Example](../contracts/http/v1/request.json) | [Server](../server/service.cpp) · [Tests](../tests/http_service.py) |
 | Reproduce measurements · 复算性能 | [Method](phase-7-report.md) · [Dashboard](../experiments/phase-7/dashboard.svg) | [Observations](../experiments/phase-7/observations.jsonl) · [Replay](../benchmarks/acceptance.py) |

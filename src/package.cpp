@@ -4,6 +4,7 @@
 #include "sealed_stream.hpp"
 #include "file.hpp"
 #include "verified_input.hpp"
+#include "trust.hpp"
 
 #include <openssl/evp.h>
 #include <dirent.h>
@@ -323,7 +324,8 @@ detail::Key verifier_key(const fs::path& path, int fd) {
     return detail::read_key(file.file.get(), file.size, detail::KeyRole::verifier);
 }
 
-std::string authenticated_manifest(int fd, const fs::path& trusted_public_key) {
+std::string authenticated_manifest(int fd, const fs::path& trusted_public_key,
+                                   std::string* key_id = nullptr) {
     const auto bytes = read_manifest(fd);
     auto input = open_input(fd, signature_name);
     detail::Signature signature{};
@@ -337,6 +339,7 @@ std::string authenticated_manifest(int fd, const fs::path& trusted_public_key) {
     const auto key = verifier_key(trusted_public_key, fd);
     // Authenticate the exact buffer we parse, before interpreting any fields.
     detail::verify(key.get(), bytes, signature);
+    if (key_id) *key_id = detail::key_id(key.get());
     return bytes;
 }
 
@@ -381,9 +384,13 @@ SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_k
     auto dir = open_package(root, Layout::authenticated);
     const int fd = dirfd(dir.get());
     const auto begin = Clock::now();
-    const auto bytes = authenticated_manifest(fd, trusted_public_key);
+    std::string fingerprint;
+    const auto bytes = authenticated_manifest(fd, trusted_public_key, &fingerprint);
     if (times) times->manifest_ms = Millis(Clock::now() - begin).count();
     const auto pkg = detail::parse_sealed_manifest(bytes);
+    if (pkg.publication && pkg.publication->key_id != fingerprint) {
+        throw PackageError("key_id_mismatch");
+    }
     check_release(pkg, expected);
     auto payload = open_input(fd, payload_name);
     if (payload.size != pkg.payload.bytes) {
@@ -406,6 +413,22 @@ void sign_and_publish(Stage& stage, EVP_PKEY* key, const std::string& bytes) {
 }
 }  // namespace
 
+detail::Key detail::administrative_key(const fs::path& path, KeyRole role) {
+    auto file = open_input(AT_FDCWD, path);
+    const auto st = file_status(file);
+    if (role == KeyRole::publisher && (st.st_uid != geteuid() || (st.st_mode & 0077) != 0)) {
+        throw PackageError("private_key_permissions");
+    }
+    return read_key(file.file.get(), file.size, role);
+}
+
+SealedPackage admit_release(const fs::path& package, const LoadPolicy& policy) {
+    if (!policy.trust_store) throw PackageError("trust_required");
+    auto input = detail::VerifiedInput::open(package, policy);
+    input.close_checked();
+    return input.metadata();
+}
+
 detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const LoadPolicy& policy,
                                                   detail::VerificationTimes* times) {
     if (policy.expected.model_id.empty() || policy.expected.model_version.empty() ||
@@ -421,6 +444,7 @@ detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const
             if (policy.payload_sha256 && *policy.payload_sha256 != release.payload.sha256) {
                 throw PackageError("payload_pin_mismatch");
             }
+            check_trust(policy, release, false);
             file = private_scratch(policy.scratch_directory);
             return file.get();
         }, times);
@@ -434,6 +458,8 @@ detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const
     if (std::fseek(file.get(), 0, SEEK_SET) != 0 || std::ftell(file.get()) != 0) {
         throw PackageError("scratch_rewind_failed");
     }
+    // Re-read under the store lock. A key or floor can change during decryption.
+    check_trust(policy, pkg, true);
     return VerifiedInput(std::move(file), std::move(pkg));
 }
 
@@ -515,9 +541,9 @@ void generate_data_key(const fs::path& destination) {
     stage.publish(true);
 }
 
-SealedPackage pack_sealed(const fs::path& input, const fs::path& destination,
-                          std::string model_id, std::string model_version,
-                          const fs::path& private_key, const fs::path& data_key) {
+static SealedPackage pack_encrypted(const fs::path& input, const fs::path& destination,
+    std::string model_id, std::string model_version, const fs::path& private_key,
+    const fs::path& data_key, std::optional<Publication> publication) {
     detail::validate_metadata(model_id, model_version);
     auto reader = open_input(AT_FDCWD, input);
     auto signer = publisher_key(private_key, reader);
@@ -528,10 +554,30 @@ SealedPackage pack_sealed(const fs::path& input, const fs::path& destination,
     Stage stage(destination);
     auto out = open_output(stage.path(payload_name));
     SealedPackage pkg{std::move(model_id), std::move(model_version), {}, reader.size};
+    if (publication) {
+        detail::validate_metadata(publication->publisher, "v2");
+        if (!publication->sequence) throw PackageError("invalid_sequence");
+        publication->key_id = detail::key_id(signer.get());
+        pkg.publication = std::move(publication);
+    }
     pkg.payload = detail::encrypt_stream(reader.file.get(), out.get(), secret.file.get(), pkg);
     finish(out);
     sign_and_publish(stage, signer.get(), pkg.manifest());
     return pkg;
+}
+
+SealedPackage pack_sealed(const fs::path& input, const fs::path& destination,
+                          std::string model_id, std::string model_version,
+                          const fs::path& private_key, const fs::path& data_key) {
+    return pack_encrypted(input, destination, std::move(model_id), std::move(model_version),
+                          private_key, data_key, std::nullopt);
+}
+
+SealedPackage pack_release(const fs::path& input, const fs::path& destination,
+    std::string model_id, std::string model_version, const fs::path& private_key,
+    const fs::path& data_key, std::string publisher, std::uint64_t sequence) {
+    return pack_encrypted(input, destination, std::move(model_id), std::move(model_version),
+                          private_key, data_key, Publication{std::move(publisher), sequence, {}});
 }
 
 SealedPackage verify_sealed(const fs::path& package, const fs::path& trusted_public_key,

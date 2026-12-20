@@ -58,6 +58,17 @@ python3 -I tools/release.py --verify dist
 
 输出目录必须是新路径。已有 dist 时可用 `--output build/rc-next` 指定下一次输出，复核时传入同一路径。只运行 `--verify` 无需 Docker 或权重。推送含 `[container]` 标记的 main 提交或手动运行 CI 可生成短期保留的 Linux amd64 开发候选包。完整部署参数、资源限制和回滚办法见[阶段报告](phase-8-report.md)。
 
+## 发布者信任管理与防回滚
+
+完成 Debug 构建后，运行以下无模型演示。脚本在临时目录生成两把发布密钥和独立恢复密钥，验证密钥轮换和撤销、拒绝旧包、一次性回退以及重启。
+
+```sh
+python3 -I examples/trust_demo.py --cli build/debug/modelshield-cli
+ctest --preset debug -R '^trust[.]'
+```
+
+使用 `pack-release` 创建 v2 包，部署时用 `trust-init` 初始化包外状态目录。推理程序和 HTTP 服务均须指定 `--trust-store DIR`。授权回退时再提供 `--recovery-file FILE`。命令 `admit` 会提交状态，适合部署验收。只检查签名和密文可使用 `verify-sealed`。详见[操作示例、故障恢复和性能数据](publisher-trust.md)。
+
 ## 一键验收与性能回归
 
 在已准备权重和依赖的仓库根目录运行以下命令。脚本会离线校验输入、配置并构建 Release、执行 CTest，再用临时密钥打包并验证三条路径。所有服务仅监听本机回环端口，测试结束时退出。

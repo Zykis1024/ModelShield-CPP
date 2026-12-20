@@ -3,6 +3,9 @@
 #include "modelshield/signing.hpp"
 #include "modelshield/version.hpp"
 
+#include "modelshield/trust.hpp"
+
+#include <charconv>
 #include <iostream>
 #include <string_view>
 
@@ -21,7 +24,25 @@ constexpr std::string_view usage =
     "       modelshield-cli pack-sealed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM DATA_KEY\n"
     "       modelshield-cli verify-sealed PACKAGE TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]\n"
     "       modelshield-cli extract-sealed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]\n"
+    "       modelshield-cli pack-release FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM DATA_KEY PUBLISHER SEQUENCE\n"
+    "       modelshield-cli trust-init NEW_STORE MODEL_ID PUBLISHER PUBLIC_PEM RECOVERY_PUBLIC_PEM MINIMUM\n"
+    "       modelshield-cli trust-add STORE PUBLISHER PUBLIC_PEM\n"
+    "       modelshield-cli trust-revoke STORE KEY_ID\n"
+    "       modelshield-cli trust-status STORE\n"
+    "       modelshield-cli trust-cancel STORE\n"
+    "       modelshield-cli sign-recovery RECOVERY_PRIVATE_PEM STATE_SHA256 MANIFEST_SHA256 TICKET\n"
+    "       modelshield-cli admit PACKAGE PUBLIC_PEM DATA_KEY SCRATCH MODEL_ID MODEL_VERSION STORE [RECOVERY_FILE]\n"
     "Only sealed packages encrypt weights. Plain packages are unsigned.\n";
+
+std::uint64_t sequence(std::string_view text) {
+    std::uint64_t n{};
+    const auto end = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), end, n);
+    if (result.ec != std::errc{} || result.ptr != end || !n || text.front() == '0') {
+        throw modelshield::PackageError("invalid_sequence");
+    }
+    return n;
+}
 
 std::optional<modelshield::ExpectedRelease> expected_release(int argc, char** argv, int index) {
     if (argc == index) {
@@ -64,6 +85,30 @@ int main(int argc, char** argv) {
         } else if (argc == 3 && command == "data-keygen") {
             modelshield::generate_data_key(argv[2]);
             std::cout << "{\"created\":true,\"key_bytes\":32}\n";
+        } else if (argc == 10 && command == "pack-release") {
+            std::cout << modelshield::pack_release(argv[2], argv[3], argv[4], argv[5], argv[6],
+                                                    argv[7], argv[8], sequence(argv[9])).manifest();
+        } else if (argc == 8 && command == "trust-init") {
+            modelshield::initialize_trust(argv[2], argv[3], argv[4], argv[5], argv[6], sequence(argv[7]));
+            std::cout << "{\"created\":true}\n";
+        } else if (argc == 5 && command == "trust-add") {
+            modelshield::enroll_key(argv[2], argv[3], argv[4]);
+            std::cout << "{\"enrolled\":true}\n";
+        } else if (argc == 4 && command == "trust-revoke") {
+            modelshield::revoke_key(argv[2], argv[3]);
+            std::cout << "{\"revoked\":true}\n";
+        } else if (argc == 3 && command == "trust-status") {
+            std::cout << modelshield::trust_status(argv[2]);
+        } else if (argc == 3 && command == "trust-cancel") {
+            modelshield::cancel_recovery(argv[2]);
+            std::cout << "{\"cancelled\":true}\n";
+        } else if (argc == 6 && command == "sign-recovery") {
+            std::cout << modelshield::sign_recovery(argv[2], argv[3], argv[4], argv[5]);
+        } else if ((argc == 9 || argc == 10) && command == "admit") {
+            modelshield::LoadPolicy policy{argv[3], argv[4], argv[5], {argv[6], argv[7]}};
+            policy.trust_store = argv[8];
+            if (argc == 10) policy.recovery_file = argv[9];
+            std::cout << modelshield::admit_release(argv[2], policy).manifest();
         } else if (argc == 8 && command == "pack-sealed") {
             const auto pkg = modelshield::pack_sealed(argv[2], argv[3], argv[4], argv[5],
                                                        argv[6], argv[7]);

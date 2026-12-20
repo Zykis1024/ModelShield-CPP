@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 HOMES = ("README.md", "README.zh-CN.md")
-GUIDES = ("docs/README.md", "docs/guide.md", "docs/commands.zh-CN.md")
+GUIDES = ("docs/publisher-trust.md", "docs/README.md", "docs/guide.md", "docs/commands.zh-CN.md")
 
 
 def read(path):

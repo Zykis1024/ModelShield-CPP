@@ -4,7 +4,7 @@
 
 **ModelShield-CPP** 用于打包和加载单文件 GGUF 模型。C++20 SDK 在 llama.cpp 读取权重之前，先验证发布者、目标版本和加密内容。常驻 HTTP 服务可以让多次请求复用同一份模型。
 
-假设部署配置指定了 `demo/v2`，有人送来签名有效的旧版 `demo/v1`。加载器仍会拒绝这个包。这个检查依赖包外配置，由部署方单独提供预期版本和密钥。
+**签名正确、版本名相同的旧模型，还能被拒绝吗？** [v2 发布者信任与防回滚](docs/publisher-trust.md)在模型包之外记录最高发布序号。两个包都叫 `demo/v1` 时，接受序号 7 后再加载序号 2 会被拒绝。轮换签名密钥也不会重置记录。[演示脚本](examples/trust_demo.py)无需下载模型即可复现密钥轮换、拒绝重放和一次性授权回退。
 
 [开发版 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [版本记录](CHANGELOG.md) · [交付说明](docs/release/README.md) · [Apache-2.0](LICENSE) · [安全反馈](SECURITY.md)
 

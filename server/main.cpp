@@ -12,7 +12,7 @@ using namespace modelshield;
 int run(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE --scratch DIR "
-                     "--model-id ID --model-version VERSION [--payload-sha256 HEX] [--max-mib N] "
+                     "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE]] [--payload-sha256 HEX] [--max-mib N] "
                      "[--metrics 0|1] [--listen loopback|internal] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
                      "modelshield-server --probe live|ready PORT\n";
         return 0;
@@ -30,6 +30,8 @@ int run(int argc, char** argv) {
         const auto* value = argv[i + 1];
         if (flag == "--public-key") policy.trusted_public_key = value;
         else if (flag == "--metrics") config.metrics = http::number(value, 0, 1) ? &metrics : nullptr;
+        else if (flag == "--trust-store") policy.trust_store = value;
+        else if (flag == "--recovery-file") policy.recovery_file = value;
         else if (flag == "--data-key") policy.data_key = value;
         else if (flag == "--scratch") policy.scratch_directory = value;
         else if (flag == "--model-id") policy.expected.model_id = value;

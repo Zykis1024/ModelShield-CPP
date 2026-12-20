@@ -4,6 +4,9 @@
 
 ## Unreleased · main
 
+- Added [managed sealed v2 loading](docs/publisher-trust.md), publisher rotation and revocation, persistent replay protection and one-use recovery receipts. Existing v1 packages keep their original stateless behavior. Rebuild C++ consumers for the expanded policy and metadata structs.
+- Added a [disposable trust demo](examples/trust_demo.py), SDK refusal tests, live HTTP restart coverage and [paired Qwen measurements](experiments/trust/qwen.json).
+
 - Added the optional [gateway integration](docs/phase-9-report.md), the [BinaryGuard v1 contract](contracts/binaryguard/v1/README.md) and per-host tool locks. The later [joint verification](https://github.com/Zykis1024/BinaryGuard/blob/main/docs/phase-5-report.md) used the original 0.0.9 candidates.
 - Added bilingual guides, a [model-free demo](examples/quickstart.sh), an independently replayable timing chart, CI documentation checks and notices in newly built candidates.
 

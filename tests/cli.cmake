@@ -11,6 +11,14 @@ set(usage [=[Usage: modelshield-cli version | --help
        modelshield-cli pack-sealed FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM DATA_KEY
        modelshield-cli verify-sealed PACKAGE TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]
        modelshield-cli extract-sealed PACKAGE OUTPUT TRUSTED_PUBLIC_PEM DATA_KEY [MODEL_ID MODEL_VERSION]
+       modelshield-cli pack-release FILE PACKAGE MODEL_ID MODEL_VERSION PRIVATE_PEM DATA_KEY PUBLISHER SEQUENCE
+       modelshield-cli trust-init NEW_STORE MODEL_ID PUBLISHER PUBLIC_PEM RECOVERY_PUBLIC_PEM MINIMUM
+       modelshield-cli trust-add STORE PUBLISHER PUBLIC_PEM
+       modelshield-cli trust-revoke STORE KEY_ID
+       modelshield-cli trust-status STORE
+       modelshield-cli trust-cancel STORE
+       modelshield-cli sign-recovery RECOVERY_PRIVATE_PEM STATE_SHA256 MANIFEST_SHA256 TICKET
+       modelshield-cli admit PACKAGE PUBLIC_PEM DATA_KEY SCRATCH MODEL_ID MODEL_VERSION STORE [RECOVERY_FILE]
 Only sealed packages encrypt weights. Plain packages are unsigned.
 ]=])
 set(code 2)

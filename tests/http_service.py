@@ -165,7 +165,7 @@ def test_fixture(binary, case):
         check(not outcomes, "generated before ready")
 
 
-def protected(build, weights, tmp):
+def protected(build, weights, tmp, managed=False):
     cli, binary = build / "modelshield-cli", build / "modelshield-server"
     keys, key, pkg, scratch = (tmp / n for n in ("keys", "data.key", "pkg", "scratch"))
     scratch.mkdir(mode=0o700)
@@ -176,11 +176,20 @@ def protected(build, weights, tmp):
     command("keygen", keys)
     command("data-keygen", key)
     private = keys / "publisher.pem"
-    manifest = command("pack-sealed", weights, pkg, "demo", "v1", private, key)
+    if managed:
+        command("keygen", tmp / "offline-admin")
+        store = tmp / "store"
+        command("trust-init", store, "demo", "lab", keys / "publisher.pub.pem",
+                tmp / "offline-admin/publisher.pub.pem", "1")
+        manifest = command("pack-release", weights, pkg, "demo", "v1", private, key, "lab", "7")
+    else:
+        manifest = command("pack-sealed", weights, pkg, "demo", "v1", private, key)
     private.unlink()
     args = [binary, pkg, "--port", "0", "--model-id", "demo", "--model-version", "v1",
             "--scratch", scratch, "--public-key", keys / "publisher.pub.pem",
             "--data-key", key, "--timeout-ms", "120000", "--payload-sha256", manifest["sha256"]]
+    if managed:
+        args.extend(["--trust-store", store])
     with server(*args) as (port, events, _):
         start = time.monotonic()
         wait_state(port)
@@ -203,17 +212,21 @@ def protected(build, weights, tmp):
         check(status["loads"] == 1 and status["attempts"] == 6, f"load or attempt count {status}")
     check([e["status"] for e in events if e["event"] == "generation"] ==
           ["ok", "ok", "ok", "invalid_input", "timeout", "ok"], "event order")
-    # A fresh process must refuse the same release with a damaged signature.
+    # A fresh process must reject a revoked signer or damaged signature.
     (tmp / "offline-pkg").rename(pkg)
     (tmp / "offline").rename(key)
-    (pkg / "manifest.sig").write_bytes(bytes(64))
+    if managed:
+        check(command("trust-status", store)["highest"] == 7, "release not committed")
+        command("trust-revoke", store, manifest["key_id"])
+    else:
+        (pkg / "manifest.sig").write_bytes(bytes(64))
     with server(*args) as (failed_port, failed_events, _):
         failed_state = wait_state(failed_port, "failed")
         call(failed_port, data=a, status=503)
         check(not failed_state["loads"] and not failed_state["attempts"], "invalid release accepted")
     check(failed_events[-1]["attempts"] == 0, "unexpected generation")
     print(json.dumps({"ready_ms": ready_ms, "state": status, "events": events,
-                      "invalid_signature": failed_state,
+                      ("revoked_key" if managed else "invalid_signature"): failed_state,
                       "answer_sha256": hashlib.sha256(choices[0]["message"]["content"].encode()).hexdigest()},
                      indent=2))
 
@@ -239,12 +252,12 @@ def failed(build, root):
 
 if __name__ == "__main__":
     case, target = sys.argv[1], Path(sys.argv[2])
-    if case in ("real", "failed"):
+    if case in ("real", "managed", "failed"):
         with tempfile.TemporaryDirectory() as temp:
-            if case == "real":
+            if case in ("real", "managed"):
                 subprocess.run([sys.executable, "-I", ROOT / "tools/prepare_inference.py",
                                 "--model", "--check"], stdout=subprocess.DEVNULL, check=True)
-                protected(target, Path(sys.argv[3]), Path(temp))
+                protected(target, Path(sys.argv[3]), Path(temp), case == "managed")
             else:
                 failed(target, Path(temp))
     else:

@@ -29,6 +29,11 @@
 .env.*
 !.env.example
 
+# Local deployment state and single-use recovery authorizations
+trust.state
+.trust.pending
+*.permit
+
 # Local development packages and interrupted writes
 /packages/
 *.mspkg/

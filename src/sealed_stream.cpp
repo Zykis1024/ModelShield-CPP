@@ -95,6 +95,12 @@ struct Digest {
 
 // IDs are validated ASCII labels without LF. Bind each block to its release.
 std::string associated_data(const SealedPackage& pkg) {
+    if (pkg.publication) {
+        const auto& p = *pkg.publication;
+        return "modelshield-sealed/v2\n" + p.publisher + "\n" + p.key_id + "\n" +
+               std::to_string(p.sequence) + "\n" + pkg.model_id + "\n" +
+               pkg.model_version + "\n" + std::to_string(pkg.plaintext_bytes) + "\n";
+    }
     return "modelshield-sealed/v1\n" + pkg.model_id + "\n" + pkg.model_version +
            "\n" + std::to_string(pkg.plaintext_bytes) + "\n";
 }

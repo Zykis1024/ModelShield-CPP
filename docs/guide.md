@@ -19,11 +19,12 @@ Use `release` or `sanitize` for optimized or ASan/UBSan builds. These core prese
 
 Each package is a directory containing one payload. Use the matching CLI commands. The protected loader accepts only a sealed package.
 
-| v1 format | Create | Check | What is bound |
+| Format | Create | Check | What is bound |
 | --- | --- | --- | --- |
 | [Plain](package-format-v1.md) | `pack-plain` | `inspect` | Digest of plaintext. Someone who replaces both files can also replace this digest. |
 | [Signed](signed-format-v1.md) | `pack-signed` | `verify` | An Ed25519 signature authenticates the manifest. Weights are readable. |
 | [Sealed](sealed-format-v1.md) | `pack-sealed` | `verify-sealed` | Signed manifest, ciphertext digest and authenticated blocks. |
+| [Sealed v2](publisher-trust.md) | `pack-release` | `admit` | Stateful authorization, publisher and key ID, sequence and exact manifest. Admission updates the store. |
 
 A sealed directory holds `manifest.json`, `manifest.sig` and `weights.bin`. The publisher signs the manifest with a private key. The recipient obtains the verification key through an independent channel. A separate 32-byte key encrypts the weights with libsodium secretstream (XChaCha20-Poly1305). The package carries neither key. The CLI can export plaintext with `extract-sealed`. Use the SDK to avoid publishing a plaintext file at a named path.
 

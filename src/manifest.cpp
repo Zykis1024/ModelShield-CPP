@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <charconv>
 #include <type_traits>
+#include <utility>
 
 namespace modelshield {
 namespace {
@@ -23,6 +24,13 @@ bool label(std::string_view value) {
 void validate(const auto& pkg) {
     detail::validate_metadata(pkg.model_id, pkg.model_version);
     if constexpr (std::is_same_v<std::remove_cvref_t<decltype(pkg)>, SealedPackage>) {
+        if (pkg.publication) {
+            const auto& p = *pkg.publication;
+            if (!label(p.publisher) || !p.sequence || p.key_id.size() != 64 ||
+                p.key_id.find_first_not_of("0123456789abcdef") != std::string::npos) {
+                throw PackageError("invalid_publication");
+            }
+        }
         if (pkg.payload.bytes != detail::sealed_size(pkg.plaintext_bytes)) {
             throw PackageError("invalid_size");
         }
@@ -35,7 +43,7 @@ void validate(const auto& pkg) {
     }
 }
 
-// v1 is a single canonical JSON byte layout. Values cannot contain escapes.
+// Each version has a single canonical JSON byte layout. Values cannot contain escapes.
 // Reading literals in sequence rejects duplicate fields and undocumented extensions.
 class Cursor {
 public:
@@ -106,7 +114,8 @@ Package parse(std::string_view bytes) {
         throw PackageError("unsupported_format");
     }
     cursor.expect(",\"version\":");
-    if (cursor.number() != 1) {
+    const auto version = cursor.number();
+    if (version != 1 && !(sealed && version == 2)) {
         throw PackageError("unsupported_version");
     }
     if constexpr (is_signed) {
@@ -127,6 +136,14 @@ Package parse(std::string_view bytes) {
         }
         cursor.expect(",\"plaintext_bytes\":");
         pkg.plaintext_bytes = cursor.number();
+        if (version == 2) {
+            cursor.expect(",\"publisher\":");
+            auto publisher = cursor.quoted();
+            cursor.expect(",\"sequence\":");
+            const auto sequence = cursor.number();
+            cursor.expect(",\"key_id\":");
+            pkg.publication = Publication{std::move(publisher), sequence, cursor.quoted()};
+        }
     }
     cursor.expect(",\"model_id\":");
     pkg.model_id = cursor.quoted();
@@ -162,11 +179,17 @@ SignedPackage detail::parse_signed_manifest(std::string_view bytes) {
 }
 
 std::string SealedPackage::manifest() const {
+    std::string fields;
+    if (publication) {
+        fields = ",\"publisher\":\"" + publication->publisher + "\",\"sequence\":" +
+                 std::to_string(publication->sequence) + ",\"key_id\":\"" + publication->key_id + "\"";
+    }
     return encode(*this,
-        R"({"format":"modelshield-sealed","version":1,"signature":"Ed25519",)"
+        std::string(R"({"format":"modelshield-sealed","version":)") + (publication ? "2" : "1") +
+        R"(,"signature":"Ed25519",)"
         R"("cipher":"secretstream-xchacha20poly1305","chunk_bytes":)" +
         std::to_string(sealed_chunk_bytes) + ",\"plaintext_bytes\":" +
-        std::to_string(plaintext_bytes));
+        std::to_string(plaintext_bytes) + fields);
 }
 
 SealedPackage detail::parse_sealed_manifest(std::string_view bytes) {
