@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "gateway_revision": "8202146522ba5badfcbaac6eb1e5da0dbccd9d51",
+  "gateway_lock": "96ca649f1c055c00b9befab3963659acb59a674cab86576349d3fa22240b47f5",
+  "gateway_licenses": "5cc559e63cbfc0b22349470aa4298a900b70386514d60514b32d95377fcc37d5",
+  "python": {
+    "annotated-doc": [
+      "0.0.7",
+      "MIT"
+    ],
+    "annotated-types": [
+      "0.8.0",
+      "MIT"
+    ],
+    "anyio": [
+      "4.16.0",
+      "MIT"
+    ],
+    "certifi": [
+      "2026.11.20",
+      "MPL-2.0"
+    ],
+    "click": [
+      "8.5.1",
+      "BSD-3-Clause"
+    ],
+    "fastapi": [
+      "0.165.2",
+      "MIT"
+    ],
+    "h11": [
+      "0.16.0",
+      "MIT"
+    ],
+    "httpcore": [
+      "1.0.9",
+      "BSD-3-Clause"
+    ],
+    "httpx": [
+      "0.29.0",
+      "BSD-3-Clause"
+    ],
+    "idna": [
+      "3.22",
+      "BSD-3-Clause"
+    ],
+    "opentelemetry-api": [
+      "1.46.1",
+      "Apache-2.0"
+    ],
+    "pydantic": [
+      "2.14.4",
+      "MIT"
+    ],
+    "pydantic-core": [
+      "2.50.5",
+      "MIT"
+    ],
+    "pyyaml": [
+      "6.0.4",
+      "MIT"
+    ],
+    "starlette": [
+      "1.10.0",
+      "BSD-3-Clause"
+    ],
+    "typing-extensions": [
+      "4.16.0",
+      "PSF-2.0"
+    ],
+    "typing-inspection": [
+      "0.4.5",
+      "MIT"
+    ],
+    "uvicorn": [
+      "0.56.0",
+      "BSD-3-Clause"
+    ]
+  },
+  "vendored": {
+    "vendor/cpp-httplib/httplib.cpp": "2f8345e90b7042645a37f95238ee60e24ca36fc9903b943352b5bcb1ae6a65c6",
+    "vendor/cpp-httplib/httplib.h": "42fef14bbde8263e9886fc0aebc18facf2595a933ebf5d8e75b01171be2f4309",
+    "vendor/nlohmann/json.hpp": "08f19bbcc66ff3082f5caf58867b1232987dba98d82e2b29d870722fce42776b"
+  },
+  "grype": "0.124.0",
+  "exceptions": []
+}

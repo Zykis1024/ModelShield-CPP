@@ -3,14 +3,14 @@
 set -euo pipefail
 test "$GITHUB_REPOSITORY" = Zykis1024/ModelShield-CPP
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-test "$(uname -m)" = x86_64
+test "$(dpkg --print-architecture)" = "$ARCH"
 test "$BUILD_ATTEMPT" = "$GITHUB_RUN_ATTEMPT"
 python=/usr/bin/python3
 gate=("$python" -I tools/joint_gate.py)
-archive=build/candidate-linux-amd64.tar.gz
+archive=build/candidate-linux-${ARCH}.tar.gz
 dist=build/frozen
 proof=build/evidence
-common=(--revision "$GITHUB_SHA" --arch amd64 --dist "$dist")
+common=(--revision "$GITHUB_SHA" --arch "$ARCH" --dist "$dist")
 bundle=(--archive "$archive" --sha256 "$CANDIDATE_SHA")
 file_sha256() { sha256sum "$1" | cut -d' ' -f1; }
 
@@ -22,11 +22,11 @@ if [[ "$1" != audit ]]; then
   "${gate[@]}" check-static "${common[@]}" "${static[@]}"
 fi
 if [[ "$1" != verify ]]; then
-  asset=binaryguard-0.5.0-linux-amd64.tar.gz
+  asset=binaryguard-0.5.0-linux-${ARCH}.tar.gz
   curl -q -fsSL --retry 3 --proto '=https' --proto-redir '=https' --max-filesize 16777216 \
     "https://github.com/Zykis1024/BinaryGuard/releases/download/v0.5.0/$asset" -o build/tool.tar.gz
   "${gate[@]}" install build/tool.tar.gz build/binaryguard
-  audit=("$python" -I tools/release_gate.py audit --dist "$dist" --target-architecture amd64
+  audit=("$python" -I tools/release_gate.py audit --dist "$dist" --target-architecture "$ARCH"
          --revision "$GITHUB_SHA" --tool "$PWD/build/binaryguard")
 fi
 if [[ "$1" = audit ]]; then
@@ -42,6 +42,7 @@ if [[ "$1" = live ]]; then
   "$python" -I integration/modelshield/current.py --gateway build/gateway --dist "$dist" \
     --revision "$GITHUB_SHA" --output "$proof/joint.json" | tee build/live.log
   GATEWAY_IMAGE=$(sed -n 's/^gateway_image=//p' build/live.log)
+  "$python" -I tools/inventory.py build/gateway "$GATEWAY_IMAGE"
   OBSERVATIONS_SHA=$(file_sha256 "$proof/joint.json")
   "${audit[@]}" --joint "$proof/joint.json" --gateway-image "$GATEWAY_IMAGE" \
     --gateway-revision "$gateway" --joint-sha256 "$OBSERVATIONS_SHA" --out "$proof/final"

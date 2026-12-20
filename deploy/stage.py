@@ -69,7 +69,14 @@ def rootfs():
     for name in ("GPL-3", "GPL-2", "LGPL-2.1", "Apache-2.0"):
         copy(Path("/usr/share/common-licenses") / name, licenses / (name + ".txt"))
     shutil.copytree(licenses, ROOTFS / "licenses")
-    return {p: run("dpkg-query", "-W", "-f=${Version}", p) for p in packages}
+    versions = {p: run("dpkg-query", "-W", "-f=${Version}", p) for p in packages}
+    sources = {"libc6": "glibc", "libgcc-s1": "gcc-12", "libstdc++6": "gcc-12",
+               "libssl3": "openssl", "libsodium23": "libsodium"}
+    for name, version in versions.items():
+        source = run("dpkg-query", "-W", "-f=${source:Package} ${source:Version}", name)
+        if source != f"{sources[name]} {version}":
+            raise ValueError("unexpected Debian source identity")
+    return versions
 
 
 def main(revision, version, base):
