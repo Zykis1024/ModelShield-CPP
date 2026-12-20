@@ -124,6 +124,13 @@ def real(source, dist, archive):
             forged["consensus"]["identity"][section][field] = value
             trace.write_text(json.dumps(forged))
             reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})), reason)
+        for field, value, reason in (("race", [200, 200], "channel_grants"),
+                                     ("p95_us", {}, "channel_latency"),
+                                     ("revision", 0, "channel_binding")):
+            forged = json.loads(original)
+            forged["consensus"]["data_plane"][field] = value
+            trace.write_text(json.dumps(forged))
+            reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})), reason)
         trace.write_bytes(original)
         saved = files / "decision.json"
         raw = saved.read_bytes()

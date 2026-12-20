@@ -17,7 +17,7 @@
   "libssl3t64": {
     "source": "openssl",
     "license": "Apache-2.0",
-    "libraries": ["libcrypto.so.3"]
+    "libraries": ["libcrypto.so.3", "libssl.so.3"]
   },
   "libsodium23": {
     "source": "libsodium",

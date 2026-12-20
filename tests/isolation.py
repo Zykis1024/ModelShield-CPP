@@ -128,7 +128,12 @@ class Runtime(unittest.TestCase):
                            rbac=dict.fromkeys(policy.PERMISSIONS, "denied"),
                            checks=dict(policy.TLS_RESULTS, original_server="a"*64, new_server="b"*64),
                            previous="c"*64, active="d"*64, switch_ms=250, revoke_ms=25, server_ms=80)
-        control = dict(schema=2, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
+        channel = dict(schema=1, revision=12, manifest="2"*64, protocol="TLSv1.3",
+                       transport_negatives=dict(policy.CHANNEL_TESTS), checks=dict(policy.GRANT_REFUSALS),
+                       race=[200, 403], attempts=1,
+                       ready_us={k: list(range(1,21)) for k in ("fresh","reused")},
+                       p95_us=dict(fresh=19, reused=19))
+        control = dict(schema=3, data_plane=channel, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
                        before=cluster, after=copy.deepcopy(cluster), revisions=[2, 3, 7, 12, 15],
                        restored=dict(east=12, west=12), decisions=policy.DECISIONS.copy(),
                        timings_ms=dict(takeover=5000, promotion=400, drain=200,
@@ -167,6 +172,24 @@ class Runtime(unittest.TestCase):
             bad["checks"][name] = valid["active"]
             with self.assertRaisesRegex(Failure, "identity_rotation"):
                 policy.identity(bad, 12)
+
+    def test_channel(self):
+        valid = self.joint()["consensus"]["data_plane"]
+        def reject(row):
+            with self.assertRaises(Failure):
+                policy.data_plane(row, 12, "2"*64)
+        for k in valid:
+            reject({f:v for f,v in valid.items() if f != k})
+        for key in valid["checks"]:
+            reject(valid | {"checks":valid["checks"] | {key:200}})
+        for name, value in (("attempts",True),("revision",11),("race",[200,200]),
+                            ("manifest","1"*64),("protocol","TLSv1.2"),("schema",True),
+                            ("transport_negatives","allowed"),("unexpected","secret")):
+            reject(valid | {name:value})
+        for label in ("fresh", "reused"):
+            for samples in ([1]*19, [True]*20, [5]*20):
+                reject(valid | {"ready_us":valid["ready_us"] | {label:samples}})
+            reject(valid | {"p95_us":valid["p95_us"] | {label:19.0}})
 
     def test_consensus(self):
         joint = self.joint()

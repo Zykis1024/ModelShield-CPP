@@ -1,4 +1,5 @@
 #include "service.hpp"
+#include "channel.hpp"
 #include "process_stats.hpp"
 #ifdef MODELSHIELD_ISOLATION
 #include "isolation.hpp"
@@ -160,6 +161,7 @@ std::vector<ChatMessage> parse(const std::string& body, GenerationOptions& optio
 struct Service {
     explicit Service(const Config& conf) : config(conf) {}
     Config config;
+    std::unique_ptr<Channel> channel;
     std::atomic<State> state{State::starting};
     std::atomic_uint64_t next_id{0}, attempts{0}, loads{0};
     std::atomic_bool busy{false};
@@ -191,6 +193,10 @@ struct Service {
             constexpr auto pin = "X-ModelShield-Manifest";
             if (req.get_header_value_count(pin) != 1 ||
                 req.get_header_value(pin) != config.release->digest) return deny();
+            if (channel && !channel->authorize(req, config.release->digest)) {
+                log_event({{"event","grant_denied"}});
+                return error(res, 403, "runtime_untrusted", "Request authorization failed.");
+            }
             res.set_header(pin, config.release->digest);
         }
         auto options = config.inference;
@@ -304,8 +310,13 @@ struct Service {
 void routes(httplib::Server& server, Service& service) {
     server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 16); };
     server.set_payload_max_length(body_limit);
-    server.set_read_timeout(5s).set_write_timeout(5s).set_keep_alive_max_count(1);
+    server.set_read_timeout(5s).set_write_timeout(5s).set_keep_alive_max_count(service.channel ? 32 : 1);
     server.set_pre_routing_handler([&](const Request& req, Response& res) {
+        if (service.channel && req.path != "/readyz" && req.path != "/healthz" &&
+            !service.channel->gateway(req)) {
+            error(res, 403, "runtime_untrusted", "Identity not authorized.");
+            return Handled::Handled;
+        }
         auto id = req.get_header_value("X-Request-ID");
         if (req.get_header_value_count("X-Request-ID") > 1 || id.size() > 64 ||
             id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
@@ -356,10 +367,12 @@ void routes(httplib::Server& server, Service& service) {
             const auto& release = *service.config.release;
             const auto& pkg = release.package;
             const auto& publication = pkg.publication.value();
-            respond(res, 200, {{"model", pkg.model_id}, {"version", pkg.model_version},
+            Json data = {{"model", pkg.model_id}, {"version", pkg.model_version},
                                {"sequence", publication.sequence}, {"key_id", publication.key_id},
                                {"publisher", publication.publisher}, {"manifest", release.digest},
-                               {"busy", service.busy.load()}});
+                               {"busy", service.busy.load()}};
+            if (service.channel) data["boot"] = service.channel->boot();
+            respond(res, 200, data);
         });
     }
     server.Get("/readyz", [&](const Request&, Response& res) {
@@ -374,9 +387,12 @@ void routes(httplib::Server& server, Service& service) {
 }
 }  // namespace
 
-int probe(std::string_view kind, int port) {
+int probe(std::string_view kind, int port, bool secure) {
     if (kind != "live" && kind != "ready") return 2;
-    httplib::Client client("127.0.0.1", port);
+    httplib::Client client(secure ? "https://127.0.0.1:" + std::to_string(port)
+                                  : "http://127.0.0.1:" + std::to_string(port),
+                           secure ? "/channel/probe.crt" : "", secure ? "/channel/probe.key" : "");
+    if (secure) client.set_ca_cert_path("/channel/servers.crt");
     client.set_connection_timeout(1, 0);
     client.set_read_timeout(1, 0);
     client.set_write_timeout(1, 0);
@@ -394,7 +410,15 @@ int serve(const Config& config, const Loader& load) {
     std::signal(SIGTERM, interrupt);
     std::signal(SIGINT, interrupt);
     Service service(config);
-    httplib::Server server;
+    std::unique_ptr<httplib::Server> listener_server;
+    if (!config.data_slot.empty()) {
+        service.channel = std::make_unique<Channel>(config.data_slot);
+        listener_server = std::make_unique<httplib::SSLServer>(Channel::setup);
+    } else {
+        listener_server = std::make_unique<httplib::Server>();
+    }
+    auto& server = *listener_server;
+    if (!server.is_valid()) throw std::runtime_error("invalid_listener");
     routes(server, service);
     const char* host = config.internal_network ? "0.0.0.0" : "127.0.0.1";
     int port = config.port;

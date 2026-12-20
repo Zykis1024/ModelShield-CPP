@@ -107,7 +107,7 @@ def joint_evidence(path, revision, candidate, receipt):
     )
     required = {"run.py", "peer.py"}
     require(set(data["harness"]) in (required, required | {"recheck.py"},
-                                     required | {"current.py", "rollout.py", "consensus.py", "identity.py"}), "harness_mismatch")
+                                     required | {"current.py", "rollout.py", "consensus.py", "identity.py", "dataplane.py"}), "harness_mismatch")
     for name in data["harness"]:
         require(
             data["harness"][name] == digest(ROOT / "integration/modelshield" / name),

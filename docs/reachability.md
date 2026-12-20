@@ -9,6 +9,8 @@ The Linux candidate builds with separate function and data sections and linker g
 ```mermaid
 flowchart LR
     S[modelshield-server] --> C[libcrypto.so.3]
+    S --> T[libssl.so.3]
+    T --> C
     C --> Z[libz.so.1]
     C --> D[libzstd.so.1]
     S --> CPP[libstdc++.so.6]

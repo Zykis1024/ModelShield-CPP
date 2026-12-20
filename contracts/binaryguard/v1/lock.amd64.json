@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
+  "policy_sha256": "0a017bd407690340c4b3006f30c03d1556c0f27c300ab3341ef56dca67f9e41b",
   "binaryguard": {
     "version": "0.5.0",
     "sha256": "6b1dd39b57c6fccf5d55edbfd7a7902341be851ac81c19c873c30ae123454742"

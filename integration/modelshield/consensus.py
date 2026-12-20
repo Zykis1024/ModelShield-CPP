@@ -8,6 +8,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import dataplane
 import identity
 from rollout import CHAT, Fleet, SLOTS, elapsed, provision
 from run import capture, check, inspect, logs
@@ -83,6 +84,9 @@ class Cluster(Fleet):
         self.wait_gateway()
         for slot in SLOTS:
             self.probe(slot, "verify", new if slot == "c" else old)
+
+    def probe(self, slot, mode, release=None):
+        dataplane.probe(self, slot, mode, release)
 
     def membership(self):
         end = time.monotonic()+35
@@ -243,7 +247,8 @@ def exercise(dist, gateway, image, tag, root):
             record(side, "restored", "v2")
         times["restore_both"] = elapsed(start)
         rotation = identity.rotate(pool, second, record)
-        return dict(schema=2, identity=rotation, etcd=ETCD, before=pool.members, after=reunited,
+        channel = dataplane.exercise(pool, second, new)
+        return dict(schema=3, data_plane=channel, identity=rotation, etcd=ETCD, before=pool.members, after=reunited,
                     initial=old["manifest"], promoted=new["manifest"],
                     revisions=[leader, first, successor, second, drained], restored=restored,
                     decisions=decisions, requests=requests, timings_ms=times)

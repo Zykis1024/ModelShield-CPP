@@ -112,6 +112,8 @@ def prepare(pool):
                 shutil.copytree(folder, client / pin)
                 replace(client / "current", pin)
                 replace(broker / "accepted", pin)
+    import dataplane
+    dataplane.prepare(pool, signers)
     shutil.rmtree(signers)
 
 

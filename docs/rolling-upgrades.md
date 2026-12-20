@@ -1,6 +1,6 @@
 # 可信故障恢复与安全滚动升级 · Trusted rolling upgrades
 
-[Gateway pool](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/fe073e2230c719ee48cf5dbdd82e876afac05427/app/replica_pool.py) · [部署控制与演练](../integration/modelshield/rollout.py) · [信任状态](publisher-trust.md) · [证据重放](../tools/runtime_policy.py)
+[Gateway pool](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/b7526f62aeeebefeba4d127fcf27ba587b904831/app/replica_pool.py) · [部署控制与演练](../integration/modelshield/rollout.py) · [信任状态](publisher-trust.md) · [证据重放](../tools/runtime_policy.py)
 
 One gateway worker routes to three isolated replicas. A trusted controller stages a signed release against a private copy of the deployment state. Only a successful promotion changes the active manifest. Already admitted requests may finish on their original replica. If no replica matches the new release, the gateway returns 503 until that release is available again.
 
@@ -35,13 +35,13 @@ modelshield-cli promote "$PACKAGE" "$PUBLIC_KEY" "$DATA_KEY" "$SCRATCH" \
 
 ```sh
 git clone https://github.com/Zykis1024/SecureLLM-Infra-Lab.git build/rolling-gateway
-git -C build/rolling-gateway checkout --detach fe073e2230c719ee48cf5dbdd82e876afac05427
+git -C build/rolling-gateway checkout --detach b7526f62aeeebefeba4d127fcf27ba587b904831
 python3 -I integration/modelshield/current.py --dist dist --gateway build/rolling-gateway \
   --revision "$(git rev-parse HEAD)" --output build/rolling-result.json
 python3 -I tests/isolation.py
 ```
 
-v9 交付索引绑定两端 evidence/joint.json 及 isolation.json 的 rollout 字段。顺序核对 13 次业务请求，其中 11 次成功，两次在唯一新版副本离线时必须返回 503，分别覆盖网关重启前后。旧副本此时仍可在隔离网络内通过指定摘要试推理。drained 是提升前已接收的请求。实际生成可能早于提交结束，另有[确定性的并发测试](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/fe073e2230c719ee48cf5dbdd82e876afac05427/tests/test_replica_pool.py)保持旧请求直到新请求完成。
+v10 交付索引绑定两端 evidence/joint.json 及 isolation.json 的 rollout 字段。顺序核对 13 次业务请求，其中 11 次成功，两次在唯一新版副本离线时必须返回 503，分别覆盖网关重启前后。旧副本此时仍可在隔离网络内通过指定摘要试推理。drained 是提升前已接收的请求。实际生成可能早于提交结束，另有[确定性的并发测试](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/b7526f62aeeebefeba4d127fcf27ba587b904831/tests/test_replica_pool.py)保持旧请求直到新请求完成。
 
 | timings_ms | 计时范围 |
 | --- | --- |
