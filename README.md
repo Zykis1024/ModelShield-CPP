@@ -8,7 +8,9 @@
 
 [Development build 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [Changelog](CHANGELOG.md) · [Release notes](docs/release/README.md) · [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
 
-[Three-repository release gate](docs/joint-release.md) checks the same Linux archive with BinaryGuard and 30 paired gateway requests. The final job independently verifies the signed evidence.
+[Three-repository release gate](docs/joint-release.md) checks the same Linux archive with BinaryGuard and 30 paired gateway requests. Both AMD64 and ARM64 run the same checks on native hosts.
+
+[Verify a candidate offline](docs/supply-chain.md) using GitHub provenance, two CycloneDX inventories and the signed dependency decision. A verified candidate can still be blocked from release.
 
 ## Five-minute demo
 

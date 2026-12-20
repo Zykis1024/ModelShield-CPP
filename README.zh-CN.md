@@ -8,7 +8,9 @@
 
 [开发版 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [版本记录](CHANGELOG.md) · [交付说明](docs/release/README.md) · [Apache-2.0](LICENSE) · [安全反馈](SECURITY.md)
 
-[三仓联合发布门禁](docs/joint-release.md)对同一归档执行 BinaryGuard 审计与 30 对真实网关请求，独立复核签名和证据。
+[三仓联合发布门禁](docs/joint-release.md)对同一归档执行 BinaryGuard 审计与 30 对真实网关请求，AMD64 与 ARM64 分别在原生运行器上复核签名和证据。
+
+[离线验证候选包](docs/supply-chain.md)可核对 GitHub 构建来源、双架构 CycloneDX 清单和依赖风险决策。来源可信的候选包仍可能因风险被拦截。
 
 ## 五分钟演示
 

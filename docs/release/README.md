@@ -2,6 +2,8 @@
 
 [Overview](../../README.md) · [Changelog](../../CHANGELOG.md) · [Review scope](privacy.md)
 
+[Verify both current candidates offline · 双架构离线验证](../supply-chain.md)
+
 ## 0.0.9 · Development candidate
 
 This repository distributes source. There is no stable SDK release, published container image or model download bundled with it. Start with the [model-free demo](../../README.md#five-minute-demo). The optional [locked inputs](../../inference/lock.json) are retrieved separately.
