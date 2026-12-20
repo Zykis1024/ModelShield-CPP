@@ -17,6 +17,7 @@
 /models/
 /weights/
 /artifacts/
+/delivery/
 /secrets/
 /keys/
 *.gguf

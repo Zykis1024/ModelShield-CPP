@@ -35,7 +35,7 @@ def provenance(args, files):
         env = dict(PATH=os.environ["PATH"], HOME=home, GH_CONFIG_DIR=home, GH_TOKEN="offline",
                    GH_HOST="github.com", GH_NO_UPDATE_NOTIFIER="1", GH_PROMPT_DISABLED="1",
                    HTTPS_PROXY="http://127.0.0.1:1", HTTP_PROXY="http://127.0.0.1:1")
-        result = subprocess.run(command, env=env, cwd=home, capture_output=True, timeout=45)
+        result = subprocess.run(command, env=env, cwd=home, check=False, capture_output=True, timeout=45)
     require(result.returncode == 0, "invalid_provenance")
     verified = json.loads(result.stdout)
     require(len(verified) == 1, "ambiguous_provenance")

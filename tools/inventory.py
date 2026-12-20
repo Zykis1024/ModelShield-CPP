@@ -59,6 +59,12 @@ def bom(dist, decision):
             and manifest["revision"] == decision["revision"]
             and config["gateway_revision"] == decision["gateway_revision"]
             and set(manifest["packages"]) == set(SYSTEM), "inventory_drift")
+    environment = [
+        {"name": "modelshield:" + key, "value": manifest[key]}
+        for key in ("compiler", "base", "cmake")
+    ]
+    environment.extend({"name": "modelshield:flag:" + key, "value": value}
+                       for key, value in sorted(manifest["flags"].items()))
     components = []
 
     def component(name, version, license_name, purl, group, checksum=None):
@@ -78,7 +84,7 @@ def bom(dist, decision):
                                              "value": digest(license_path)})
     # Debian advisories are frequently indexed by source rather than binary name.
     for source in sorted(set(SOURCE.values())):
-        versions = {v for k,v in manifest["packages"].items() if SOURCE[k] == source}
+        versions = {v for k, v in manifest["packages"].items() if SOURCE[k] == source}
         require(len(versions) == 1, "source_version")
         version = versions.pop()
         component(source, version, "See Debian binary notices",
@@ -103,7 +109,7 @@ def bom(dist, decision):
             "type": "application", "name": "ModelShield-CPP", "version": manifest["version"],
             "licenses": [{"license": {"name": "Apache-2.0"}}],
             "hashes": hashes(decision["archive_sha256"]),
-            "properties": [{"name": "modelshield:" + key, "value": decision[key]} for key in
+            "properties": environment + [{"name": "modelshield:" + key, "value": decision[key]} for key in
                            ("architecture", "revision", "runtime_sha256", "gateway_revision",
                             "gateway_image", "binaryguard_revision", "model_sha256")],
         }},

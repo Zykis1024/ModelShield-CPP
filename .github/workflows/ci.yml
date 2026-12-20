@@ -28,6 +28,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Reject release requests outside the canonical main branch
+        if: inputs.require_release && (github.repository != 'Zykis1024/ModelShield-CPP' || github.ref != 'refs/heads/main')
+        run: exit 1
       - name: Check tracked files and policy tests
         run: python3 -I tools/repository_check.py
       - name: Scan reachable history with verified Gitleaks 8.30.1
@@ -254,6 +257,7 @@ jobs:
         env:
           REQUIRE_RELEASE: ${{ inputs.require_release }}
         run: |
+          set -euo pipefail
           args=(delivery --revision "$GITHUB_SHA" --ref "$GITHUB_REF" --run "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" --root "$RUNNER_TEMP/roots.jsonl")
           /usr/bin/python3 -I tools/verify_supply.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           /usr/bin/python3 -I tests/supply_chain.py "${args[@]}"

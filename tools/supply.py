@@ -35,6 +35,7 @@ def timestamp(value):
 
 
 def policy(findings, exceptions, when):
+    require(isinstance(findings, list) and isinstance(exceptions, list), "invalid_policy")
     approved = set()
     for item in exceptions:
         fields(item, "id purl reason reviewer issued expires".split())
@@ -50,7 +51,8 @@ def policy(findings, exceptions, when):
     for row in findings:
         fields(row, "id purl severity fix exploited".split())
         require(row["severity"] in LEVELS and type(row["exploited"]) is bool
-                and row["id"] and row["purl"], "invalid_finding")
+                and all(isinstance(row[k], str) and row[k].strip()
+                        for k in ("id", "purl", "fix")), "invalid_finding")
         if row["exploited"] or row["severity"] in ("Critical", "Unknown") or (
             row["severity"] == "High" and (row["id"], row["purl"]) not in approved
         ):
@@ -80,8 +82,9 @@ def normalize(report, sbom):
 
 def evaluate(scan, sbom, decision, require_fresh=False):
     config = load(POLICY)[0]
+    fields(scan, "grype built scanned database sbom_sha256 findings".split())
     packages = {c["purl"] for c in load(sbom)[0]["components"] if "purl" in c}
-    require(scan["grype"] == config["grype"] and scan["sbom_sha256"] == digest(sbom)
+    require(config["schema"] == 1 and scan["grype"] == config["grype"] and scan["sbom_sha256"] == digest(sbom)
             and all(row["purl"] in packages for row in scan["findings"])
             and re.fullmatch(r"https://grype[.]anchore[.]io/databases/.+sha256(?:%3A|:)[0-9a-f]{64}",
                              scan["database"]), "scan_identity")

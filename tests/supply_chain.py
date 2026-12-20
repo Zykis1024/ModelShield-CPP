@@ -59,6 +59,35 @@ class Policy(unittest.TestCase):
                 with self.assertRaisesRegex(Failure, "scan_identity"):
                     supply.evaluate(scan | change, bom, decision)
 
+    def test_scan_origin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bom.json"
+            path.write_text("{}")
+            db = {"status": {"valid": True, "from": "snapshot", "built": "time"},
+                  "providers": ["debian", "github", "kev"]}
+            source = {"type": "sbom-file", "target": str(path)}
+            descriptor = {"name": "grype", "version": load(supply.POLICY)[0]["grype"],
+                          "db": db, "timestamp": "time"}
+            report = {"matches": [], "descriptor": descriptor, "source": source,
+                      "distro": {"name": "debian", "version": "12"}}
+            self.assertEqual(supply.normalize(report, path)["sbom_sha256"], supply.digest(path))
+            for change in ({"source": source | {"target": "other"}}, {"ignoredMatches": [1]},
+                           {"descriptor": descriptor | {"db": db | {"providers": ["debian"]}}}):
+                with self.assertRaisesRegex(Failure, "untrusted_scan"):
+                    supply.normalize(report | change, path)
+
+    def test_wrong_attempt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "evidence").mkdir()
+            supply.dump(folder / "evidence" / "decision.json",
+                        {"revision": "0"*40, "run_attempt": "10:1", "architecture": "arm64"})
+            for arch, revision, attempt in (("amd64", "0"*40, "10:1"),
+                                            ("arm64", "1"*40, "10:1"),
+                                            ("arm64", "0"*40, "10:2")):
+                with self.assertRaisesRegex(Failure, "mixed_candidate"):
+                    supply.replay(folder, arch, revision, attempt)
+
     def test_links_and_extras(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -76,7 +105,7 @@ def controls(directory, options):
 
     def check(path, args, expected=2):
         proc = subprocess.run([sys.executable, "-I", ROOT / "tools/verify_supply.py", path, *args],
-                              capture_output=True, timeout=90)
+                              check=False, capture_output=True, timeout=90)
         if proc.returncode != expected:
             raise AssertionError((proc.returncode, expected, proc.stderr[:160]))
 

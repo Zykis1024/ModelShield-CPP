@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [native AMD64 and ARM64 verification](docs/supply-chain.md), CycloneDX inventories, dependency policy, GitHub build provenance and an offline verifier for the original archives.
+
 - Added [managed sealed v2 loading](docs/publisher-trust.md), publisher rotation and revocation, persistent replay protection and one-use recovery receipts. Existing v1 packages keep their original stateless behavior. Rebuild C++ consumers for the expanded policy and metadata structs.
 - Added a [disposable trust demo](examples/trust_demo.py), SDK refusal tests, live HTTP restart coverage and [paired Qwen measurements](experiments/trust/qwen.json).
 
