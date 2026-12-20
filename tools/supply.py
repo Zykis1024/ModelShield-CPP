@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reachability
 import remediation
+import reproducible
 from guard_contract import fields, hex_id, load, require
 from inventory import POLICY, bom
 from joint_gate import proof, unpack
@@ -138,7 +139,7 @@ def replay(directory, arch, revision, attempt):
             graph.update(archive_sha256=record["archive_sha256"], run_attempt=attempt)
             inventory = bom(dist, record)
             inventory["dependencies"] = reachability.dependencies(graph)
-            return record, inventory, graph
+            return record, inventory, graph, reproducible.measure(dist, revision, arch)
         finally:
             for folder in (dist, dist / "bin", dist / "licenses"):
                 if folder.is_dir():
@@ -152,12 +153,13 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
     database = None
     for arch in ARCHES:
         directory = root / arch
-        expected = {archive_name(arch)} | {"evidence/" + f for f in EVIDENCE}
+        expected = {archive_name(arch), "rebuild.json"} | {"evidence/" + f for f in EVIDENCE}
         sbom = directory / "bom.cdx.json"
         risk = directory / "risk.json"
         if scanner:
             file_set(directory, expected)
-        decision, inventory, graph = replay(directory, arch, revision, attempt)
+        decision, inventory, graph, measurement = replay(directory, arch, revision, attempt)
+        receipt = load(directory / "rebuild.json")[0]
         if scanner:
             dump(sbom, inventory)
             result = subprocess.run([scanner, "sbom:" + str(sbom), "--distro", "debian:13",
@@ -171,11 +173,18 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
         blockers = blockers_for(scan["findings"], load(POLICY)[0]["exceptions"], when)
         reports, valid = remediation.derive(arch, inventory, scan, decision, blockers, scanned, when)
         reachability.annotate(reports, graph)
+        rebuild = reproducible.evaluate(measurement, receipt, scan, scanned.timestamp(), attempt)
+        if fresh:
+            require(when.timestamp() - receipt["apt"]["checked"] <= 86400, "apt_expired")
+        if scanner:
+            print(arch, measurement["programs"], measurement["tree_sha256"], rebuild["regression"])
+        reports["reproducibility.json"] = rebuild
         for name, data in reports.items():
             if scanner:
                 dump(directory / name, data)
             require(load(directory / name, 4 << 20)[0] == data, "remediation_drift")
         outcome = remediation.outcome(raw, reports, valid)
+        reproducible.gate(outcome, rebuild)
         identity = (scan["database"], scan["built"])
         require(database is None or database == identity, "mixed_databases")
         database = identity
@@ -184,7 +193,8 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
             "policy": outcome, "gateway_image": decision["gateway_image"],
             "modelshield_image": decision["modelshield_image"],
         }
-    return {"schema": 3, "footprint_sha256": digest(reachability.BASELINE),
+    return {"schema": 4, "rebuild_baseline_sha256": digest(reproducible.BASELINE),
+            "footprint_sha256": digest(reachability.BASELINE),
             "baseline_index_sha256": remediation.INDEX_SHA,
             "review_sha256": digest(remediation.REVIEW), "repository": REPO, "revision": revision, "ref": ref,
             "run_attempt": attempt, "policy_sha256": digest(POLICY), "targets": targets,

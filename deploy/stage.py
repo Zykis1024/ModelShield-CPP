@@ -1,6 +1,7 @@
 """Build-time only. Inventory the final, stripped Linux programs and runtime files."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -105,10 +106,16 @@ def main(revision, version, base):
              and not p.is_relative_to(ROOTFS / "licenses")]
     facts = {p.relative_to(ROOTFS).as_posix(): elf_facts.inspect(p) for p in paths}
     facts["bin/modelshield-cli"] = elf_facts.inspect(DIST / "bin/modelshield-cli")
-    evidence = dict(schema=1, revision=revision, architecture=common["architecture"],
+    lock = Path("/locked") / (common["architecture"] + ".lock")
+    installed = run("dpkg-query", "-W", "-f=${binary:Package}=${Version}\\n")
+    toolchain = dict(lock_sha256=hashlib.sha256(lock.read_bytes()).hexdigest(),
+                     installed_sha256=hashlib.sha256(installed.encode()).hexdigest(),
+                     epoch=int(os.environ["SOURCE_DATE_EPOCH"]),
+                     ninja=run("ninja", "--version"), linker=run("ld", "--version").splitlines()[0])
+    evidence = dict(schema=2, toolchain=toolchain, revision=revision, architecture=common["architecture"],
                     compile=elf_facts.compile_inventory(OUT), elf=facts)
     (DIST / "build-evidence.json").write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
-    cache = dict(re.findall(r"^(CMAKE_\w+_FLAGS_RELEASE|CMAKE_EXE_LINKER_FLAGS|GGML_NATIVE):\w+=(.*)$",
+    cache = dict(re.findall(r"^(CMAKE_\w+_FLAGS_RELEASE|CMAKE_EXE_LINKER_FLAGS|GGML_(?:NATIVE|AVX2?|BMI2|SSE42|F16C|FMA)):\w+=(.*)$",
                             (OUT / "CMakeCache.txt").read_text(), re.M))
     result = dict(schema=1, **common, binaryguard="pending", artifacts=programs,
                   runtime=[metadata(p, ROOTFS) for p in sorted(ROOTFS.rglob("*")) if p.is_file()],

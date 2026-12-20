@@ -75,6 +75,13 @@ def snapshots(cases, libraries):
     return result
 
 
+def cpu_profile(arch, flags):
+    expected = {"amd64": "ON", "arm64": "OFF"}[arch]
+    require(flags.get("GGML_NATIVE") == "OFF" and
+            all(flags.get("GGML_" + key) == expected
+                for key in ("SSE42", "F16C", "FMA", "BMI2", "AVX", "AVX2")), "cpu_profile")
+
+
 def analyze(dist, binaryguard=None):
     manifest, manifest_sha = load(dist / "artifacts.json")
     evidence, build_sha = load(dist / "build-evidence.json")
@@ -83,11 +90,12 @@ def analyze(dist, binaryguard=None):
     owners = library_owners(manifest["runtime"], arch)
     loader, = [p for p in owners if Path(p).name.startswith("ld-linux-")]
     elf = evidence["elf"]
-    fields(evidence, "schema revision architecture compile elf".split())
-    require(evidence["schema"] == 1 and evidence["architecture"] == arch
+    fields(evidence, "schema revision architecture compile elf toolchain".split())
+    require(evidence["schema"] == 2 and evidence["architecture"] == arch
             and evidence["revision"] == manifest["revision"], "build_identity")
     fields(elf, set(owners) | {SERVER, CLI})
     flags = manifest["flags"]
+    cpu_profile(arch, flags)
     require(all({"-ffunction-sections", "-fdata-sections"} <= set(flags[k].split())
                 for k in ("CMAKE_C_FLAGS_RELEASE", "CMAKE_CXX_FLAGS_RELEASE"))
             and "--gc-sections" in flags["CMAKE_EXE_LINKER_FLAGS"].replace(",", " ").split(),

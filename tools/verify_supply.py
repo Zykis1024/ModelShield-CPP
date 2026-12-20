@@ -59,7 +59,7 @@ def verify(args):
     names = {INDEX, BUNDLE}
     for arch in ARCHES:
         names.update(f"{arch}/{f}" for f in
-                     {archive_name(arch), "bom.cdx.json", "risk.json"} | OUTPUTS |
+                     {archive_name(arch), "rebuild.json", "bom.cdx.json", "risk.json"} | OUTPUTS |
                      {"evidence/" + e for e in EVIDENCE})
     files = file_set(args.directory, names)
     provenance(args, files)
