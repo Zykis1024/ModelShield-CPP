@@ -27,11 +27,13 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    cpus: 2.0
     pids_limit: 128
     mem_limit: 2g
     memswap_limit: 2g
     ulimits:
       core: 0
+      nofile: 256
     stop_grace_period: 45s
     tmpfs:
       - /scratch:rw,noexec,nosuid,nodev,size=544m,mode=0700,uid=${MS_UID:-10001},gid=${MS_GID:-10001}

@@ -1,5 +1,8 @@
 #include "service.hpp"
 #include "process_stats.hpp"
+#ifdef MODELSHIELD_ISOLATION
+#include "isolation.hpp"
+#endif
 
 #include <cpp-httplib/httplib.h>
 #include <nlohmann/json.hpp>
@@ -333,6 +336,9 @@ int probe(std::string_view kind, int port) {
 }
 
 int serve(const Config& config, const Loader& load) {
+#ifdef MODELSHIELD_ISOLATION
+    isolation::preflight();
+#endif
     std::signal(SIGPIPE, SIG_IGN);
     std::signal(SIGTERM, interrupt);
     std::signal(SIGINT, interrupt);
@@ -348,6 +354,14 @@ int serve(const Config& config, const Loader& load) {
         return 1;
     }
 
+#ifdef MODELSHIELD_ISOLATION
+    isolation::restrict_calls(true);
+    log_event({{"event", "isolation"}, {"phase", "loading"}, {"profile", 1},
+               {"cpu_millis", 2000}, {"memory_mib", 2048}, {"swap", 0}, {"pids", 128},
+               {"nofile", 256}, {"core", 0}, {"dumpable", false}, {"capabilities", 0},
+               {"no_new_privileges", true}, {"readonly", true}, {"scratch_mib", 544},
+               {"socket_denied", true}, {"exec_memory_denied", true}});
+#endif
     std::atomic_bool finished{false};
     bool ok = false;
     std::thread listener([&] {
@@ -368,12 +382,16 @@ int serve(const Config& config, const Loader& load) {
             if (!service.generate) throw InferenceError("no_engine");
             observe_libraries("loaded");
             ++service.loads;
-            service.state = stopping ? State::stopping : State::ready;
         } catch (...) {
             // Keep probes available. Never retry with unverified weights.
             observe_libraries("failed");
-            service.state = State::failed;
         }
+#ifdef MODELSHIELD_ISOLATION
+        isolation::restrict_calls(false);
+        log_event({{"event", "isolation"}, {"phase", "sealed"}, {"profile", 1},
+                   {"socket_denied", true}, {"exec_memory_denied", true}, {"open_denied", true}});
+#endif
+        service.state = service.loads.load() ? (stopping ? State::stopping : State::ready) : State::failed;
         Json event = {{"event", "state"}, {"status", label(service.state)}};
         if (const auto* stats = config.metrics) {
             event["engine_calls"] = stats->engine_calls;
