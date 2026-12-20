@@ -3,6 +3,8 @@
 #include "modelshield/load_policy.hpp"
 
 namespace modelshield {
+[[nodiscard]] std::string manifest_digest(const SealedPackage& package);
+
 // Administrative commands. One private directory per model and deployment.
 void initialize_trust(const std::filesystem::path& store, const std::string& model,
                       const std::string& publisher, const std::filesystem::path& public_key,

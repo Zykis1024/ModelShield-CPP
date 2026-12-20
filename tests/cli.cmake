@@ -19,6 +19,7 @@ set(usage [=[Usage: modelshield-cli version | --help
        modelshield-cli trust-cancel STORE
        modelshield-cli sign-recovery RECOVERY_PRIVATE_PEM STATE_SHA256 MANIFEST_SHA256 TICKET
        modelshield-cli admit PACKAGE PUBLIC_PEM DATA_KEY SCRATCH MODEL_ID MODEL_VERSION STORE [RECOVERY_FILE]
+       modelshield-cli promote PACKAGE PUBLIC_PEM DATA_KEY SCRATCH MODEL_ID MODEL_VERSION STORE STATE_SHA256 MANIFEST_SHA256
 Only sealed packages encrypt weights. Plain packages are unsigned.
 ]=])
 set(code 2)

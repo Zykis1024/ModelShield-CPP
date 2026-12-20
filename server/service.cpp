@@ -187,6 +187,12 @@ struct Service {
         if (current != State::ready || stopping) {
             return error(res, 503, "model_not_ready", "Model is not ready.");
         }
+        if (config.release) {
+            constexpr auto pin = "X-ModelShield-Manifest";
+            if (req.get_header_value_count(pin) != 1 ||
+                req.get_header_value(pin) != config.release->digest) return deny();
+            res.set_header(pin, config.release->digest);
+        }
         auto options = config.inference;
         int timeout = config.timeout_ms;
         std::vector<ChatMessage> messages;
@@ -343,6 +349,19 @@ void routes(httplib::Server& server, Service& service) {
                            {"checks", sample.checks}});
     });
 #endif
+    if (service.config.release) {
+        server.Get("/releasez", [&](const Request&, Response& res) {
+            if (service.state != State::ready || stopping || service.quarantined())
+                return error(res, 503, "model_not_ready", "Replica unavailable.");
+            const auto& release = *service.config.release;
+            const auto& pkg = release.package;
+            const auto& publication = pkg.publication.value();
+            respond(res, 200, {{"model", pkg.model_id}, {"version", pkg.model_version},
+                               {"sequence", publication.sequence}, {"key_id", publication.key_id},
+                               {"publisher", publication.publisher}, {"manifest", release.digest},
+                               {"busy", service.busy.load()}});
+        });
+    }
     server.Get("/readyz", [&](const Request&, Response& res) {
         const auto current = service.state.load();
         const auto state = stopping ? State::stopping :

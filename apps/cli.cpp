@@ -32,6 +32,7 @@ constexpr std::string_view usage =
     "       modelshield-cli trust-cancel STORE\n"
     "       modelshield-cli sign-recovery RECOVERY_PRIVATE_PEM STATE_SHA256 MANIFEST_SHA256 TICKET\n"
     "       modelshield-cli admit PACKAGE PUBLIC_PEM DATA_KEY SCRATCH MODEL_ID MODEL_VERSION STORE [RECOVERY_FILE]\n"
+    "       modelshield-cli promote PACKAGE PUBLIC_PEM DATA_KEY SCRATCH MODEL_ID MODEL_VERSION STORE STATE_SHA256 MANIFEST_SHA256\n"
     "Only sealed packages encrypt weights. Plain packages are unsigned.\n";
 
 std::uint64_t sequence(std::string_view text) {
@@ -104,10 +105,15 @@ int main(int argc, char** argv) {
             std::cout << "{\"cancelled\":true}\n";
         } else if (argc == 6 && command == "sign-recovery") {
             std::cout << modelshield::sign_recovery(argv[2], argv[3], argv[4], argv[5]);
-        } else if ((argc == 9 || argc == 10) && command == "admit") {
+        } else if (((argc == 9 || argc == 10) && command == "admit") ||
+                   (argc == 11 && command == "promote")) {
             modelshield::LoadPolicy policy{argv[3], argv[4], argv[5], {argv[6], argv[7]}};
             policy.trust_store = argv[8];
             if (argc == 10) policy.recovery_file = argv[9];
+            if (argc == 11) {
+                policy.expected_state = argv[9];
+                policy.expected_manifest = argv[10];
+            }
             std::cout << modelshield::admit_release(argv[2], policy).manifest();
         } else if (argc == 8 && command == "pack-sealed") {
             const auto pkg = modelshield::pack_sealed(argv[2], argv[3], argv[4], argv[5],

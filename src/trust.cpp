@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 #include <sodium.h>
 
@@ -182,13 +183,16 @@ struct State {
 class Store {
     Fd dir_;
 public:
-    explicit Store(const fs::path& path) : dir_([&] {
+    explicit Store(const fs::path& path, bool frozen = false) : dir_([&] {
         validate_path(path);
         return open(path.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
     }()) {
         struct stat st{};
+        struct statvfs mount{};
         if (dir_.fd < 0 || fstat(dir_.fd, &st) || st.st_uid != geteuid() ||
-            (st.st_mode & 0777) != 0700 || flock(dir_.fd, LOCK_EX)) {
+            (st.st_mode & 0777) != 0700 ||
+            (frozen ? (fstatvfs(dir_.fd, &mount) || !(mount.f_flag & ST_RDONLY))
+                    : flock(dir_.fd, LOCK_EX) != 0)) {
             throw PackageError("trust_store_unavailable");
         }
     }
@@ -321,14 +325,22 @@ std::string sign_recovery(const fs::path& private_key, const std::string& state_
     return body + hex(detail::sign(key.get(), body)) + "\n";
 }
 
+std::string manifest_digest(const SealedPackage& package) {
+    return digest(package.manifest());
+}
+
 void detail::check_trust(const LoadPolicy& policy, const SealedPackage& pkg, bool commit) {
+    const bool promoting = policy.expected_state.has_value();
+    if (promoting != policy.expected_manifest.has_value() ||
+        ((policy.frozen_trust || promoting) && (!policy.trust_store || policy.recovery_file)) ||
+        (policy.frozen_trust && promoting)) throw PackageError("invalid_load_policy");
     if (!policy.trust_store) {
         if (pkg.publication || policy.recovery_file) throw PackageError("trust_required");
         return;
     }
     if (!pkg.publication) throw PackageError("publication_required");
     const auto& release = *pkg.publication;
-    Store db(*policy.trust_store);
+    Store db(*policy.trust_store, policy.frozen_trust);
     auto state = db.read();
     if (state.model != pkg.model_id) throw PackageError("trust_model_mismatch");
     const auto it = state.keys.find(release.key_id);
@@ -336,7 +348,17 @@ void detail::check_trust(const LoadPolicy& policy, const SealedPackage& pkg, boo
     if (it->second.revoked) throw PackageError("key_revoked");
     if (it->second.publisher != release.publisher) throw PackageError("publisher_mismatch");
     if (release.sequence < state.minimum) throw PackageError("below_minimum");
-    const auto target = digest(pkg.manifest());
+    const auto target = manifest_digest(pkg);
+    if (policy.frozen_trust) {
+        if (release.sequence != state.highest || target != state.accepted)
+            throw PackageError("snapshot_mismatch");
+        return;  // Never take the writer path in a sealed replica.
+    }
+    if (promoting) {
+        if (target != *policy.expected_manifest) throw PackageError("candidate_changed");
+        if (digest(state.encode()) != *policy.expected_state) throw PackageError("stale_promotion");
+        if (release.sequence <= state.highest) throw PackageError("promotion_not_newer");
+    }
     if (release.sequence < state.highest) {
         if (!policy.recovery_file) throw PackageError("rollback_denied");
         recover(state, target, *policy.recovery_file);

@@ -63,6 +63,25 @@ class Trust(unittest.TestCase):
         return ["admit", package, self.pub(signer), self.data, self.scratch, "demo", "v1",
                 self.store, *([permit] if permit else [])]
 
+    def test_promotion(self):
+        self.call(*self.args(self.old))
+        first = self.status()
+        pin = hashlib.sha256((self.new / "manifest.json").read_bytes()).hexdigest()
+        promote = ["promote", *self.args(self.new)[1:], first["state_sha256"], pin]
+        self.refuse("candidate_changed", *promote[:-1], "0" * 64)
+        self.call("trust-cancel", self.store)
+        self.refuse("stale_promotion", *promote)
+        promote[-2] = self.status()["state_sha256"]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: run(*promote), range(2)))
+        self.assertEqual(sorted(p.returncode for p in results), [0, 1])
+        self.assertIn("stale_promotion", next(p.stderr for p in results if p.returncode))
+        accepted = self.status()
+        self.assertEqual(accepted["manifest_sha256"], pin)
+        self.refuse("promotion_not_newer", *promote[:-2], accepted["state_sha256"], pin)
+        self.refuse("rollback_denied", *self.args(self.old))
+        self.assertEqual(accepted, self.status())
+
     def status(self):
         return self.call("trust-status", self.store)
 

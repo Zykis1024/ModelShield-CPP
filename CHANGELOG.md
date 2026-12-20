@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [trusted rolling upgrades](docs/rolling-upgrades.md), read-only replica snapshots and conditional promotion. The v7 index binds the ordered recovery drill and its measurements.
+
 - Added [continuous runtime checks and quarantine](docs/isolation.md). The v6 index binds the live CPU drift and monitor interruption drill on both architectures. Use the matching revision for earlier evidence.
 
 - Added [ELF dependency paths, native loader snapshots and release size comparisons](docs/reachability.md). The v3 index binds these records to both signed archives. Earlier candidates require their original verifier.
