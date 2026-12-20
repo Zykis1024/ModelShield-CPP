@@ -14,11 +14,33 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import joint_gate as gate
+import request_trace
 from guard_contract import Failure, load
 from release import digest
 
 
 class Handoff(unittest.TestCase):
+    def test_trace_projection(self):
+        def uid(i):
+            return f"12345678-1234-1234-1234-{i:012d}"
+
+        rows = [dict(case="pair", via="gateway", status=200, request_id=uid(i),
+                     ms=3, upstream_ms=2, occupied_ms=1) for i in range(15)]
+        sample = dict(pairs=1, valid=dict(mock_control=uid(20), requests=rows,
+                      disconnect=dict(request_id=uid(21))),
+                      invalid=dict(mock_control=uid(22), requests=[]))
+        report = request_trace.project(sample, "a" * 64)
+        self.assertEqual(len(report), 18)
+        self.assertNotIn(uid(1), str(report))
+        self.assertFalse(set(report) & set(request_trace.project(sample, "b" * 64)))
+        for override in ({"request_id": uid(1)}, {"request_id": "private"},
+                         {"via": "direct"}, {"occupied_ms": -1}, {"ms": True}):
+            with patch.dict(rows[0], override), self.assertRaises(Failure):
+                request_trace.project(sample, "a" * 64)
+        del rows[0]["upstream_ms"]
+        with self.assertRaises(Failure):
+            request_trace.project(sample, "a" * 64)
+
     def test_locks(self):
         config = gate.pin()
         for arch in config["archives"]:

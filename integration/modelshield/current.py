@@ -46,6 +46,9 @@ def run(gateway, dist, revision, output):
                     "--label", "org.opencontainers.image.revision=" + expected, gateway],
                    check=True, timeout=600)
     gateway_id = image_identity(tag, expected, arch)
+    # Verify source pins and the installed environment before the long live drill.
+    subprocess.run([sys.executable, "-I", ROOT / "tools/inventory.py", gateway, gateway_id],
+                   check=True, timeout=90)
     capture("docker", "image", "load", "-i", dist / "runtime.tar")
 
     def identities():

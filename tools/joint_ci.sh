@@ -59,7 +59,9 @@ case "$1" in
     } >> "$GITHUB_OUTPUT"
     ;;
   verify)
-    "${gate[@]}" verify "${inputs[@]}" --key-sha "$SIGNER_SHA"
+    "${gate[@]}" verify "${inputs[@]}" --key-sha "$SIGNER_SHA" | tee build/checked-decision.log
+    decision=$(sed -n 's/^decision_sha256=//p' build/checked-decision.log)
+    "$python" -I tools/request_trace.py "$proof" "$decision" > build/request-trace.json
     "$python" -I tests/joint_gate.py "$proof" "$dist" "$archive"
     {
       echo '### Joint verification passed'
@@ -68,6 +70,7 @@ case "$1" in
       echo '~~~'
       sha256sum "$archive" "$proof/public.pem" "$proof/decision.json"
       cat "$proof/decision.json"
+      sha256sum build/request-trace.json
       echo '~~~'
     } >> "$GITHUB_STEP_SUMMARY"
     ;;
