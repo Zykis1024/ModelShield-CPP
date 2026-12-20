@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [continuous runtime checks and quarantine](docs/isolation.md). The v6 index binds the live CPU drift and monitor interruption drill on both architectures. Use the matching revision for earlier evidence.
+
 - Added [ELF dependency paths, native loader snapshots and release size comparisons](docs/reachability.md). The v3 index binds these records to both signed archives. Earlier candidates require their original verifier.
 
 - Migrated the Linux candidate to Debian 13. [OpenVEX and SBOM change records](docs/remediation.md) bind the earlier signed baseline to each new candidate. The v2 index requires the verifier from the matching revision.

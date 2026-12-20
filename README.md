@@ -16,7 +16,7 @@ The [runtime dependency graph](docs/reachability.md) explains why each library s
 
 Two clean native builds compare both ELF programs, every runtime file and a fixed inference response. [Rebuilds and Debian update checks](docs/reproducibility.md) explain how a changed package holds a release.
 
-[Runtime isolation](docs/isolation.md) checks cgroup v2 limits before startup and seals file access after loading. The delivery includes isolation evidence and an ARM64 timing comparison.
+[Runtime isolation](docs/isolation.md) checks cgroup v2 limits before startup and seals file access after loading. A live verifier rechecks the kernel policy and quarantines a drifting replica. The joint gate tests direct and gateway requests before and after a CPU quota change.
 
 ## Five-minute demo
 

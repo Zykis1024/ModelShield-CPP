@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from guard_contract import (
     ROOT, Failure, configuration, hex_id, inventory, load, require, tool_architecture, validate,
 )
+import runtime_policy
 from release import digest, sha, verify
 from release_gate import joint_evidence, schema_check
 
@@ -151,6 +152,7 @@ def statement(args):
             and live["pairs"] == config["pairs"] and "current.py" in live["harness"]
             and live["model_version"] == "v1" and live["gateway_mode"] == "native"
             and live["threads"] == 2 and live["max_tokens"] == 16, "live_identity")
+    runtime_policy.continuous(live)
     checked = joint_evidence(observations, config["gateway_revision"], image, final)
     require(final["joint"] == checked, "joint_mismatch")
     require(re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", args.run), "invalid_attempt")

@@ -2,6 +2,7 @@
 #include "process_stats.hpp"
 #ifdef MODELSHIELD_ISOLATION
 #include "isolation.hpp"
+#include "runtime_watch.hpp"
 #endif
 
 #include <cpp-httplib/httplib.h>
@@ -164,8 +165,26 @@ struct Service {
     std::atomic_bool busy{false};
     Generator generate;  // published once by the ready state transition
 
+#ifdef MODELSHIELD_ISOLATION
+    runtime::Watch watch;
+    std::atomic_bool alerted{false};
+    runtime::Snapshot snapshot() {
+        auto current = watch.read();
+        if (current.reason != "none" && !alerted.exchange(true))
+            log_event({{"event", "runtime_watch"}, {"status", current.status()},
+                       {"reason", current.reason}, {"checks", current.checks}});
+        return current;
+    }
+    bool quarantined() { return snapshot().reason != "none"; }
+#else
+    bool quarantined() const { return false; }
+#endif
+
     void complete(const Request& req, Response& res) {
-        if (state != State::ready || stopping) {
+        const auto deny = [&] { error(res, 503, "runtime_untrusted", "Runtime verification failed."); };
+        const auto current = state.load();
+        if (quarantined()) return deny();
+        if (current != State::ready || stopping) {
             return error(res, 503, "model_not_ready", "Model is not ready.");
         }
         auto options = config.inference;
@@ -199,7 +218,7 @@ struct Service {
         std::atomic_bool disconnected{false};
         std::atomic<Clock::rep> next_probe{start.time_since_epoch().count()};
         const auto closed = [&] {
-            if (stopping || disconnected) return true;
+            if (stopping || disconnected || quarantined()) return true;
             if (req.is_connection_closed()) disconnected = true;
             return disconnected.load();
         };
@@ -254,6 +273,10 @@ struct Service {
         } catch (...) {
             outcome = "error";
             error(res, 500, "inference_failed", "Inference failed.");
+        }
+        if (quarantined()) {
+            outcome = "runtime_untrusted";
+            deny();
         }
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
         event.update({{"event", "generation"}, {"serial", serial}, {"status", outcome},
@@ -313,8 +336,17 @@ void routes(httplib::Server& server, Service& service) {
     server.Get("/healthz", [](const Request&, Response& res) {
         respond(res, 200, {{"status", "live"}});
     });
+#ifdef MODELSHIELD_ISOLATION
+    server.Get("/runtimez", [&](const Request&, Response& res) {
+        const auto sample = service.snapshot();
+        respond(res, 200, {{"status", sample.status()}, {"reason", sample.reason},
+                           {"checks", sample.checks}});
+    });
+#endif
     server.Get("/readyz", [&](const Request&, Response& res) {
-        const auto state = stopping ? State::stopping : service.state.load();
+        const auto current = service.state.load();
+        const auto state = stopping ? State::stopping :
+                           service.quarantined() ? State::failed : current;
         respond(res, state == State::ready ? 200 : 503,
                 {{"status", label(state)}, {"busy", service.busy.load()},
                  {"loads", service.loads.load()}, {"attempts", service.attempts.load()}});
@@ -355,6 +387,7 @@ int serve(const Config& config, const Loader& load) {
     }
 
 #ifdef MODELSHIELD_ISOLATION
+    runtime::Sources sources;
     isolation::restrict_calls(true);
     log_event({{"event", "isolation"}, {"phase", "loading"}, {"profile", 1},
                {"cpu_millis", 2000}, {"memory_mib", 2048}, {"swap", 0}, {"pids", 128},
@@ -390,8 +423,17 @@ int serve(const Config& config, const Loader& load) {
         isolation::restrict_calls(false);
         log_event({{"event", "isolation"}, {"phase", "sealed"}, {"profile", 1},
                    {"socket_denied", true}, {"exec_memory_denied", true}, {"open_denied", true}});
+        const auto first = sources.poll(service.watch);
+        if (first.trusted()) {
+            log_event({{"event", "runtime_watch"}, {"status", first.status()},
+                       {"reason", first.reason}, {"checks", first.checks}});
+        } else {
+            service.snapshot();
+        }
+        auto next = Clock::now() + runtime::interval;
 #endif
-        service.state = service.loads.load() ? (stopping ? State::stopping : State::ready) : State::failed;
+        service.state = service.loads.load() && !service.quarantined()
+            ? (stopping ? State::stopping : State::ready) : State::failed;
         Json event = {{"event", "state"}, {"status", label(service.state)}};
         if (const auto* stats = config.metrics) {
             event["engine_calls"] = stats->engine_calls;
@@ -401,7 +443,16 @@ int serve(const Config& config, const Loader& load) {
             event["engine_ms"] = stats->engine_ms;
         }
         log_event(event);
-        while (!stopping && !finished) std::this_thread::sleep_for(10ms);
+        while (!stopping && !finished) {
+#ifdef MODELSHIELD_ISOLATION
+            if (Clock::now() >= next) {
+                if (!service.quarantined() && !sources.poll(service.watch).trusted())
+                    service.snapshot();
+                next = Clock::now() + runtime::interval;
+            }
+#endif
+            std::this_thread::sleep_for(10ms);
+        }
     }
     service.state = State::stopping;
     stopping = true;
