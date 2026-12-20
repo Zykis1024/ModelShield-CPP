@@ -1,0 +1,67 @@
+{
+  "comparison_revision": "32197237e6188a245c7284b31a24ee13d2d74745",
+  "comparison_tool_sha256": "d7b4eff034c69dcb541d6cfd0e2ece4be3eda1216d7efaa85656fc353a9e6b68",
+  "dependency_status": "blocked",
+  "gateway_revision": "f3f122d1e077f1af7402e911145875d1d32e3bcd",
+  "index_sha256": "c1a78633022f3846ea0244deb925096307954d62af18b0b3b95202c2ba0d1895",
+  "published_revision": "6ac71b3ad375aca3874f95691a9303a98e3d7d5d",
+  "revision": "01f0626611b290e942353b1344ae363b5d7fb105",
+  "run_attempt": "50654721998:1",
+  "schema": 1,
+  "targets": {
+    "amd64": {
+      "observations": {
+        "cancelled": 1,
+        "context_rejected": 1,
+        "direct_completed": 32,
+        "engine_refused": 2,
+        "gateway_completed": 35,
+        "gateway_rejected": 3,
+        "mock": 2
+      },
+      "policy": {
+        "blocking": 4,
+        "lock_drift": false,
+        "matches": 20,
+        "pending_advisories": 4,
+        "prior_fixed": 8,
+        "reproducible": true,
+        "review_current": true,
+        "runtime_drift": {},
+        "status": "blocked",
+        "version_drift": []
+      },
+      "programs": {
+        "bin/modelshield-cli": "8c88178372d0360497771c89c1f5f5d7a07d517447091d073d3fb4432d337ea4",
+        "bin/modelshield-server": "76ca29247c73db22b9914c58e1c8e4bd14e02ea5dbd6b981113d106839af44e5"
+      }
+    },
+    "arm64": {
+      "observations": {
+        "cancelled": 1,
+        "context_rejected": 1,
+        "direct_completed": 32,
+        "engine_refused": 2,
+        "gateway_completed": 35,
+        "gateway_rejected": 3,
+        "mock": 2
+      },
+      "policy": {
+        "blocking": 4,
+        "lock_drift": false,
+        "matches": 20,
+        "pending_advisories": 4,
+        "prior_fixed": 8,
+        "reproducible": true,
+        "review_current": true,
+        "runtime_drift": {},
+        "status": "blocked",
+        "version_drift": []
+      },
+      "programs": {
+        "bin/modelshield-cli": "041b9fdb06ab7ae5771527e9c727b50525827277c8c02e512aa46362f9c69db1",
+        "bin/modelshield-server": "abf801e36f4bbeee56bb1e27865050c50bb9f20870c65fffb9ef401be0bda118"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "os": "Darwin",
+  "architecture": "arm64",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "llama_revision": "7b923e60af99239b876f33c192b736623ab573cf",
+  "requests": 1250,
+  "loads": 1,
+  "waves": 384,
+  "concurrency": 3,
+  "reference_requests": 2,
+  "faults": 96,
+  "successful_generations": 1154,
+  "duration_s": 166.955,
+  "p95_ms": 446.2059,
+  "queue_max_us": 334061,
+  "last_generation_fds": {
+    "window": 96,
+    "first": 6.0,
+    "last": 6.0,
+    "delta": 0.0,
+    "maximum": 6
+  },
+  "last_generation_rss_kib": {
+    "window": 96,
+    "first": 547528.0,
+    "last": 553488.0,
+    "delta": 5960.0,
+    "maximum": 553488
+  }
+}

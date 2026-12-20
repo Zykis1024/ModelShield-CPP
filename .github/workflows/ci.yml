@@ -95,11 +95,18 @@ jobs:
       - name: Validate schemas and replay fixtures and joint evidence
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-jsonschema python3-cryptography
+          sudo apt-get install -y python3-jsonschema python3-cryptography swtpm tpm2-tools libtss2-tcti-swtpm0
+          /usr/bin/python3 -I tests/tpm_rehearsal.py
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-filesize 5000000 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar -o "$RUNNER_TEMP/tla2tools.jar"
+          /usr/bin/python3 -I formal/check.py "$RUNNER_TEMP/tla2tools.jar"
           /usr/bin/python3 -I tests/binaryguard_contract.py
           /usr/bin/python3 -I tests/joint_gate.py
           /usr/bin/python3 -I tests/supply_chain.py
           /usr/bin/python3 -I tests/remediation.py
+          /usr/bin/python3 -I tests/risk_review.py
+          /usr/bin/python3 -I tests/queue_soak.py
+          /usr/bin/python3 -I tests/candidate_comparison.py
           /usr/bin/python3 -I tests/dependency_graph.py
           /usr/bin/python3 -I tests/reproducible.py
           /usr/bin/python3 -I tests/isolation.py
@@ -133,7 +140,9 @@ jobs:
           ctest --preset inference -R '^(inference[.]|secure[.]real$|http[.](real|managed)$)'
       - name: Exercise all three benchmark paths without machine-dependent timing gates
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gguf]'))
-        run: python3 -I benchmarks/acceptance.py --prepared --smoke
+        run: |
+          python3 -I benchmarks/acceptance.py --prepared --smoke
+          python3 -I benchmarks/queue_soak.py --waves 4
 
   amd64:
     needs: repository
@@ -178,6 +187,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y python3-jsonschema
           bash tools/supply_ci.sh
+          /usr/bin/python3 -I tools/risk_review.py delivery "$(sha256sum delivery/release-index.json | cut -d' ' -f1)" > "$RUNNER_TEMP/triage.json"
           echo "index=$(sha256sum delivery/release-index.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           for arch in amd64 arm64; do
             echo "$arch=$(sha256sum delivery/$arch/modelshield-linux-$arch.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -190,6 +200,45 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+
+  comparison:
+    name: Compare published and source-built BinaryGuard
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Zykis1024/BinaryGuard
+          ref: 32197237e6188a245c7284b31a24ee13d2d74745
+          path: build/comparison
+          persist-credentials: false
+      - name: Compile the diagnostic tool
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            binutils cmake g++ python3 libssl-dev llvm-18-dev ninja-build nlohmann-json3-dev libzstd-dev zlib1g-dev
+          cd build/comparison
+          cmake --preset release
+          cmake --build --preset release --target binaryguard --parallel 2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.assemble.outputs.artifact }}
+          merge-multiple: true
+          path: delivery
+      - name: Match both reports and check all four ELF layouts
+        env:
+          INDEX_PIN: ${{ needs.assemble.outputs.index }}
+        run: |
+          python3 -I tools/candidate_comparison.py delivery --tool build/comparison/build/release/binaryguard \
+            --source "$(git -C build/comparison rev-parse HEAD)" --revision "$GITHUB_SHA" \
+            --run "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" --index-sha256 "$INDEX_PIN" > "$RUNNER_TEMP/comparison.json"
+          cat "$RUNNER_TEMP/comparison.json"
 
   provenance:
     needs: assemble

@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "integration/models
 from checkpoint import Journal, EMPTY, LIMIT, private
 from issuer_ha import Controller, Unavailable
 from workload import publish
+from recovery_vault import RecoveryVault
 
 
 class Recovery(unittest.TestCase):
@@ -20,6 +21,69 @@ class Recovery(unittest.TestCase):
         self.first = self.j.write({"seq": 1, "parent": EMPTY, "secret": "never-store-plaintext"})
         self.j.load(self.first, 11)
         self.next = self.j.write(dict(seq=2, parent=self.first))
+
+    def test_recover_on_fresh_host(self):
+        vault = RecoveryVault(self.root / "vault", "test", create=True)
+        key = private(self.j.anchor / "wrapping.key")
+        one = (1, self.first, 11)
+        two = (2, self.next, 15)
+        for row in (one, two, two):
+            self.assertEqual(vault.archive(self.j, *row[1:], confirm=lambda *x: x == row), row[0])
+        with self.assertRaises(ValueError):
+            vault.archive(self.j, *one[1:], confirm=lambda *x: True)
+        self.assertFalse(any(key in f.read_bytes() for f in vault.root.iterdir()))
+        self.j.base.rename(self.root / "unavailable")
+        self.j.anchor.rename(self.root / "offline")
+        target = self.root / "replacement"
+        fresh = RecoveryVault(vault.root, "test")
+        self.assertEqual(fresh.restore(target, lambda *x: key, confirm=lambda *x: x == two), two)
+        restored = Journal(target, "test")
+        self.assertEqual(restored.load(self.next, 15)["seq"], 2)
+        with self.assertRaises(ValueError):
+            restored.load(self.first, 11)
+        with self.assertRaises(ValueError):
+            fresh.restore(target, lambda *x: key, confirm=lambda *x: True)
+
+    def test_two_recovery_workers(self):
+        vault = RecoveryVault(self.root / "vault", "test", create=True)
+        vault.archive(self.j, self.first, 11, confirm=lambda *args: True)
+        target = self.root / "replacement"
+        key = private(self.j.anchor / "wrapping.key")
+        children = []
+        for _ in range(2):
+            pid = os.fork()
+            if pid == 0:
+                try:
+                    vault.restore(target, lambda *args: key, confirm=lambda *args: True)
+                except ValueError as error:
+                    os._exit(2 if str(error) == "target exists" else 3)
+                os._exit(0)
+            children.append(pid)
+        statuses = [os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) for pid in children]
+        self.assertEqual(sorted(statuses), [0, 2])
+        self.assertEqual(Journal(target, "test").load(self.first, 11)["seq"], 1)
+
+    def test_recovery_disagreement(self):
+        vault = RecoveryVault(self.root / "vault", "test", create=True)
+        target = self.root / "replacement"
+        key = private(self.j.anchor / "wrapping.key")
+        vault.archive(self.j, self.first, 11, confirm=lambda *x: True)
+        stale = private(vault.head)
+        vault.archive(self.j, self.next, 15, confirm=lambda *x: True)
+        for answers, material in [([False], None), ([True, False], key), ([True], bytes(32))]:
+            with self.assertRaises(ValueError):
+                vault.restore(target, lambda *x: material, confirm=lambda *x: answers.pop(0))
+            self.assertFalse(target.exists())
+        publish(vault.head, stale)
+        with self.assertRaises(ValueError):
+            vault.restore(target, lambda *x: self.fail("key released"),
+                          confirm=lambda *x: x == (2, self.next, 15))
+        with self.assertRaises(ValueError):
+            RecoveryVault(vault.root, "foreign").restore(target, lambda *x: key, confirm=lambda *x: True)
+        publish(vault.root / self.first, b"damaged")
+        with self.assertRaises(ValueError):
+            vault.restore(target, lambda *x: self.fail("key released"), confirm=lambda *x: True)
+        self.assertFalse(target.exists())
 
     def test_commit_ack_lost(self):
         j = Journal(self.root, "test")
