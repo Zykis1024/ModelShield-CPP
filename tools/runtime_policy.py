@@ -68,7 +68,7 @@ def report(dist, joint):
     candidate(dist, acceptance)
     for name in ("valid", "invalid"):
         validate(joint[name].get("isolation"))
-    return {"schema": 3, "watch": continuous(joint), "rollout": rollout(joint),
+    return {"schema": 4, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
             "revision": acceptance["revision"], "architecture": acceptance["architecture"],
             "policy_sha256": load(POLICY)[1], "compose_sha256": hashlib.sha256(RECIPE.read_bytes()).hexdigest(),
             "acceptance_sha256": acceptance_sha, "config_digest": acceptance["config_digest"],
@@ -135,4 +135,58 @@ def rollout(joint):
                 for name, slot, version in ROUTES]
     require(json.dumps(data["requests"], sort_keys=True) == json.dumps(expected, sort_keys=True),
             "rollout_routes")
+    return data
+
+
+ETCD = "gcr.io/etcd-development/etcd@sha256:397189418d1a00e500c0605ad18d1baf3b541a1004d768448c367e48071622e5"
+ADMISSIONS = (
+    ("west", "leader_down", "v1"), ("east", "rejoin", "v1"),
+    ("east", "exclusive", "v2"), ("west", "contended", "model_busy"),
+    ("east", "partition", "runtime_untrusted"), ("west", "partition", "v2"),
+    ("east", "reconnected", "v2"), ("east", "one_down", "v2"),
+    ("east", "no_majority", "runtime_untrusted"), ("west", "no_majority", "runtime_untrusted"),
+    ("east", "restored", "v2"), ("west", "restored", "v2"),
+)
+DECISIONS = dict(contender=False, expired=False, wrong_owner=False, stale_base=False,
+                 a=True, b=True, conflict=False, foreign_delete=False, wrong_nonce=False,
+                 stale_claim=False, two_held=False, release_a=True, one_held=False,
+                 release_b=True, replayed_drain=False)
+
+
+def consensus(joint):
+    """Replay the release and admission contract independently of the live driver."""
+    data = joint.get("consensus")
+    require(isinstance(data, dict) and set(data) == {
+        "schema", "etcd", "before", "after", "initial", "promoted", "revisions", "restored",
+        "requests", "decisions", "timings_ms",
+    }, "consensus_shape")
+    require(type(data["schema"]) is int and data["schema"] == 1 and data["etcd"] == ETCD
+            and hex_id(data["initial"]) and hex_id(data["promoted"])
+            and data["initial"] != data["promoted"], "consensus_identity")
+    cluster = data["before"]
+    require(isinstance(cluster, dict) and set(cluster) == {"cluster", "members"}
+            and isinstance(cluster["members"], list) and len(cluster["members"]) == 3
+            and all(isinstance(n, str) and n.isascii() and n.isdecimal() and len(n) <= 20
+                    and not n.startswith("0") and int(n) < 2**64
+                    for n in [cluster["cluster"], *cluster["members"]])
+            and len(set(cluster["members"])) == 3 and cluster == data["after"], "consensus_cluster")
+    revs = data["revisions"]
+    require(isinstance(revs, list) and len(revs) == 5
+            and all(type(n) is int and 0 < n < 2**63 for n in revs)
+            and all(a < b for a, b in zip(revs, revs[1:]))
+            and isinstance(data["restored"], dict) and set(data["restored"]) == {"east", "west"}
+            and all(type(n) is int and n == revs[3] for n in data["restored"].values()),
+            "consensus_revision")
+    require(isinstance(data["decisions"], dict) and data["decisions"] == DECISIONS
+            and all(type(v) is bool for v in data["decisions"].values()), "consensus_fence")
+    expected = [dict(side=side, event=event, result=result,
+                     http=200 if result in ("v1", "v2") else 503)
+                for side, event, result in ADMISSIONS]
+    require(json.dumps(data["requests"], sort_keys=True) == json.dumps(expected, sort_keys=True),
+            "consensus_routes")
+    times = data["timings_ms"]
+    require(isinstance(times, dict)
+            and set(times) == {"takeover", "promotion", "drain", "deny_both", "restore_both"}
+            and all(type(n) is int and 0 < n <= 1500000 for n in times.values()),
+            "consensus_measurements")
     return data

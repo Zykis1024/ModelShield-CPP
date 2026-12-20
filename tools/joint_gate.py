@@ -154,6 +154,7 @@ def statement(args):
             and live["threads"] == 2 and live["max_tokens"] == 16, "live_identity")
     runtime_policy.continuous(live)
     runtime_policy.rollout(live)
+    runtime_policy.consensus(live)
     checked = joint_evidence(observations, config["gateway_revision"], image, final)
     require(final["joint"] == checked, "joint_mismatch")
     require(re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", args.run), "invalid_attempt")

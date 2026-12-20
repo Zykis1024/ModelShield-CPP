@@ -284,12 +284,11 @@ def elapsed(start):
     return max(1, (time.monotonic_ns() - start) // 1_000_000)
 
 
-def exercise(dist, gateway, image, tag, root):
-    """Faults are restricted to fresh, uniquely named containers in this project."""
+def provision(pool):
+    root = pool.root
     lock = json.loads((ROOT / "inference/lock.json").read_text())["model"]
     weights = ROOT / "models" / lock["filename"]
     check(digest(weights) == lock["sha256"], "wrong test model")
-    pool = Fleet(dist, gateway, image, tag, root, secrets.token_urlsafe(32))
     pool.cli("keygen", "/work/keys")
     pool.cli("keygen", "/work/admin")
     pool.cli("data-keygen", "/work/data.key")
@@ -302,7 +301,13 @@ def exercise(dist, gateway, image, tag, root):
     (root / "keys/publisher.pem").unlink()
     pool.admission("v1")
     pool.env["MS_TRUST_INSTANCE"] = (pool.auth / "trust.state").read_text().split()[1]
-    old, new = pool.stage("v1"), pool.stage("v2")
+    return pool.stage("v1"), pool.stage("v2")
+
+
+def exercise(dist, gateway, image, tag, root):
+    """Faults are restricted to fresh, uniquely named containers in this project."""
+    pool = Fleet(dist, gateway, image, tag, root, secrets.token_urlsafe(32))
+    old, new = provision(pool)
     slots = {"a": old, "b": old, "c": new}
     pool.configure(slots)
     sig = root / "v2/manifest.sig"

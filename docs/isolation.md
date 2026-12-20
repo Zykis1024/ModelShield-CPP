@@ -38,7 +38,7 @@ Release builds require the supplied Docker Compose envelope on native Linux AMD6
 
 runtime_watch 只记录初次通过和首次隔离。隔离状态和模型加载结果独立，坏签名仍返回 model_not_ready。发生告警后摘除副本，保存事件并确认真实资源配置，正常发送 SIGTERM 后以已验证制品重建。复核计数增长和就绪状态再接流量。无在线解锁接口。仅发布版提供内部探针。单次采样之间的短暂变化可能漏检，监控无法检测主机篡改、所有挂载变化或任意代码替换。
 
-[网关与可选告警面板](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/aa8d7e6de41a74949ee85c17917f04b21df5bc04/docs/modelshield.md)从内部探针提取有限状态。断连会产生监控告警。服务自身不依赖指标抓取决定放行。
+[网关与可选告警面板](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/cfbba72ed8bf44f9de4af938d1eff4918f2704e5/docs/modelshield.md)从内部探针提取有限状态。断连会产生监控告警。服务自身不依赖指标抓取决定放行。
 
 ## 验收与重放
 
@@ -53,7 +53,7 @@ python3 -I tests/isolation.py
 
 [容器测试](../tests/container.py)检查 Docker 的实际设置。缩减 CPU、任务数、描述符配额各触发一次启动拒绝。禁用密钥锁页时发布 CLI 拒绝生成密钥且不留下文件。正常推理和三种加载失败均记录两个检查点。[联合验收](../integration/modelshield/run.py)对网关的正常与坏签名场景重复检查。早期网关实验的驱动快照保存在[历史目录](../experiments/phase-9/run.py.txt)，便于核对当时记录的哈希。
 
-v7 签名索引绑定策略摘要与各架构的 `isolation.json`。按[离线指南](supply-chain.md)验签，验证器从原始 acceptance 和 joint 记录重算隔离报告。测试命令为 `python3 -I tests/isolation.py`。离线验证检查受信构建任务记录的证据，无法证明此刻某台生产主机仍按同一策略运行。
+v8 签名索引绑定策略摘要与各架构的 `isolation.json`。按[离线指南](supply-chain.md)验签，验证器从原始 acceptance 和 joint 记录重算隔离报告。测试命令为 `python3 -I tests/isolation.py`。离线验证检查受信构建任务记录的证据，无法证明此刻某台生产主机仍按同一策略运行。
 
 ## ARM64 对照实验
 

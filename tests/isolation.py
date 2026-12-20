@@ -123,9 +123,53 @@ class Runtime(unittest.TestCase):
         drill = dict(schema=1, initial="1"*64, promoted="2"*64, highest=2,
                      rollback="rollback_denied", requests=rows,
                      timings_ms=dict(failover=10, recovery=90, promotion=40, drain=2, replacement=60))
-        return dict(pairs=30, rollout=drill, valid=dict(isolation=self.events, watch=watch, final=dict(attempts=69),
+        cluster = dict(cluster="100", members=["123", "124", "125"])
+        control = dict(schema=1, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
+                       before=cluster, after=copy.deepcopy(cluster), revisions=[2, 3, 7, 12, 15],
+                       restored=dict(east=12, west=12), decisions=policy.DECISIONS.copy(),
+                       timings_ms=dict(takeover=5000, promotion=400, drain=200,
+                                       deny_both=3500, restore_both=1000),
+                       requests=[dict(event=e, side=s, result=r,
+                                      http=200 if r in ("v1", "v2") else 503)
+                                 for s, e, r in policy.ADMISSIONS])
+        return dict(pairs=30, rollout=drill, consensus=control,
+                    valid=dict(isolation=self.events, watch=watch, final=dict(attempts=69),
                                          transitions=[initial, dict(blocked, event="runtime_watch")]),
                     invalid=dict(isolation=self.events, transitions=[initial]))
+
+    def test_consensus(self):
+        joint = self.joint()
+        policy.consensus(joint)
+        original = joint["consensus"]
+        for field in original:
+            bad = original.copy()
+            del bad[field]
+            with self.assertRaisesRegex(Failure, "consensus_shape"):
+                policy.consensus({"consensus": bad})
+        for field, value in (("schema", True), ("etcd", "latest"), ("promoted", "1"*64),
+                             ("before", dict(cluster="100", members=["11"]*3)),
+                             ("after", original["after"] | {"cluster": "101"}),
+                             ("revisions", [True, 3, 7, 12, 15]), ("revisions", [2, 3, 3, 12, 15]),
+                             ("restored", dict(east=3, west=12)), ("restored", dict(east=12.0, west=12)),
+                             ("requests", original["requests"][::-1])):
+            with self.assertRaises(Failure):
+                policy.consensus({"consensus": original | {field: value}})
+        for key, value in policy.DECISIONS.items():
+            for forged in (not value, int(value)):
+                bad = copy.deepcopy(joint)
+                bad["consensus"]["decisions"][key] = forged
+                with self.assertRaisesRegex(Failure, "consensus_fence"):
+                    policy.consensus(bad)
+        for key in original["timings_ms"]:
+            bad = copy.deepcopy(joint)
+            bad["consensus"]["timings_ms"][key] = False
+            with self.assertRaisesRegex(Failure, "consensus_measurements"):
+                policy.consensus(bad)
+        for index in range(len(policy.ADMISSIONS)):
+            bad = copy.deepcopy(joint)
+            bad["consensus"]["requests"].pop(index)
+            with self.assertRaisesRegex(Failure, "consensus_routes"):
+                policy.consensus(bad)
 
     def test_watch(self):
         for field, value in (("checks", 42), ("checks", True), ("checks", 51), ("reason", "none")):

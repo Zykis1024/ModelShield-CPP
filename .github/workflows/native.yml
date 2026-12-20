@@ -159,7 +159,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Zykis1024/SecureLLM-Infra-Lab
-          ref: aa8d7e6de41a74949ee85c17917f04b21df5bc04
+          ref: cfbba72ed8bf44f9de4af938d1eff4918f2704e5
           path: build/gateway
           persist-credentials: false
       - name: Exercise the original image and seal fresh joint evidence
