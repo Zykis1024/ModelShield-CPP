@@ -8,6 +8,7 @@ The project code uses [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0).
 | [libsodium](https://github.com/jedisct1/libsodium) | 流式加密，容器使用 libsodium23 | 主许可 ISC，其他代码见包内版权文件 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/7b923e60af99239b876f33c192b736623ab573cf) | 可选 CPU 推理，容器构建使用锁定源码 | MIT，保留上游许可证 |
 | cpp-httplib、[nlohmann/json](https://json.nlohmann.me/home/license/) | 来自同一份 llama.cpp 源码的 HTTP 和 JSON 组件 | MIT，分别附带声明 |
+| zlib 与 Zstandard | Debian zlib1g、libzstd1 运行库 | 随包附带 zlib1g.txt 与 libzstd1.txt 版权和许可声明 |
 | Debian 运行库 | 容器复制 libc6、libgcc-s1、libstdc++6 中的文件及加载器 | 以包内版权、LGPL/GPL 和适用的运行库例外为准 |
 | [Qwen2.5-0.5B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67) | 按需下载的测试模型，权重不随源码和候选包分发 | inference/lock.json 记录 Apache-2.0、版本与摘要 |
 

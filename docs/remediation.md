@@ -8,7 +8,7 @@ A passing rehearsal proves that the decision can be replayed. To distinguish dep
 
 [上次验收](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50568917144)的[签名证明](https://github.com/Zykis1024/ModelShield-CPP/attestations/84065155)覆盖两个归档和一个索引。独立验签后将[索引](../contracts/vex/baseline/release-index.json)、两端清单和风险记录作为只读基线纳入版本管理。验证器固定索引 SHA-256，再从该索引核对每份输入。基线只记录历史风险，当前候选需重新构建、审计、扫描和签名。
 
-本次选用锁定摘要的 Debian 13 trixie-slim 构建器。最终镜像从 scratch 开始，只包含服务、运行库、解释器和许可文件。复核依据为 2026-12-20 获取的 Debian 跟踪记录。[逐项记录](../contracts/vex/review.json)含各公告链接、涉及功能与复核状态。
+本次选用锁定摘要的 Debian 13 trixie-slim 构建器。构建时按真实路径查询 dpkg 归属，离线复核按[七个运行库包](../deploy/runtime.json)重新计算文件与包的映射。新增的 zlib1g 和 libzstd1 也纳入扫描和许可证复核。最终镜像从 scratch 开始，只包含服务、运行库、解释器和许可文件。复核依据为 2026-12-20 获取的 Debian 跟踪记录。[逐项记录](../contracts/vex/review.json)含各公告链接、涉及功能与复核状态。
 
 | Debian 源包 | 随包依赖与复核版本 | 上次阻断项在该版本上的处理依据 |
 | --- | --- | --- |

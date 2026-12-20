@@ -1,0 +1,37 @@
+{
+  "libc6": {
+    "source": "glibc",
+    "license": "LGPL-2.1-or-later and Debian notices",
+    "libraries": ["libc.so.6", "libm.so.6", "{loader}"]
+  },
+  "libgcc-s1": {
+    "source": "gcc-14",
+    "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+    "libraries": ["libgcc_s.so.1"]
+  },
+  "libstdc++6": {
+    "source": "gcc-14",
+    "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+    "libraries": ["libstdc++.so.6"]
+  },
+  "libssl3t64": {
+    "source": "openssl",
+    "license": "Apache-2.0",
+    "libraries": ["libcrypto.so.3"]
+  },
+  "libsodium23": {
+    "source": "libsodium",
+    "license": "ISC and bundled notices",
+    "libraries": ["libsodium.so.23"]
+  },
+  "zlib1g": {
+    "source": "zlib",
+    "license": "Zlib and bundled notices",
+    "libraries": ["libz.so.1"]
+  },
+  "libzstd1": {
+    "source": "libzstd",
+    "license": "BSD-3-Clause OR GPL-2.0-only and bundled notices",
+    "libraries": ["libzstd.so.1"]
+  }
+}

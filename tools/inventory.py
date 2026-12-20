@@ -13,15 +13,18 @@ from guard_contract import ROOT, load, require
 from release import digest, sha
 
 POLICY = ROOT / "contracts/supply.json"
-SOURCE = {"libc6": "glibc", "libgcc-s1": "gcc-14", "libstdc++6": "gcc-14",
-          "libssl3t64": "openssl", "libsodium23": "libsodium"}
-SYSTEM = {
-    "libc6": "LGPL-2.1-or-later and Debian notices",
-    "libgcc-s1": "GPL-3.0-or-later WITH GCC-exception-3.1",
-    "libstdc++6": "GPL-3.0-or-later WITH GCC-exception-3.1",
-    "libssl3t64": "Apache-2.0",
-    "libsodium23": "ISC and bundled notices",
-}
+PACKAGES = load(ROOT / "deploy/runtime.json")[0]
+SOURCE = {name: spec["source"] for name, spec in PACKAGES.items()}
+
+
+def library_owners(runtime, arch):
+    loaders = load(ROOT / "contracts/binaryguard/v1/policy.json")[0]["loaders"]
+    owners = {name.format(loader=loaders[arch]): pkg for pkg, spec in PACKAGES.items()
+              for name in spec["libraries"]}
+    paths = [r["path"] for r in runtime if r["path"].startswith(("lib/", "lib64/"))]
+    require(len(paths) == len(owners) and {Path(p).name for p in paths} == set(owners),
+            "runtime_package_coverage")
+    return {p: owners[Path(p).name] for p in paths}
 
 
 def inventory_check(gateway, image):
@@ -58,7 +61,7 @@ def bom(dist, decision):
     require(arch == manifest["architecture"] and decision["manifest_sha256"] == fingerprint
             and manifest["revision"] == decision["revision"]
             and config["gateway_revision"] == decision["gateway_revision"]
-            and set(manifest["packages"]) == set(SYSTEM), "inventory_drift")
+            and set(manifest["packages"]) == set(PACKAGES), "inventory_drift")
     environment = [
         {"name": "modelshield:" + key, "value": manifest[key]}
         for key in ("compiler", "base", "cmake")
@@ -75,11 +78,14 @@ def bom(dist, decision):
             item["hashes"] = hashes(checksum)
         components.append(item)
 
+    owners = library_owners(manifest["runtime"], arch)
+    runtime_purls = {}
     for name, version in sorted(manifest["packages"].items()):
         license_path = dist / "licenses" / (name + ".txt")
         require(license_path.is_file(), "missing_notice")
         purl = f"pkg:deb/debian/{quote(name)}@{quote(version)}?arch={arch}&distro=debian-13"
-        component(name, version, SYSTEM[name], purl, "runtime")
+        runtime_purls[name] = purl
+        component(name, version, PACKAGES[name]["license"], purl, "runtime")
         components[-1]["properties"].append({"name": "modelshield:notice-sha256",
                                              "value": digest(license_path)})
     # Debian advisories are frequently indexed by source rather than binary name.
@@ -103,6 +109,9 @@ def bom(dist, decision):
     for path, checksum in sorted(files.items()):
         components.append({"type": "file", "name": path, "bom-ref": "file:" + path,
                            "hashes": hashes(checksum)})
+        if path in owners:
+            components[-1]["properties"] = [{"name": "modelshield:owner",
+                                              "value": runtime_purls[owners[path]]}]
     return {
         "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
         "metadata": {"component": {

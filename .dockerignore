@@ -14,3 +14,4 @@
 !server/*.hpp
 !build/downloads/llama.tar.gz
 !deploy/stage.py
+!deploy/runtime.json

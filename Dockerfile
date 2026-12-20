@@ -26,7 +26,7 @@ ARG BASE
 ARG REVISION
 ARG VERSION
 COPY LICENSE THIRD_PARTY.md ./
-COPY deploy/stage.py deploy/
+COPY deploy/stage.py deploy/runtime.json deploy/
 RUN --network=none python3 -I deploy/stage.py "${REVISION}" "${VERSION}" "${BASE}"
 
 FROM scratch AS runtime
