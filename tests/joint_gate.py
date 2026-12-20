@@ -10,6 +10,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import joint_gate as gate
@@ -26,6 +27,45 @@ class Handoff(unittest.TestCase):
             self.assertIn(arch, policy["architectures"])
         with self.assertRaises(Failure):
             gate.configuration(replay_arch="other")
+
+    def test_separate_tool_and_inference_policies(self):
+        release = gate.pin()
+        default = release["binaryguard_bundled_policy_sha256"]
+        fixture = gate.ROOT / "tests/fixtures/binaryguard/phase10-policy.json"
+        self.assertEqual(default, digest(fixture))
+        arch = "arm64"
+        _, lock = gate.configuration(replay_arch=arch)
+        tool = lock["binaryguard"]
+        current = lock["policy_sha256"]
+        self.assertNotEqual(current, default)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "tool"
+            archive = Path(tmp) / "release.tar.gz"
+            binary = Path(tmp) / "sample"
+            binary.write_bytes(b"sample")
+            tool["sha256"] = digest(binary)
+            for policy in (current, "0"*64, default):
+                metadata = dict(architecture=arch, system="linux", bytes=6, tool=tool,
+                                revision=release["binaryguard_revision"], sha256=tool["sha256"],
+                                policy_sha256=policy)
+                prefix = "binaryguard-0.5.0-linux-arm64/"
+                with tarfile.open(archive, "w:gz") as out:
+                    out.add(binary, prefix + "bin/binaryguard")
+                    data = json.dumps(metadata).encode()
+                    member = tarfile.TarInfo(prefix + "build.json")
+                    member.size = len(data)
+                    out.addfile(member, BytesIO(data))
+                release["archives"][arch] = digest(archive)
+                with patch.object(gate, "tool_architecture", return_value=arch), \
+                     patch.object(gate, "configuration", return_value=({}, lock)), \
+                     patch.object(gate, "pin", return_value=release):
+                    if policy == default:
+                        gate.install(archive, dest)
+                        self.assertEqual(dest.read_bytes(), binary.read_bytes())
+                    else:
+                        with self.assertRaisesRegex(Failure, "tool_metadata"):
+                            gate.install(archive, dest)
+                        self.assertFalse(dest.exists())
 
     def test_unsafe_members(self):
         for name, kind, repeat in (

@@ -14,7 +14,7 @@ Both native **verify** jobs feed the [supply-chain gate](supply-chain.md). The w
 - 使用同一候选中的发布 CLI、服务和锁定的 Qwen 权重，测试临时密封包与坏签名副本。两对预热后交替比较 30 对直连与网关输出。检查鉴权、策略、忙碌、断连、恢复、请求关联及计数。随后执行[运行时漂移演练](isolation.md)，独立核对隔离前后的生成次数与网关审计。随后按同一镜像 ID 运行[三副本故障恢复与滚动升级](rolling-upgrades.md)。每次都重新生成观测，再执行一次带联合证据的 BinaryGuard 审计。两份报告有不同随机运行号，各自检查时间窗口、退出码与完整规则覆盖。
 - **verify** 等待当前架构的上述任务成功，在独立运行器恢复原始归档和证据。使用上游独立传递的公钥指纹验证 Ed25519 签名，重新计算原始归档、目录、策略、两份报告、收据、联调统计与运行身份，执行拒绝测试。结果和摘要在任务摘要中查看。任何缺项、错配、报告重放或非零退出都阻断通过。只重跑部分任务会因尝试号不匹配而被拒绝。
 
-审计工具固定为发行版的 v1 接口。升级时一起复核版本、发行提交、两个架构的下载摘要与[工具锁](../contracts/binaryguard/v1/README.md)。网关升级需核对 joint.json、native.yml 检出提交和 supply.json 的依赖锁。模型与 llama.cpp 由[输入锁](../inference/lock.json)约束。固定版本不代表最新版本。
+审计工具固定为发行版的 v1 接口。joint.json 的 binaryguard_bundled_policy_sha256 验证工具发行包 build.json 记录的出厂策略。实际审计显式传入本仓库的 policy.json，由分架构工具锁核对摘要并复查收据。只有推理服务可以新增依赖 libssl.so.3。升级时一起复核版本、发行提交、两个架构的下载摘要与[工具锁](../contracts/binaryguard/v1/README.md)。网关升级需核对 joint.json、native.yml 检出提交和 supply.json 的依赖锁。模型与 llama.cpp 由[输入锁](../inference/lock.json)约束。固定版本不代表最新版本。
 
 ## 独立复核
 

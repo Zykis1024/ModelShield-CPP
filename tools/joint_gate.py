@@ -26,6 +26,7 @@ def pin():
     config, _ = load(LOCK)
     require(hex_id(config["gateway_revision"], 40)
             and hex_id(config["binaryguard_revision"], 40)
+            and hex_id(config.get("binaryguard_bundled_policy_sha256"))
             and set(config["archives"]) == {"amd64", "arm64"}
             and all(hex_id(d) for d in config["archives"].values())
             and config["pairs"] == 30, "invalid_joint_lock")
@@ -37,7 +38,8 @@ def install(archive, dest):
     arch = tool_architecture()
     _, lock = configuration()
     tool = lock["binaryguard"]
-    require(tool and digest(archive) == pin()["archives"][arch], "archive_pin")
+    release = pin()
+    require(tool and digest(archive) == release["archives"][arch], "archive_pin")
     prefix = f"binaryguard-{tool['version']}-linux-{arch}/"
     with tarfile.open(archive, "r:gz") as package:
         info = json.load(package.extractfile(prefix + "build.json"))
@@ -45,9 +47,12 @@ def install(archive, dest):
         require(member.isfile() and 0 < member.size == info["bytes"] <= 64 << 20
                 and info["architecture"] == arch and info["system"] == "linux"
                 and info["tool"]["version"] == tool["version"]
-                and info["revision"] == pin()["binaryguard_revision"]
+                and info["revision"] == release["binaryguard_revision"]
                 and info["sha256"] == tool["sha256"]
-                and info["policy_sha256"] == lock["policy_sha256"], "tool_metadata")
+                # Archive metadata describes the bundled example. The current
+                # external policy is independently pinned by configuration().
+                and info["policy_sha256"] == release["binaryguard_bundled_policy_sha256"],
+                "tool_metadata")
         with dest.open("xb") as out:
             shutil.copyfileobj(package.extractfile(member), out)
     require(digest(dest) == tool["sha256"], "executable_pin")
