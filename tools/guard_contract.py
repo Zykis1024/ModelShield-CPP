@@ -81,8 +81,12 @@ def tool_architecture():
     return host
 
 
-def configuration():
-    path = LOCK if tool_architecture() == "arm64" else CONTRACT / "lock.amd64.json"
+def configuration(*, replay_arch=None):
+    # Executing a tool always uses the host lock. Offline replay checks the
+    # original native runner's pin, including when verified on another CPU.
+    arch = tool_architecture() if replay_arch is None else replay_arch
+    require(arch in ("amd64", "arm64"), "unsupported_tool_host")
+    path = LOCK if arch == "arm64" else CONTRACT / "lock.amd64.json"
     lock, _ = load(path)
     fields(lock, ("schema", "binaryguard", "policy_sha256"))
     version_one(lock)

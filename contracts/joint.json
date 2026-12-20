@@ -1,0 +1,9 @@
+{
+  "gateway_revision": "8202146522ba5badfcbaac6eb1e5da0dbccd9d51",
+  "pairs": 30,
+  "binaryguard_revision": "6ac71b3ad375aca3874f95691a9303a98e3d7d5d",
+  "archives": {
+    "amd64": "6020a2c94c82682912c02115a5cb122602c3ab2450aa5765076dbfb015c615d1",
+    "arm64": "59eacbb010355728fd5e233a81cd6107eed98d445275f8c076ab1a4d0645188b"
+  }
+}

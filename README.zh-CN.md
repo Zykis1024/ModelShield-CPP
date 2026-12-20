@@ -8,6 +8,8 @@
 
 [开发版 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [版本记录](CHANGELOG.md) · [交付说明](docs/release/README.md) · [Apache-2.0](LICENSE) · [安全反馈](SECURITY.md)
 
+[三仓联合发布门禁](docs/joint-release.md)对同一归档执行 BinaryGuard 审计与 30 对真实网关请求，独立复核签名和证据。
+
 ## 五分钟演示
 
 在 macOS 或 Linux 本地检出仓库后，用 **131,075 字节合成数据**和临时密钥体验完整的加密打包与验证流程。演示调用真实的 C++ 命令行程序，无需下载模型，也无需 GPU、API 密钥或 Docker。

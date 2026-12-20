@@ -8,6 +8,8 @@
 
 [Development build 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [Changelog](CHANGELOG.md) · [Release notes](docs/release/README.md) · [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
 
+[Three-repository release gate](docs/joint-release.md) checks the same Linux archive with BinaryGuard and 30 paired gateway requests. The final job independently verifies the signed evidence.
+
 ## Five-minute demo
 
 Use a local checkout on macOS or Linux. This runs the real packaging CLI with **131,075 synthetic bytes** and temporary keys. It needs no model download, GPU, API key or Docker. Install only the dependencies for your platform.

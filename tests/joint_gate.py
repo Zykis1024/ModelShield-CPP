@@ -1,0 +1,120 @@
+"""Offline handoff tests. Supply proof, restored dist and tarball for real refusal tests."""
+
+from argparse import Namespace
+from io import BytesIO
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import joint_gate as gate
+from guard_contract import Failure, load
+from release import digest
+
+
+class Handoff(unittest.TestCase):
+    def test_locks(self):
+        config = gate.pin()
+        for arch in config["archives"]:
+            policy, lock = gate.configuration(replay_arch=arch)
+            self.assertEqual(lock["binaryguard"]["version"], "0.5.0")
+            self.assertIn(arch, policy["architectures"])
+        with self.assertRaises(Failure):
+            gate.configuration(replay_arch="other")
+
+    def test_unsafe_members(self):
+        for name, kind, repeat in (
+            ("dist/../escape", tarfile.REGTYPE, False),
+            ("/outside", tarfile.REGTYPE, False),
+            ("dist/bin/elf", tarfile.SYMTYPE, False),
+            ("dist/bin/elf", tarfile.LNKTYPE, False),
+            ("dist/bin/elf", tarfile.FIFOTYPE, False),
+            ("dist/bin/elf", tarfile.REGTYPE, True),
+        ):
+            with self.subTest(name=name, kind=kind), tempfile.TemporaryDirectory() as tmp:
+                archive = Path(tmp) / "archive"
+                with tarfile.open(archive, "w:gz") as out:
+                    for _ in range(2 if repeat else 1):
+                        item = tarfile.TarInfo(name)
+                        item.type = kind
+                        item.size = 1
+                        out.addfile(item, BytesIO(b"x"))
+                with self.assertRaises(Failure):
+                    gate.unpack(archive, digest(archive), Path(tmp) / "restored")
+                self.assertFalse((Path(tmp) / "escape").exists())
+
+    def test_wrong_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            wrong = Path(tmp) / "wrong"
+            wrong.write_bytes(b"not an archive")
+            dest = Path(tmp) / "out"
+            with self.assertRaisesRegex(Failure, "archive_pin"):
+                gate.install(wrong, dest)
+            with self.assertRaisesRegex(Failure, "candidate_digest"):
+                gate.unpack(wrong, "0"*64, dest)
+            self.assertFalse(dest.exists())
+
+
+def reject(fn, args, reason):
+    try:
+        fn(args)
+    except Failure as error:
+        if str(error) != reason:
+            raise
+    except subprocess.CalledProcessError:
+        if reason != "bad_signature":
+            raise
+    else:
+        raise AssertionError("accepted: " + reason)
+    print("Correctly refused", reason)
+
+
+def real(source, dist, archive):
+    # Derive baseline values solely for mutations, after independent verification.
+    data, _ = load(source / "decision.json")
+    with tempfile.TemporaryDirectory() as tmp:
+        files = Path(tmp) / "evidence"
+        shutil.copytree(source, files)
+        args = Namespace(
+            evidence=files, dist=dist, archive=archive, revision=data["revision"],
+            arch=data["architecture"], static_sha=data["static_receipt_sha256"],
+            sha256=data["archive_sha256"], run=data["run_attempt"],
+            observations_sha=data["observations_sha256"], gateway_image=data["gateway_image"],
+            key_sha=digest(files / "public.pem"), command="verify",
+        )
+        gate.proof(args)
+        for key, value, reason in (
+            ("key_sha", "0"*64, "wrong_signer"),
+            ("sha256", "0"*64, "candidate_digest"),
+            ("static_sha", "0"*64, "static_receipt"),
+            ("observations_sha", "0"*64, "live_identity"),
+            ("gateway_image", "sha256:" + "0"*64, "live_identity"),
+            ("run", args.run + "1", "decision_mismatch"),
+        ):
+            reject(gate.proof, Namespace(**(vars(args) | {key: value})), reason)
+        saved = files / "decision.json"
+        raw = saved.read_bytes()
+        saved.write_bytes(raw + b" ")
+        reject(gate.proof, args, "bad_signature")
+        saved.write_bytes(raw)
+        final = files / "final"
+        for filename in ("report.json", "receipt.json"):
+            shutil.copyfile(files / "static" / filename, final / filename)
+        reject(gate.statement, args, "audit_replay")
+        receipt = final / "receipt.json"
+        fake = json.loads(receipt.read_bytes())
+        fake["mode"] = "candidate"
+        receipt.write_text(json.dumps(fake))
+        reject(gate.statement, args, "audit_identity")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4:
+        real(*map(Path, sys.argv[1:]))
+    else:
+        unittest.main()
