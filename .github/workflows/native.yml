@@ -70,6 +70,35 @@ jobs:
           retention-days: 7
           compression-level: 0
 
+  rebuild:
+    name: Linux / independent clean rebuild
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 35
+    outputs:
+      artifact: ${{ steps.transfer.outputs.artifact-id }}
+      receipt: ${{ steps.measure.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Rebuild from source without any primary job inputs
+        id: measure
+        run: |
+          test "$(dpkg --print-architecture)" = "$ARCH"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I tools/prepare_inference.py --model
+          python3 -I tools/release.py --jobs 3 --smoke
+          python3 -I tools/reproducible.py dist --arch "$ARCH" --revision "$GITHUB_SHA" \
+            --run "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" --output build/rebuild.json
+          echo "receipt=$(sha256sum build/rebuild.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: transfer
+        with:
+          name: rebuild-${{ inputs.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/rebuild.json
+          if-no-files-found: error
+          retention-days: 7
+
   audit:
     needs: [container]
     runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
@@ -149,7 +178,7 @@ jobs:
           retention-days: 7
 
   verify:
-    needs: [container, audit, live]
+    needs: [container, audit, live, rebuild]
     outputs:
       artifact: ${{ steps.delivery.outputs.artifact-id }}
     runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
@@ -180,9 +209,18 @@ jobs:
           OBSERVATIONS_SHA: ${{ needs.live.outputs.observations }}
           GATEWAY_IMAGE: ${{ needs.live.outputs.image }}
         run: bash tools/joint_ci.sh verify
-      - name: Export exactly the original archive and evidence
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.rebuild.outputs.artifact }}
+          merge-multiple: true
+          path: build/independent
+      - name: Bind the independent measurement to the original delivery
+        env:
+          REBUILD_SHA: ${{ needs.rebuild.outputs.receipt }}
         run: |
+          echo "$REBUILD_SHA  build/independent/rebuild.json" | sha256sum -c -
           mkdir export
+          cp build/independent/rebuild.json export/
           cp -R build/evidence export/evidence
           cp "build/candidate-linux-$ARCH.tar.gz" "export/modelshield-linux-$ARCH.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

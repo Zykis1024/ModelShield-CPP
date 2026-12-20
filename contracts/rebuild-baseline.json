@@ -1,0 +1,73 @@
+{
+  "index_sha256": "618b42e549dd0c809be47375f4f4aca8df225d3e63c6d534cce08bcc3abb754b",
+  "revision": "cd22e51a04ddc89923448df55173f1b02165fb5a",
+  "run_attempt": "50574431336:1",
+  "targets": {
+    "amd64": {
+      "database": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.11_2026-12-19T00:16:55Z_1797661098.tar.zst?checksum=sha256%3Ab2273e712e655cf2df05338916610b14046281d97cbacafb5dad77f26f8c7c29",
+      "graph_sha256": "20c2ed351ebea5853014aca02dbd36b8112e68e893be9e7285d8939b6a144b5d",
+      "high": [
+        "CVE-2026-102010",
+        "CVE-2026-146837",
+        "CVE-2026-146838",
+        "CVE-2026-95619"
+      ],
+      "inference_sha256": "aed4d49acd8a9864e3f72f2429fac1ad3233fa6ce672edde6d1232cde14131be",
+      "packages": {
+        "libc6": "2.41-12+deb13u6",
+        "libgcc-s1": "14.2.0-19",
+        "libsodium23": "1.0.18-1+deb13u1",
+        "libssl3t64": "3.5.10-1~deb13u1",
+        "libstdc++6": "14.2.0-19",
+        "libzstd1": "1.5.7+dfsg-1+deb13u1",
+        "zlib1g": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+      },
+      "programs": {
+        "bin/modelshield-cli": {
+          "build_id": "9af0f3eb0af9afd4c1e4dbb6bcad7ea5908c6188",
+          "bytes": 239840,
+          "sha256": "a0fc1b8eb4a05b11bcd06f4826cc1a5acf682655e1b1b35682d0eb63c0a89641"
+        },
+        "bin/modelshield-server": {
+          "build_id": "3e2e60a828c8baf7ee8f95b731bdfbe63a0d5372",
+          "bytes": 6633016,
+          "sha256": "6abdbaf2442efc001e55b81f57a23893949bd4c4357506c4876890c30beba20b"
+        }
+      },
+      "runtime_bytes": 20683242
+    },
+    "arm64": {
+      "database": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.11_2026-12-19T00:16:55Z_1797661098.tar.zst?checksum=sha256%3Ab2273e712e655cf2df05338916610b14046281d97cbacafb5dad77f26f8c7c29",
+      "graph_sha256": "943fa4efd2e5c4148de7bac618357349cc20f1438adfbdc15eb2380a41505350",
+      "high": [
+        "CVE-2026-102010",
+        "CVE-2026-146837",
+        "CVE-2026-146838",
+        "CVE-2026-95619"
+      ],
+      "inference_sha256": "aed4d49acd8a9864e3f72f2429fac1ad3233fa6ce672edde6d1232cde14131be",
+      "packages": {
+        "libc6": "2.41-12+deb13u6",
+        "libgcc-s1": "14.2.0-19",
+        "libsodium23": "1.0.18-1+deb13u1",
+        "libssl3t64": "3.5.10-1~deb13u1",
+        "libstdc++6": "14.2.0-19",
+        "libzstd1": "1.5.7+dfsg-1+deb13u1",
+        "zlib1g": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+      },
+      "programs": {
+        "bin/modelshield-cli": {
+          "build_id": "2bd4ca8f4d4a4dc2dcf65315242959a841cee8cd",
+          "bytes": 198728,
+          "sha256": "c9bd35f1ce453ddd498ae6aab266f67a2127572a13102f47965f0bdcc30b54af"
+        },
+        "bin/modelshield-server": {
+          "build_id": "65a7e8de0ce295d057f3bb329e2edda6b38e79db",
+          "bytes": 5575984,
+          "sha256": "f6fe43b13070c34218b456517df4cbeef28b601648ce9027b60861089da4eb8f"
+        }
+      },
+      "runtime_bytes": 18461650
+    }
+  }
+}

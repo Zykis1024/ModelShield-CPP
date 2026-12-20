@@ -101,6 +101,7 @@ jobs:
           /usr/bin/python3 -I tests/supply_chain.py
           /usr/bin/python3 -I tests/remediation.py
           /usr/bin/python3 -I tests/dependency_graph.py
+          /usr/bin/python3 -I tests/reproducible.py
           /usr/bin/python3 -I tests/binaryguard_contract.py --replay | cmp - experiments/phase-10/simulation.json
 
   inference:
@@ -190,7 +191,7 @@ jobs:
     needs: assemble
     if: >-
       github.repository == 'Zykis1024/ModelShield-CPP' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/release-reachability') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/release-reproducibility') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
