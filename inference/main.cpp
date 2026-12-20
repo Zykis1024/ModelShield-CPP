@@ -99,6 +99,7 @@ void run(int argc, char** argv, LoadReport& report) {
         else if (flag == "--threads") opt.threads = number(next(), 1, 32);
         else if (flag == "--ctx") opt.context = number(next(), 64, 8192);
         else if (flag == "--max-tokens") opt.max_tokens = number(next(), 1, 8191);
+        else if (flag == "--batch") opt.batch_tokens = number(next(), 32, 2048);
         else if (flag == "--repeat") repeat = number(next(), 1, 100);
         else throw InferenceError("unknown_option");
     }
@@ -126,7 +127,7 @@ void run(int argc, char** argv, LoadReport& report) {
         const double load = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
         Json ready{{"event", "ready"}, {"loader", loader}, {"revision", LLAMA_REVISION},
               {"load_ms", load}, {"parameters", model.parameters()}, {"trained_context", model.trained_context()},
-              {"threads", opt.threads}, {"ctx", opt.context}, {"max_tokens", opt.max_tokens},
+              {"batch", opt.batch_tokens}, {"threads", opt.threads}, {"ctx", opt.context}, {"max_tokens", opt.max_tokens},
               {"peak_rss_mib", peak_mib()}};
         if (sealed) {
             ready["manifest_ms"] = report.manifest_ms;
@@ -150,6 +151,9 @@ void run(int argc, char** argv, LoadReport& report) {
                 emit({{"event", "completion"}, {"index", index++}, {"text", r.text},
                       {"finish_reason", r.finish_reason}, {"prompt_tokens", r.prompt_tokens},
                       {"generated_tokens", r.generated_tokens}, {"initial_kv_position", r.initial_kv_position},
+                      {"ctx_capacity", r.context_capacity}, {"batch_capacity", r.batch_capacity},
+                      {"microbatch_capacity", r.microbatch_capacity}, {"final_kv_position", r.final_kv_position},
+                      {"prefill_calls", r.prefill_calls}, {"decode_calls", r.decode_calls},
                       {"template_ms", r.template_ms}, {"tokenize_ms", r.tokenize_ms},
                       {"context_ms", r.context_ms}, {"prefill_ms", r.prefill_ms}, {"first_token_ms", ttft},
                       {"decode_ms", r.decode_ms}, {"tokens_per_second", rate},
@@ -169,7 +173,7 @@ int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-infer INPUT --prompt TEXT [--prompt TEXT ...] "
                      "[--loader path|handle|sealed] [--system TEXT] [--turn USER ASSISTANT] "
-                     "[--ctx N] [--threads N] [--max-tokens N] [--repeat N]\n"
+                     "[--batch N] [--ctx N] [--threads N] [--max-tokens N] [--repeat N]\n"
                      "sealed requires --public-key FILE --data-key FILE (--scratch DIR | --scratch-mode memfd) "
                      "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE]] [--max-mib N] [--payload-sha256 HEX]\n";
         return 0;

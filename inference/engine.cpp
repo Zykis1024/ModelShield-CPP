@@ -153,6 +153,7 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
     const auto start = Clock::now();
     opt.checkpoint();
     if (opt.context < 64 || opt.context > std::min(8192, trained_context()) ||
+        opt.batch_tokens < 32 || opt.batch_tokens > 2048 ||
         opt.threads < 1 || opt.threads > 32 || opt.max_tokens < 1 || opt.max_tokens >= opt.context) {
         throw InferenceError("invalid_options");
     }
@@ -178,7 +179,7 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
     // Context, KV state, batch and sampler are never shared between requests.
     auto params = llama_context_default_params();
     params.n_ctx = static_cast<unsigned>(opt.context);
-    params.n_batch = std::min(512u, params.n_ctx);
+    params.n_batch = std::min(static_cast<unsigned>(opt.batch_tokens), params.n_ctx);
     params.n_ubatch = params.n_batch;
     params.n_threads = opt.threads;
     params.n_threads_batch = opt.threads;
@@ -215,12 +216,16 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
         result.context_ms = elapsed(tokenized, ready);
         int position = 0;
         const int capacity = static_cast<int>(llama_n_batch(ctx.get()));
+        result.context_capacity = static_cast<int>(llama_n_ctx(ctx.get()));
+        result.batch_capacity = capacity;
+        result.microbatch_capacity = static_cast<int>(llama_n_ubatch(ctx.get()));
         if (capacity <= 0) {
             throw InferenceError("invalid_batch_capacity");
         }
         while (position < count) {
             const int n = std::min(capacity, count - position);
             evaluate(ctx.get(), batch.get(), tokens.data() + position, n, position, opt);
+            ++result.prefill_calls;
             position += n;
         }
         result.prefill_ms = elapsed(ready);
@@ -244,8 +249,10 @@ Completion RawModel::generate(const std::vector<ChatMessage>& messages, Generati
             ids.push_back(id);
             if (i + 1 < opt.max_tokens) {
                 evaluate(ctx.get(), batch.get(), &id, 1, position++, opt);
+                ++result.decode_calls;
             }
         }
+        result.final_kv_position = llama_memory_seq_pos_max(llama_get_memory(ctx.get()), 0);
         result.generated_tokens = static_cast<int>(ids.size());
         result.decode_ms = elapsed(first, last);
         result.text = detokenize(vocab, ids);

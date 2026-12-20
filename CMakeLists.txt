@@ -69,6 +69,9 @@ if(BUILD_TESTING)
     add_test(NAME package.manifest COMMAND manifest_tests)
 
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME benchmark.context_profile COMMAND "${Python3_EXECUTABLE}" -I
+        "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/context_profile.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/experiments/phase-25/cpu.json")
     add_test(NAME benchmark.load_replay COMMAND "${Python3_EXECUTABLE}" -I
         "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/load_compare.py" --replay
         "${CMAKE_CURRENT_SOURCE_DIR}/experiments/phase-22/apple-arm64.json")

@@ -33,6 +33,8 @@ struct GenerationOptions {
     // Keep its result latched for the next caller-thread checkpoint.
     std::function<bool()> cpu_cancelled{};
 
+    int batch_tokens = 512;
+
     void checkpoint() const {
         if (std::chrono::steady_clock::now() >= deadline) {
             throw InferenceError("generation_timeout");
@@ -56,6 +58,12 @@ struct Completion {
     double first_token_ms = 0;
     double decode_ms = 0;
     double total_ms = 0;
+    int context_capacity = 0;
+    int batch_capacity = 0;
+    int microbatch_capacity = 0;
+    int prefill_calls = 0;
+    int decode_calls = 0;
+    int final_kv_position = -1;
 };
 
 // Raw, local, decoder-only GGUF baseline. One model, fresh context per call.
