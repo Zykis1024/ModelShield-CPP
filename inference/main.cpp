@@ -81,6 +81,10 @@ void run(int argc, char** argv, LoadReport& report) {
         else if (flag == "--recovery-file") policy.recovery_file = next();
         else if (flag == "--data-key") policy.data_key = next();
         else if (flag == "--scratch") policy.scratch_directory = next();
+        else if (flag == "--scratch-mode") {
+            if (std::string_view(next()) != "memfd") throw InferenceError("invalid_scratch_mode");
+            policy.scratch_mode = ScratchMode::sealed_memfd;
+        }
         else if (flag == "--model-id") policy.expected.model_id = next();
         else if (flag == "--model-version") policy.expected.model_version = next();
         else if (flag == "--payload-sha256") policy.payload_sha256 = next();
@@ -100,13 +104,15 @@ void run(int argc, char** argv, LoadReport& report) {
     }
     const bool sealed = loader == "sealed";
     if (!sealed && (policy.trust_store || policy.recovery_file || settings.contains("--public-key") || settings.contains("--data-key") ||
-        settings.contains("--scratch") || settings.contains("--model-id") ||
+        settings.contains("--scratch-mode") || settings.contains("--scratch") || settings.contains("--model-id") ||
         settings.contains("--model-version") || settings.contains("--payload-sha256") ||
         settings.contains("--max-mib"))) {
         throw InferenceError("invalid_options");
     }
     if (sealed && (policy.trusted_public_key.empty() || policy.data_key.empty() ||
-        policy.scratch_directory.empty() || policy.expected.model_id.empty() ||
+        (policy.scratch_mode == ScratchMode::private_file
+            ? policy.scratch_directory.empty() : settings.contains("--scratch")) ||
+        policy.expected.model_id.empty() ||
         policy.expected.model_version.empty())) {
         throw InferenceError("missing_load_policy");
     }
@@ -164,7 +170,7 @@ int main(int argc, char** argv) {
         std::cout << "modelshield-infer INPUT --prompt TEXT [--prompt TEXT ...] "
                      "[--loader path|handle|sealed] [--system TEXT] [--turn USER ASSISTANT] "
                      "[--ctx N] [--threads N] [--max-tokens N] [--repeat N]\n"
-                     "sealed requires --public-key FILE --data-key FILE --scratch DIR "
+                     "sealed requires --public-key FILE --data-key FILE (--scratch DIR | --scratch-mode memfd) "
                      "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE]] [--max-mib N] [--payload-sha256 HEX]\n";
         return 0;
     }

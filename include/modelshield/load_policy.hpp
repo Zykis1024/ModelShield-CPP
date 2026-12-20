@@ -3,6 +3,8 @@
 #include "modelshield/sealed.hpp"
 
 namespace modelshield {
+enum class ScratchMode { private_file, sealed_memfd };
+
 // Supplied by deployment configuration, never taken from a package or prompt.
 struct LoadPolicy {
     std::filesystem::path trusted_public_key;
@@ -19,5 +21,6 @@ struct LoadPolicy {
     // Promotion compares both pins twice, including under the final store lock.
     std::optional<std::string> expected_state = std::nullopt;
     std::optional<std::string> expected_manifest = std::nullopt;
+    ScratchMode scratch_mode = ScratchMode::private_file;
 };
 }  // namespace modelshield

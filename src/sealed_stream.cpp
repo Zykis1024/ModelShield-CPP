@@ -152,6 +152,7 @@ FileInfo encrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
         }
         write_exact(output, stream->cipher.data(), n + overhead);
         hash.add(stream->cipher.data(), n + overhead);
+        sodium_memzero(stream->plain.data(), n);
         left -= n;
     }
     require_eof(input);
@@ -186,6 +187,7 @@ void decrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
         if (output) {
             write_exact(output, stream->plain.data(), n);
         }
+        sodium_memzero(stream->plain.data(), n);
         left -= n;
     }
     require_eof(input);

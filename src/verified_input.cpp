@@ -4,6 +4,9 @@
 #include <fcntl.h>
 #include <openssl/rand.h>
 #include <sys/stat.h>
+#ifdef __linux__
+#include <sys/mman.h>
+#endif
 #include <unistd.h>
 
 #include <array>
@@ -25,7 +28,23 @@ std::string unique_name() {
 }
 }  // namespace
 
-InputFile private_scratch(const std::filesystem::path& directory) {
+InputFile private_scratch(const LoadPolicy& policy) {
+    const auto& directory = policy.scratch_directory;
+    if (policy.scratch_mode == ScratchMode::sealed_memfd) {
+        if (!directory.empty()) throw PackageError("invalid_scratch_policy");
+#ifdef __linux__
+        Descriptor fd(memfd_create("modelshield", MFD_CLOEXEC | MFD_ALLOW_SEALING));
+        if (fd.get() < 0 || fchmod(fd.get(), 0600) != 0) throw PackageError("memfd_unavailable");
+        auto file = fd.stream("w+b");
+        if (!file || std::setvbuf(file.get(), nullptr, _IONBF, 0) != 0) {
+            throw PackageError("scratch_create_failed");
+        }
+        return file;
+#else
+        throw PackageError("memfd_unavailable");
+#endif
+    }
+    if (policy.scratch_mode != ScratchMode::private_file) throw PackageError("invalid_scratch_policy");
     if (directory.empty() || directory.native().find('\0') != std::string::npos) {
         throw PackageError("invalid_scratch_directory");
     }
@@ -52,6 +71,21 @@ InputFile private_scratch(const std::filesystem::path& directory) {
         throw PackageError("scratch_create_failed");
     }
     return file;
+}
+
+void seal_scratch(std::FILE* file, ScratchMode mode) {
+    if (mode == ScratchMode::private_file) return;
+#ifdef __linux__
+    constexpr int required = F_SEAL_WRITE | F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL;
+    const int fd = fileno(file);
+    if (mode == ScratchMode::sealed_memfd && fcntl(fd, F_ADD_SEALS, required) == 0) {
+        const int actual = fcntl(fd, F_GET_SEALS);
+        if (actual >= 0 && (actual & required) == required) return;
+    }
+#else
+    (void)file;
+#endif
+    throw PackageError("scratch_seal_failed");
 }
 
 void VerifiedInput::close_checked() {

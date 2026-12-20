@@ -432,7 +432,7 @@ detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const
                 throw PackageError("payload_pin_mismatch");
             }
             check_trust(policy, release, false);
-            file = private_scratch(policy.scratch_directory);
+            file = private_scratch(policy);
             return file.get();
         }, times);
     // The signed ciphertext digest, final tag and EOF have all been checked.
@@ -442,6 +442,7 @@ detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const
         static_cast<std::uint64_t>(st.st_size) != pkg.plaintext_bytes) {
         throw PackageError("write_failed");
     }
+    seal_scratch(file.get(), policy.scratch_mode);
     if (std::fseek(file.get(), 0, SEEK_SET) != 0 || std::ftell(file.get()) != 0) {
         throw PackageError("scratch_rewind_failed");
     }
