@@ -129,6 +129,88 @@ def correlate(result, gateway, service, valid):
     result["generated"] = sum(e["status"] == "ok" for e in engine.values())
 
 
+
+# Run only in the private network peer. Pass the ephemeral credential over stdin.
+PROBE = r"""
+import http.client, json, sys, time
+phase, key = json.load(sys.stdin)
+
+def request(edge, path, body=None):
+    c = http.client.HTTPConnection("gateway" if edge else "modelshield",
+                                   8000 if edge else 8080, timeout=3)
+    try:
+        headers = {"Content-Type": "application/json"}
+        if edge and body:
+            headers["Authorization"] = "Bearer " + key
+        c.request("POST" if body else "GET", path, body, headers)
+        res = c.getresponse()
+        raw = res.read()
+        return res.status, raw.decode() if path == "/metrics" else json.loads(raw)
+    finally:
+        c.close()
+
+def expect(ok):
+    if not ok:
+        raise RuntimeError("runtime drill failed: " + phase)
+
+reason = {"before":"verified", "drift":"cpu", "restored":"cpu", "offline":"unreachable"}[phase]
+end = time.monotonic() + 10
+while True:
+    code, metrics = request(True, "/metrics")
+    expect(code == 200)
+    if 'securellm_runtime_state{reason="' + reason + '"} 1' in metrics.splitlines():
+        break
+    expect(time.monotonic() < end)
+    time.sleep(.2)
+result = dict(metric=reason)
+if phase != "offline":
+    code, state = request(False, "/runtimez")
+    expect(code == 200 and request(False, "/healthz") == (200, {"status":"live"}))
+    result.update(state=state, live=200)
+    code, ready = request(False, "/readyz")
+    result.update(ready=code, attempts=ready["attempts"])
+    if phase != "before":
+        body = json.dumps(dict(model="modelshield-local", max_tokens=1,
+                              messages=[dict(role="user",content="hello")]))
+        for edge, route in [(False,"direct"), (True,"gateway")]:
+            status, denial = request(edge, "/v1/chat/completions", body)
+            expect(status == 503 and denial["error"]["code"] == "runtime_untrusted")
+            result[route] = status
+        expect(request(False,"/readyz")[1] == ready)
+else:
+    expect(request(True, "/health")[0] == 200)
+print(json.dumps(result))
+"""
+
+
+def drill(ms, gw, network, tag, token, confined, compose, port):
+    def probe(phase):
+        raw = subprocess.check_output(
+            [*confined, "-i", "--network", network, tag, "python", "-I", "-c", PROBE],
+            input=json.dumps([phase, token]), text=True, timeout=25,
+        )
+        return json.loads(raw)
+
+    # Scope the mutation to the disposable, identity-checked Compose container.
+    before = probe("before")
+    capture("docker", "update", "--cpus", "1", ms)
+    try:
+        drift = probe("drift")
+    finally:
+        capture("docker", "update", "--cpus", "2", ms)
+    runtime_policy.inspect_container(inspect(ms))
+    restored = probe("restored")
+    compose("stop", "modelshield")
+    offline = probe("offline")
+    check(check_default(port, token), "mock route lost during outage")
+    denials = [e for e in logs(gw) if e.get("event_type") == "local_inference"
+               and e["outcome"] == "runtime_untrusted"]
+    check(len(denials) == len({e["request_id"] for e in denials}) == 2, "denial audit")
+    return dict(before=before, drift=drift, restored=restored, offline=offline,
+                audited=len(denials), mock=200)
+
+
+
 def exercise(dist, gateway, image, tag, work, pairs):
     lock = json.loads((ROOT / "inference/lock.json").read_text())["model"]
     weights = ROOT / "models" / lock["filename"]
@@ -254,6 +336,10 @@ def exercise(dist, gateway, image, tag, work, pairs):
                     timeout=1200,
                 )
             )
+            benchmark_log = logs(gw)
+            if valid:
+                result["watch"] = drill(ms, gw, network, tag, token, confined, compose,
+                                        int(publication.split(":")[1]))
             compose("stop")
             check(
                 all(inspect(c)["State"]["ExitCode"] == 0 for c in (gw, ms)),
@@ -271,7 +357,8 @@ def exercise(dist, gateway, image, tag, work, pairs):
             )
             result["mock_control"] = control
             result["isolation"] = runtime_policy.checkpoints(model_log)
-            correlate(result, gateway_log, model_log, valid)
+            result["transitions"] = [e for e in model_log if e.get("event") == "runtime_watch"]
+            correlate(result, benchmark_log, model_log, valid)
             return result
         finally:
             compose("down", "--timeout", "45")
@@ -284,6 +371,7 @@ def exercise(dist, gateway, image, tag, work, pairs):
     }
     (work / "pkg/manifest.sig").write_bytes(bytes(64))
     evidence["invalid"] = scenario(False)
+    runtime_policy.continuous(dict(evidence, pairs=pairs))
     return evidence
 
 

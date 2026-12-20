@@ -103,11 +103,41 @@ class Runtime(unittest.TestCase):
             path = Path(tmp)
             (path / "compose.yaml").write_bytes(policy.RECIPE.read_bytes())
             (path / "acceptance.json").write_text(json.dumps(self.report))
-            joint = {k: dict(isolation=self.events) for k in ("valid", "invalid")}
+            joint = self.joint()
             self.assertEqual(policy.report(path, joint)["architecture"], "arm64")
-            for key in joint:
+            for key in ("valid", "invalid"):
                 with self.assertRaisesRegex(Failure, "isolation_mismatch"):
                     policy.report(path, joint | {key: {}})
+
+    def joint(self):
+        initial = dict(event="runtime_watch", status="verified", reason="none", checks=1)
+        blocked = dict(status="quarantined", reason="cpu", checks=50)
+        closed = dict(metric="cpu", state=blocked, live=200, ready=503,
+                      attempts=69, direct=503, gateway=503)
+        watch = dict(before=dict(metric="verified", live=200, ready=200, attempts=69,
+                                 state=dict(status="verified", reason="none", checks=42)),
+                     drift=closed, restored=copy.deepcopy(closed),
+                     offline=dict(metric="unreachable"), audited=2, mock=200)
+        return dict(pairs=30, valid=dict(isolation=self.events, watch=watch, final=dict(attempts=69),
+                                         transitions=[initial, dict(blocked, event="runtime_watch")]),
+                    invalid=dict(isolation=self.events, transitions=[initial]))
+
+    def test_watch(self):
+        for field, value in (("checks", 42), ("checks", True), ("checks", 51), ("reason", "none")):
+            joint = self.joint()
+            joint["valid"]["watch"]["drift"]["state"][field] = value
+            with self.assertRaises(Failure):
+                policy.continuous(joint)
+        for phase in ("before", "drift", "restored", "offline", "audited", "mock"):
+            joint = self.joint()
+            joint["valid"]["watch"].pop(phase)
+            with self.assertRaises(Failure):
+                policy.continuous(joint)
+        for case in ("valid", "invalid"):
+            joint = self.joint()
+            joint[case]["transitions"].pop()
+            with self.assertRaises(Failure):
+                policy.continuous(joint)
 
     def test_timings(self):
         data = load(ROOT / "experiments/isolation/arm64.json")[0]

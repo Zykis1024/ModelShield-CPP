@@ -103,6 +103,8 @@ jobs:
           /usr/bin/python3 -I tests/dependency_graph.py
           /usr/bin/python3 -I tests/reproducible.py
           /usr/bin/python3 -I tests/isolation.py
+          c++ -std=c++20 -Wall -Wextra -Wconversion -Werror -pthread tests/runtime_watch.cpp -o /tmp/runtime-watch
+          /tmp/runtime-watch
           /usr/bin/python3 -I tests/binaryguard_contract.py --replay | cmp - experiments/phase-10/simulation.json
 
   inference:
@@ -192,7 +194,7 @@ jobs:
     needs: assemble
     if: >-
       github.repository == 'Zykis1024/ModelShield-CPP' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/release-isolation') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/release-runtime') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read

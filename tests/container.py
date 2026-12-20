@@ -140,6 +140,9 @@ def exercise(out, work, image):
             check(not any(t in log for t in ("rain forms", "data.key", "publisher.pem")), "sensitive log")
             events = [json.loads(line) for line in log.splitlines() if line.startswith("{")]
             row["isolation"] = runtime_policy.checkpoints(events)
+            watch = [e for e in events if e.get("event") == "runtime_watch"]
+            check(watch == [dict(event="runtime_watch", status="verified", checks=1, reason="none")],
+                  "missing initial runtime verification or unexpected quarantine")
             row["snapshots"] = [e for e in events if e.get("event") == "library_snapshot"]
             row["exit"] = after["ExitCode"]
             return row
