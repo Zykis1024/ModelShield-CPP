@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))
 from run import ROOT, capture, check, digest, exercise, inspect, verify
 from report import analyze
 import rollout
+import consensus
 
 
 def image_identity(ref, revision, arch):
@@ -63,7 +64,7 @@ def run(gateway, dist, revision, output):
         modelshield_image=image["local_image_id"], config_digest=image["config_digest"],
         architecture=arch, runtime_sha256=digest(dist / "runtime.tar"),
         pairs=lock["pairs"], binaryguard="pending",
-        harness={name: digest(HERE / name) for name in ("current.py", "run.py", "peer.py", "rollout.py")},
+        harness={name: digest(HERE / name) for name in ("current.py", "run.py", "peer.py", "rollout.py", "consensus.py")},
     )
     (ROOT / "build").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as work:
@@ -74,6 +75,10 @@ def run(gateway, dist, revision, output):
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as work:
         result["rollout"] = rollout.exercise(dist, gateway, image["local_image_id"], gateway_id, Path(work))
     identities()
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as work:
+        result["consensus"] = consensus.exercise(dist, gateway, image["local_image_id"], gateway_id, Path(work))
+    identities()
+    print(json.dumps(result["consensus"]["timings_ms"]))
     print(json.dumps(result["rollout"]["timings_ms"]))
     print(json.dumps(analyze(result)))
     output.parent.mkdir(parents=True, exist_ok=True)

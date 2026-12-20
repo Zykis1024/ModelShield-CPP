@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added a [three-member etcd drill](docs/consensus.md) with two gateways. The v8 index binds fenced promotion, global drain and partition recovery on each architecture.
+
 - Added [trusted rolling upgrades](docs/rolling-upgrades.md), read-only replica snapshots and conditional promotion. The v7 index binds the ordered recovery drill and its measurements.
 
 - Added [continuous runtime checks and quarantine](docs/isolation.md). The v6 index binds the live CPU drift and monitor interruption drill on both architectures. Use the matching revision for earlier evidence.

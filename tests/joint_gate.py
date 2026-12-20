@@ -106,6 +106,15 @@ def real(source, dist, archive):
         trace.write_text(json.dumps(forged))
         reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})),
                "rollout_routes")
+        for field, reason in (("expired", "consensus_fence"), ("one_held", "consensus_fence"),
+                              ("no_majority", "consensus_routes")):
+            forged = json.loads(original)
+            if field == "no_majority":
+                forged["consensus"]["requests"][8].update(http=200, result="v2")
+            else:
+                forged["consensus"]["decisions"][field] = True
+            trace.write_text(json.dumps(forged))
+            reject(gate.statement, Namespace(**(vars(args) | {"observations_sha": digest(trace)})), reason)
         trace.write_bytes(original)
         saved = files / "decision.json"
         raw = saved.read_bytes()
