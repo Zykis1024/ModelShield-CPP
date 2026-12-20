@@ -23,7 +23,7 @@ class Unavailable(Exception):
 
 
 class Controller:
-    def __init__(self, spec, side, hook=lambda *args: None):
+    def __init__(self, spec, side, hook=lambda *args: None, *, vault=None):
         self.root = Path(spec["root"])
         self.pool = SimpleNamespace(root=self.root, pki=self.root / "pki", front=spec["front"])
         self.side = side
@@ -37,6 +37,7 @@ class Controller:
         self.base = prefix + "identity/"
         self.leader, self.head = self.base + "leader", self.base + "head"
         self.hook = hook
+        self.vault = vault
         self.term = self.deadline = 0
 
     @contextmanager
@@ -137,6 +138,10 @@ class Controller:
                 return "standby"
             journal = Journal(self.root, self.scope)
             state = journal.load(digest, mod, confirm=self.confirm_log)
+            # Do not advance or retire a generation before its encrypted
+            # checkpoint reaches the optional independent recovery witness.
+            if self.vault is not None:
+                self.vault.archive(journal, digest, mod, confirm=self.confirm_log)
             if journal.rescued:
                 self.hook("repair", digest)
             issuer = Issuer.resume(self.pool, state)
