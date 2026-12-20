@@ -70,7 +70,7 @@ class Journal:
             publish(self.base / (digest + suffix), raw)
         return digest
 
-    def load(self, digest, mod):
+    def load(self, digest, mod, *, confirm=None):
         check(re.fullmatch("[a-f0-9]{64}", digest) and digest != EMPTY and
               type(mod) is int and mod > 0, "invalid identity head")
         seq, last, revision = self.open(b"floor", private(self.floor))
@@ -93,6 +93,10 @@ class Journal:
         state = self.open(b"state", good)
         check(type(state["seq"]) is int and state["seq"] == seq + int(not same)
               and (same or state["parent"] == last), "identity checkpoint fork")
+        # A locally authentic ciphertext is insufficient. Do not advance the
+        # witness or heal either copy until the controller confirms the log.
+        if confirm is not None:
+            check(confirm(state["seq"], digest, mod), "identity log mismatch")
         # A commit may have succeeded even if its acknowledgement never arrived.
         if not same:
             self.advance(state["seq"], digest, mod)

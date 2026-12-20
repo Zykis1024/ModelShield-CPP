@@ -1,5 +1,6 @@
 #include "trust.hpp"
 #include "manifest.hpp"
+#include "descriptor.hpp"
 
 #include <fcntl.h>
 #include <sys/file.h>
@@ -63,14 +64,6 @@ std::string fingerprint(const Bytes& bytes) {
     return digest({reinterpret_cast<const char*>(bytes.data()), bytes.size()});
 }
 
-struct Fd {
-    int fd;
-    explicit Fd(int value) : fd(value) {}
-    Fd(const Fd&) = delete;
-    Fd& operator=(const Fd&) = delete;
-    ~Fd() { if (fd >= 0) ::close(fd); }
-};
-
 void validate_path(const fs::path& path) {
     if (path.empty() || path.native().find('\0') != std::string::npos) {
         throw PackageError("invalid_trust_path");
@@ -79,17 +72,23 @@ void validate_path(const fs::path& path) {
 
 std::string read_file(int dir, const fs::path& path, bool state) {
     validate_path(path);
-    Fd file(openat(dir, path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
+    detail::Descriptor file(openat(dir, path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
     struct stat st{};
-    if (file.fd < 0 || fstat(file.fd, &st) || !S_ISREG(st.st_mode) || st.st_nlink != 1 ||
+    if (file.get() < 0 || fstat(file.get(), &st) || !S_ISREG(st.st_mode) || st.st_nlink != 1 ||
         st.st_size <= 0 || st.st_size > (state ? 32768 : 512) ||
         (state && (st.st_uid != geteuid() || (st.st_mode & 0777) != 0600))) {
         throw PackageError(state ? "trust_state_invalid" : "recovery_invalid");
     }
     std::string buffer(static_cast<std::size_t>(st.st_size), '\0');
     char extra;
-    if (::read(file.fd, buffer.data(), buffer.size()) != st.st_size ||
-        ::read(file.fd, &extra, 1) != 0) throw PackageError("trust_read_failed");
+    if (!detail::transfer_exact(buffer.size(), [&](std::size_t offset, std::size_t left) {
+            return ::read(file.get(), buffer.data() + offset, left);
+        })) throw PackageError("trust_read_failed");
+    ssize_t count;
+    do {
+        count = ::read(file.get(), &extra, 1);
+    } while (count < 0 && errno == EINTR);
+    if (count != 0) throw PackageError("trust_read_failed");
     return buffer;
 }
 
@@ -181,7 +180,7 @@ struct State {
 // Lock the stable directory inode, never the snapshot that rename replaces.
 // All decisions observe one generation. No lock is held across stream I/O.
 class Store {
-    Fd dir_;
+    detail::Descriptor dir_;
 public:
     explicit Store(const fs::path& path, bool frozen = false) : dir_([&] {
         validate_path(path);
@@ -189,16 +188,16 @@ public:
     }()) {
         struct stat st{};
         struct statvfs mount{};
-        if (dir_.fd < 0 || fstat(dir_.fd, &st) || st.st_uid != geteuid() ||
+        if (dir_.get() < 0 || fstat(dir_.get(), &st) || st.st_uid != geteuid() ||
             (st.st_mode & 0777) != 0700 ||
-            (frozen ? (fstatvfs(dir_.fd, &mount) || !(mount.f_flag & ST_RDONLY))
-                    : flock(dir_.fd, LOCK_EX) != 0)) {
+            (frozen ? (fstatvfs(dir_.get(), &mount) || !(mount.f_flag & ST_RDONLY))
+                    : flock(dir_.get(), LOCK_EX) != 0)) {
             throw PackageError("trust_store_unavailable");
         }
     }
 
     State read() const {
-        return State::parse(read_file(dir_.fd, filename, true));
+        return State::parse(read_file(dir_.get(), filename, true));
     }
 
     void save(State& state) const {
@@ -208,13 +207,15 @@ public:
         ++state.revision;
         const auto body = state.encode();
         const auto data = body + "checksum " + digest(body) + "\n";
-        const int d = dir_.fd;
+        const int d = dir_.get();
         // A crashed writer may have left an uncommitted temporary file.
         if (unlinkat(d, pending, 0) && errno != ENOENT) throw PackageError("trust_write_failed");
-        Fd tmp(openat(d, pending, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
-        if (tmp.fd < 0 || fchmod(tmp.fd, 0600) ||
-            write(tmp.fd, data.data(), data.size()) != static_cast<ssize_t>(data.size()) ||
-            fsync(tmp.fd) || renameat(d, pending, d, filename) || fsync(d)) {
+        detail::Descriptor tmp(openat(d, pending, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
+        if (tmp.get() < 0 || fchmod(tmp.get(), 0600) ||
+            !detail::transfer_exact(data.size(), [&](std::size_t offset, std::size_t left) {
+                return ::write(tmp.get(), data.data() + offset, left);
+            }) ||
+            fsync(tmp.get()) || renameat(d, pending, d, filename) || fsync(d)) {
             throw PackageError("trust_write_failed");
         }
     }

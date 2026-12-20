@@ -88,6 +88,31 @@ class Recovery(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.j.write({"seq": "a"*LIMIT})
 
+    def test_unconfirmed_log_does_not_heal_or_advance(self):
+        actor = Controller(dict(root=str(self.root), front="edge", prefix="/test/",
+                                clients={"west":"client"}, cluster="123", epoch=7), "west")
+        actor.term = 12
+        original = private(self.j.floor)
+        damaged = self.j.base / (self.next + ".primary")
+        damaged.write_bytes(b"bad")
+        def rejected(rules, puts):
+            log = actor.base + "log/2"
+            for rule in (("create", actor.leader, 12), ("value", actor.leader, "west"),
+                         ("mod", actor.head, 15), ("value", actor.head, self.next),
+                         ("mod", log, 15), ("value", log, self.next)):
+                self.assertIn(rule, rules)
+            return 0
+        actor.txn = rejected
+        with self.assertRaisesRegex(ValueError, "log mismatch"):
+            self.j.load(self.next, 15, confirm=actor.confirm_log)
+        self.assertEqual(private(self.j.floor), original)
+        self.assertEqual(private(damaged), b"bad")
+        self.assertFalse(self.j.rescued)
+        actor.txn = lambda rules, puts: 16
+        self.j.load(self.next, 15, confirm=actor.confirm_log)
+        self.assertTrue(self.j.rescued)
+        self.assertNotEqual(private(self.j.floor), original)
+
     def test_commit_not_confirmed(self):
         actor = Controller(dict(root=str(self.root), front="edge", prefix="/test/",
                                 clients={"west":"client"}, cluster="123", epoch=7), "west")

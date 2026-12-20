@@ -2,7 +2,7 @@
 #include "manifest.hpp"
 #include "signature.hpp"
 #include "sealed_stream.hpp"
-#include "file.hpp"
+#include "descriptor.hpp"
 #include "verified_input.hpp"
 #include "trust.hpp"
 
@@ -41,9 +41,8 @@ InputFile stream(int fd, const char* mode) {
     if (fd < 0) {
         throw PackageError("open_failed");
     }
-    InputFile file{fdopen(fd, mode)};
+    auto file = detail::Descriptor(fd).stream(mode);
     if (!file) {
-        close(fd);
         throw PackageError("open_failed");
     }
     return file;
@@ -198,15 +197,15 @@ Directory open_package(fs::path root, Layout layout) {
     if (!root.has_filename()) {
         root = root.parent_path();
     }
-    const int fd = open(root.c_str(), O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    if (fd < 0) {
+    detail::Descriptor fd(open(root.c_str(), O_DIRECTORY | O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
+    if (fd.get() < 0) {
         throw PackageError("invalid_directory");
     }
-    Directory dir(fdopendir(fd));
+    Directory dir(fdopendir(fd.get()));
     if (!dir) {
-        close(fd);
         throw PackageError("invalid_directory");
     }
+    fd.release();
     bool manifest = false;
     bool weights = false;
     bool signature = false;
