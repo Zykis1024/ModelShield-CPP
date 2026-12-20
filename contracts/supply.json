@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "gateway_revision": "d6bdccaa3d26559385ea9cae40c989235bce16d4",
+  "gateway_revision": "f3f122d1e077f1af7402e911145875d1d32e3bcd",
   "gateway_lock": "96ca649f1c055c00b9befab3963659acb59a674cab86576349d3fa22240b47f5",
   "gateway_licenses": "5cc559e63cbfc0b22349470aa4298a900b70386514d60514b32d95377fcc37d5",
   "python": {
