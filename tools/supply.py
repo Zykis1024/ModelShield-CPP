@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reachability
 import remediation
 from guard_contract import fields, hex_id, load, require
 from inventory import POLICY, bom
@@ -133,7 +134,11 @@ def replay(directory, arch, revision, attempt):
                 static_sha=record["static_receipt_sha256"],
                 gateway_image=record["gateway_image"], observations_sha=record["observations_sha256"],
             ))
-            return record, bom(dist, record)
+            graph = reachability.analyze(dist, evidence / "final/report.json")
+            graph.update(archive_sha256=record["archive_sha256"], run_attempt=attempt)
+            inventory = bom(dist, record)
+            inventory["dependencies"] = reachability.dependencies(graph)
+            return record, inventory, graph
         finally:
             for folder in (dist, dist / "bin", dist / "licenses"):
                 if folder.is_dir():
@@ -152,7 +157,7 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
         risk = directory / "risk.json"
         if scanner:
             file_set(directory, expected)
-        decision, inventory = replay(directory, arch, revision, attempt)
+        decision, inventory, graph = replay(directory, arch, revision, attempt)
         if scanner:
             dump(sbom, inventory)
             result = subprocess.run([scanner, "sbom:" + str(sbom), "--distro", "debian:13",
@@ -165,6 +170,7 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
         when = datetime.now(timezone.utc) if fresh else scanned
         blockers = blockers_for(scan["findings"], load(POLICY)[0]["exceptions"], when)
         reports, valid = remediation.derive(arch, inventory, scan, decision, blockers, scanned, when)
+        reachability.annotate(reports, graph)
         for name, data in reports.items():
             if scanner:
                 dump(directory / name, data)
@@ -178,7 +184,8 @@ def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
             "policy": outcome, "gateway_image": decision["gateway_image"],
             "modelshield_image": decision["modelshield_image"],
         }
-    return {"schema": 2, "baseline_index_sha256": remediation.INDEX_SHA,
+    return {"schema": 3, "footprint_sha256": digest(reachability.BASELINE),
+            "baseline_index_sha256": remediation.INDEX_SHA,
             "review_sha256": digest(remediation.REVIEW), "repository": REPO, "revision": revision, "ref": ref,
             "run_attempt": attempt, "policy_sha256": digest(POLICY), "targets": targets,
             "status": "eligible" if all(t["policy"]["status"] == "eligible"

@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [ELF dependency paths, native loader snapshots and release size comparisons](docs/reachability.md). The v3 index binds these records to both signed archives. Earlier candidates require their original verifier.
+
 - Migrated the Linux candidate to Debian 13. [OpenVEX and SBOM change records](docs/remediation.md) bind the earlier signed baseline to each new candidate. The v2 index requires the verifier from the matching revision.
 
 - Added [native AMD64 and ARM64 verification](docs/supply-chain.md), CycloneDX inventories, dependency policy, GitHub build provenance and an offline verifier for the original archives.

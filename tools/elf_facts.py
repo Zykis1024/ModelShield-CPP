@@ -3,6 +3,7 @@
 import hashlib
 import re
 import subprocess
+from pathlib import Path
 
 
 def inspect(path):
@@ -40,13 +41,29 @@ def inspect(path):
 
 def compile_inventory(out):
     text = subprocess.check_output(["ninja", "-C", out, "-t", "deps"], text=True, timeout=30)
+    return parse_deps(text)
+
+
+def parse_deps(text):
     objects = {}
+    links = {}
     for block in text.strip().split("\n\n"):
         lines = block.splitlines()
-        match = re.fullmatch(r"(.+\.o): #deps (\d+), .* \(VALID\)", lines[0])
+        match = re.fullmatch(r"(.+): #deps (\d+), deps mtime \d+ \(VALID\)", lines[0])
         if not match or int(match[2]) != len(lines) - 1 or match[1] in objects:
             raise ValueError("invalid Ninja dependency log")
-        objects[match[1]] = sorted(line.strip() for line in lines[1:])
+        target = match[1]
+        inputs = sorted(line.strip() for line in lines[1:])
+        if not inputs or not all(inputs):
+            raise ValueError("missing Ninja inputs")
+        if target in ("modelshield-cli", "modelshield-server") and target not in links:
+            links[target] = inputs
+        elif target.endswith(".o"):
+            objects[target] = inputs
+        else:
+            raise ValueError("unexpected Ninja target")
+    if len(links) != 2:
+        raise ValueError("incomplete link records")
     if not all(any(target in obj for obj in objects) for target in
                ("modelshield-cli.dir", "modelshield-server.dir", "llama.dir", "ggml")):
         raise ValueError("missing build target coverage")
@@ -57,5 +74,10 @@ def compile_inventory(out):
         for header in paths:
             graph.update(f"{obj}\0{header}\0".encode())
         pbds += any("/ext/pb_ds/" in name for name in paths)
-    return {"objects": len(objects), "edges": sum(map(len, objects.values())),
+    archives = {}
+    for target, paths in sorted(links.items()):
+        archives[target] = sorted(Path(p).name for p in paths if p.endswith(".a"))
+        for item in paths:
+            graph.update(f"{target}\0{item}\0".encode())
+    return {"archives": archives, "objects": len(objects), "edges": sum(map(len, objects.values())),
             "pbds_objects": pbds, "sha256": graph.hexdigest()}

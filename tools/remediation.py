@@ -7,7 +7,7 @@ from guard_contract import ROOT, fields, load, require
 REVIEW = ROOT / "contracts/vex/review.json"
 BASELINE = REVIEW.parent / "baseline"
 INDEX_SHA = "bbb006faff3d419fc15d006cb97790ec999e507053d24abefc0b26416d14b74d"
-OUTPUTS = {"openvex.json", "remediation.json"}
+OUTPUTS = {"openvex.json", "remediation.json", "reachability.json"}
 TRACKER = "https://security-tracker.debian.org/tracker/"
 PROJECT = "https://github.com/Zykis1024/ModelShield-CPP"
 SUCCESSORS = {"glibc": "glibc", "openssl": "openssl", "gcc-12": "gcc-14"}

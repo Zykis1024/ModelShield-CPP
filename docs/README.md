@@ -12,6 +12,7 @@
 | Protect a release · 加载策略 | [Trust boundaries](guide.md#trust-boundaries) · [SDK 接入](phase-5-report.md) | [Policy](../include/modelshield/load_policy.hpp) · [Loader](../inference/secure_model.cpp) |
 | Send a request · 本地推理 | [HTTP v1](../contracts/http/v1/README.md) · [Example](../contracts/http/v1/request.json) | [Server](../server/service.cpp) · [Tests](../tests/http_service.py) |
 | Reproduce measurements · 复算性能 | [Method](phase-7-report.md) · [Dashboard](../experiments/phase-7/dashboard.svg) | [Observations](../experiments/phase-7/observations.jsonl) · [Replay](../benchmarks/acceptance.py) |
+| Trace runtime libraries · 运行时依赖 | [Graph and measurements](reachability.md) | [Analyzer](../tools/reachability.py) · [Tests](../tests/dependency_graph.py) |
 | Track dependency risk · 依赖治理 | [VEX and SBOM changes](remediation.md) | [Review](../contracts/vex/review.json) · [Tests](../tests/remediation.py) |
 | Verify provenance · 验证来源 | [Offline verification](supply-chain.md) · [Joint gate](joint-release.md) | [Verifier](../tools/verify_supply.py) · [Tests](../tests/supply_chain.py) |
 | Check a build · 交付验证 | [Container](phase-8-report.md) · [BinaryGuard v1](../contracts/binaryguard/v1/README.md) | [Release](../tools/release.py) · [Gate](../tools/release_gate.py) |
