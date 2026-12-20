@@ -113,6 +113,13 @@ target_include_directories(modelshield_http SYSTEM PUBLIC "${vendor_dir}")
 find_package(OpenSSL 3 REQUIRED COMPONENTS SSL Crypto)
 target_compile_definitions(modelshield_http PUBLIC CPPHTTPLIB_OPENSSL_SUPPORT)
 target_link_libraries(modelshield_http PUBLIC OpenSSL::SSL OpenSSL::Crypto PRIVATE Threads::Threads)
+if(APPLE)
+    # cpp-httplib consults the system trust store even when using OpenSSL.
+    find_library(MODELSHIELD_SECURITY Security REQUIRED)
+    find_library(MODELSHIELD_COREFOUNDATION CoreFoundation REQUIRED)
+    target_link_libraries(modelshield_http PRIVATE
+        "${MODELSHIELD_SECURITY}" "${MODELSHIELD_COREFOUNDATION}")
+endif()
 
 add_library(modelshield_service STATIC "${server_dir}/service.cpp")
 target_compile_features(modelshield_service PUBLIC cxx_std_20)

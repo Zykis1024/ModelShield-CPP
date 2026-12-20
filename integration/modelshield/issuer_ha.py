@@ -81,6 +81,14 @@ class Controller:
     def guard(self, mod):
         return self.txn(self.authority(mod), [f"put {self.base}fence {self.side}"])
 
+    def confirm_log(self, seq, digest, mod):
+        # Bind this log entry and head to the same transaction and leader term.
+        # One compare failure (including expiry) must leave local storage alone.
+        log = self.base + "log/" + str(seq)
+        checks = [*self.authority(mod), ("value", self.head, digest),
+                  ("mod", log, mod), ("value", log, digest)]
+        return self.txn(checks, [f"put {self.base}fence {self.side}"])
+
     def campaign(self, mod):
         if not self.term and self.read(self.leader)[1]:
             return False
@@ -128,9 +136,7 @@ class Controller:
             if not self.campaign(mod):
                 return "standby"
             journal = Journal(self.root, self.scope)
-            state = journal.load(digest, mod)
-            check(self.read(self.base + "log/" + str(state["seq"])) == (digest, mod),
-                  "identity log mismatch")
+            state = journal.load(digest, mod, confirm=self.confirm_log)
             if journal.rescued:
                 self.hook("repair", digest)
             issuer = Issuer.resume(self.pool, state)
