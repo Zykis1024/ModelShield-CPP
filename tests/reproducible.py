@@ -30,6 +30,17 @@ class Rebuild(unittest.TestCase):
         self.receipt = dict(schema=1, run_attempt="10:1", job="rebuild",
                             measurement=copy.deepcopy(self.primary), apt={})
 
+    def test_cpu_profile(self):
+        for arch, switch in (("amd64", "ON"), ("arm64", "OFF")):
+            options = {k: switch for k in ("GGML_AVX", "GGML_AVX2", "GGML_BMI2",
+                                           "GGML_SSE42", "GGML_FMA", "GGML_F16C")}
+            flags = options | {"GGML_NATIVE": "OFF"}
+            repro.reachability.cpu_profile(arch, flags)
+            for name in flags:
+                wrong = flags | {name: "OFF" if flags[name] == "ON" else "ON"}
+                with self.assertRaisesRegex(Failure, "cpu_profile"):
+                    repro.reachability.cpu_profile(arch, wrong)
+
     def test_gnu_note(self):
         self.assertEqual(repro.build_id(elf()), "78"*20)
 

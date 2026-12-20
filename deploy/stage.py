@@ -115,7 +115,7 @@ def main(revision, version, base):
     evidence = dict(schema=2, toolchain=toolchain, revision=revision, architecture=common["architecture"],
                     compile=elf_facts.compile_inventory(OUT), elf=facts)
     (DIST / "build-evidence.json").write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n")
-    cache = dict(re.findall(r"^(CMAKE_\w+_FLAGS_RELEASE|CMAKE_EXE_LINKER_FLAGS|GGML_NATIVE):\w+=(.*)$",
+    cache = dict(re.findall(r"^(CMAKE_\w+_FLAGS_RELEASE|CMAKE_EXE_LINKER_FLAGS|GGML_(?:NATIVE|AVX2?|BMI2|SSE42|F16C|FMA)):\w+=(.*)$",
                             (OUT / "CMakeCache.txt").read_text(), re.M))
     result = dict(schema=1, **common, binaryguard="pending", artifacts=programs,
                   runtime=[metadata(p, ROOTFS) for p in sorted(ROOTFS.rglob("*")) if p.is_file()],

@@ -16,6 +16,10 @@ Two independent GitHub-hosted jobs per architecture build the same commit withou
 
 按同一架构比较。时间戳、目录元数据、层压缩、Docker 配置及镜像 ID、归档封装和签名不要求跨构建逐字节一致。原始交付仍按完整归档摘要、镜像身份和签名检查。根文件树摘要对路径及文件属性组成的 JSON 按键排序后计算。推理只覆盖固定测试输入。两个任务都依赖同一套工具链，无法排除共同的构建环境风险。
 
+### CPU 兼容范围
+
+固定构建时间会影响锁定版 ggml 的默认 x86 指令开关。AMD64 镜像沿用[上次构建](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50574431336/job/156053550097)的 SSE4.2、F16C、FMA、BMI2、AVX 和 AVX2，部署前需要确认宿主支持。ARM64 关闭这六项。两端都禁用 GGML_NATIVE。门禁从 CMake 缓存复核七个开关，避免两次构建一致却同时偏离原有配置。
+
 ## 如何核验
 
 1. 先执行[离线验签](supply-chain.md)。使用产生该候选的同一版验证器。v4 索引绑定两端的 `rebuild.json`、`reproducibility.json` 及[对照表](../contracts/rebuild-baseline.json)。对照表从 [Phase 11 已验签归档](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50574431336)提取，依据索引中的文件摘要核对。
