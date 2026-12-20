@@ -1,6 +1,6 @@
 # 控制面身份、权限与证书轮换
 
-[Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/fe073e2230c719ee48cf5dbdd82e876afac05427/docs/modelshield.md) · [Issuance and drill](../integration/modelshield/identity.py) · [Release verifier](../tools/runtime_policy.py)
+[Gateway implementation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/b7526f62aeeebefeba4d127fcf27ba587b904831/docs/modelshield.md) · [Issuance and drill](../integration/modelshield/identity.py) · [Release verifier](../tools/runtime_policy.py)
 
 The control plane uses TLS 1.3 with client certificates. A broker can reserve inference slots but cannot publish models. The lab rotates both ends of a live admission channel, rejects a revoked client on its original connection and checks that the model revision stays fixed.
 
@@ -8,7 +8,7 @@ The control plane uses TLS 1.3 with client certificates. A broker can reserve in
 
 | 通道 | 验证方式 | 授权范围 |
 | --- | --- | --- |
-| 网关到本侧代理 | 服务端 DNS SAN、客户端唯一 URI SAN、有效期与叶证书指纹 | 读当前状态、申请和释放占位 |
+| 网关到本侧代理 | 服务端 DNS SAN、客户端唯一 URI SAN、有效期与叶证书指纹 | 读当前状态、申请和释放占位、申请一次性推理授权 |
 | 代理到 etcd | 客户端证书通用名映射独立用户，服务端 DNS SAN | 读本模型发布状态和两侧占位，只写本侧占位 |
 | 短时发布进程到 etcd | 独立 operator 身份 | 读占位，读写本模型的选主、初始化、发布和排空键 |
 | etcd 成员间 | 单独的对等签发根，每个成员单独的密钥和 DNS SAN | 三成员集群内部通信 |
@@ -33,6 +33,6 @@ The control plane uses TLS 1.3 with client certificates. A broker can reserve in
 
 ## 交付与限制
 
-v9 索引绑定第 5 版 isolation.json 及原始 joint.json。每个架构在原有 12 次请求上新增 7 次真实请求。复验覆盖 5 项权限拒绝、16 项身份观察、4 个不同的叶证书指纹和既定发布修订号。switch_ms 统计切换客户端到释放旧占位并完成推理核验，revoke_ms 统计撤销到确认原会话收到拒绝，server_ms 统计切换服务证书到移除旧根并完成推理核验。计时包含容器和日志检查开销，单次数据不代表线上延迟。
+v10 索引绑定第 6 版 isolation.json 及原始 joint.json。每个架构在原有 12 次请求上新增 7 次真实请求。复验覆盖 5 项权限拒绝、16 项身份观察、4 个不同的叶证书指纹和既定发布修订号。switch_ms 统计切换客户端到释放旧占位并完成推理核验，revoke_ms 统计撤销到确认原会话收到拒绝，server_ms 统计切换服务证书到移除旧根并完成推理核验。计时包含容器和日志检查开销，单次数据不代表线上延迟。
 
-[验签](supply-chain.md)用于验证受信构建任务产生的证据。临时密钥、证书与管理员身份不进入交付包。实验信任宿主、系统时钟与签发流程，仅轮换网关客户端和代理服务端。未实现 etcd 集群换根、通用 CRL 或 OCSP 服务、跨主机容灾及模型数据面加密。生产集群需要另行设计长期签发、续期与管理员恢复流程。
+[验签](supply-chain.md)用于验证受信构建任务产生的证据。临时密钥、证书与管理员身份不进入交付包。实验信任宿主、系统时钟与签发流程，仅轮换网关客户端和代理服务端。未实现 etcd 集群换根、通用 CRL 或 OCSP 服务、跨主机容灾及[数据面](inference-channel.md)在线换证。生产集群需要另行设计长期签发、续期与管理员恢复流程。

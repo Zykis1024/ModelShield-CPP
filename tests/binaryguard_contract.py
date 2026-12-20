@@ -28,7 +28,7 @@ ARGS = dict(
     start=1700000000,
     end=1700000002,
     manifest_sha=MANIFEST_SHA,
-    policy_sha=LOCK["policy_sha256"],
+    policy_sha=digest(FIX / "phase10-policy.json"),  # historical fixtures
     programs=PROGRAMS,
 )
 
@@ -87,6 +87,11 @@ class Contract(unittest.TestCase):
         with patch.object(contract.platform, "machine", return_value="unknown"):
             with self.assertRaisesRegex(Failure, "unsupported_tool_host"):
                 configuration()
+
+    def test_tls_is_inference_only(self):
+        self.assertNotIn("libssl.so.3", POLICY["common"])
+        self.assertNotIn("libssl.so.3", POLICY["programs"]["bin/modelshield-cli"]["additional"])
+        self.assertIn("libssl.so.3", POLICY["programs"]["bin/modelshield-server"]["additional"])
 
     def test_archive(self):
         self.assertEqual(exercise(), load(ARCHIVE / "simulation.json")[0])
@@ -271,7 +276,7 @@ class Contract(unittest.TestCase):
             self.assertFalse(record["audited_release"])
             self.assertEqual(record["binaryguard"], "pending")
             self.assertIsNone(record["report_sha256"])
-            self.assertEqual(record["policy_sha256"], LOCK["policy_sha256"])
+            self.assertEqual(record["policy_sha256"], ARGS["policy_sha"])
             self.assertEqual(record["architecture"], arch)
             self.assertEqual({row["path"] for row in record["readelf"]}, set(PROGRAMS))
             if arch == "arm64":

@@ -1,7 +1,8 @@
 {
-  "gateway_revision": "fe073e2230c719ee48cf5dbdd82e876afac05427",
+  "gateway_revision": "b7526f62aeeebefeba4d127fcf27ba587b904831",
   "pairs": 30,
   "binaryguard_revision": "6ac71b3ad375aca3874f95691a9303a98e3d7d5d",
+  "binaryguard_bundled_policy_sha256": "2552f0389627e406b818d3678f148207ea9e3a32baf2208bb51f193b7b073cf0",
   "archives": {
     "amd64": "6020a2c94c82682912c02115a5cb122602c3ab2450aa5765076dbfb015c615d1",
     "arm64": "59eacbb010355728fd5e233a81cd6107eed98d445275f8c076ab1a4d0645188b"

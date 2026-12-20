@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [TLS 1.3 inference and request authorization](docs/inference-channel.md) for consensus mode. The v10 index binds grant replay tests and paired connection timings.
+
 - Added [mutual TLS, scoped etcd roles and live certificate rotation](docs/control-identity.md). The v9 index binds identity refusals, four distinct leaf fingerprints and the pinned release revision.
 
 - Added a [three-member etcd drill](docs/consensus.md) with two gateways. The v8 index binds fenced promotion, global drain and partition recovery on each architecture.

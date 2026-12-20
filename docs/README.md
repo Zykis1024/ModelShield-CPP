@@ -16,6 +16,7 @@
 | Reproduce a build · 双构建与安全更新 | [Scope and replay](reproducibility.md) | [Measurement](../tools/reproducible.py) · [Tests](../tests/reproducible.py) |
 | Roll out a model · 可信滚动升级 | [Runbook](rolling-upgrades.md) | [Controller and recovery drill](../integration/modelshield/rollout.py) |
 | Coordinate gateways · 双网关一致性 | [Protocol](consensus.md) | [Quorum drill](../integration/modelshield/consensus.py) |
+| Authorize inference · 推理数据面 | [Protocol](inference-channel.md) | [TLS and grants](../server/channel.hpp) |
 | Rotate credentials · 控制面身份与凭据轮换 | [Runbook](control-identity.md) | [Certificate and RBAC drill](../integration/modelshield/identity.py) |
 | Isolate inference · 推理进程隔离 | [Policy and timings](isolation.md) | [Linux filters](../server/isolation.hpp) · [Tests](../tests/isolation.py) |
 | Track dependency risk · 依赖治理 | [VEX and SBOM changes](remediation.md) | [Review](../contracts/vex/review.json) · [Tests](../tests/remediation.py) |

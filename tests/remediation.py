@@ -90,7 +90,7 @@ class Governance(unittest.TestCase):
 
     def test_transitive_coverage(self):
         for arch, loader in (("arm64", "ld-linux-aarch64.so.1"), ("amd64", "ld-linux-x86-64.so.2")):
-            libs = ["libc.so.6", "libm.so.6", loader, "libcrypto.so.3", "libstdc++.so.6",
+            libs = ["libc.so.6", "libm.so.6", loader, "libcrypto.so.3", "libssl.so.3", "libstdc++.so.6",
                     "libgcc_s.so.1", "libsodium.so.23", "libz.so.1", "libzstd.so.1"]
             runtime = [{"path": "lib/" + lib} for lib in libs]
             owners = library_owners(runtime, arch)

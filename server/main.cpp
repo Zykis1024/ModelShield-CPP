@@ -14,12 +14,12 @@ int run(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE --scratch DIR "
                      "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE] | --frozen-trust DIR] [--payload-sha256 HEX] [--max-mib N] "
-                     "[--metrics 0|1] [--listen loopback|internal] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
-                     "modelshield-server --probe live|ready PORT\n";
+                     "[--data-slot a|b|c] [--metrics 0|1] [--listen loopback|internal] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
+                     "modelshield-server --probe|--probe-tls live|ready PORT\n";
         return 0;
     }
-    if (argc == 4 && std::string_view(argv[1]) == "--probe") {
-        return http::probe(argv[2], http::number(argv[3], 1, 65535));
+    if (argc == 4 && (std::string_view(argv[1]) == "--probe" || std::string_view(argv[1]) == "--probe-tls")) {
+        return http::probe(argv[2], http::number(argv[3], 1, 65535), std::string_view(argv[1]) == "--probe-tls");
     }
     http::Config config;
     LoadPolicy policy;
@@ -31,6 +31,11 @@ int run(int argc, char** argv) {
         if (i + 1 >= argc || !seen.insert(flag).second) return 2;
         const auto* value = argv[i + 1];
         if (flag == "--public-key") policy.trusted_public_key = value;
+        else if (flag == "--data-slot") {
+            config.data_slot = value;
+            if (config.data_slot.size() != 1 || config.data_slot.find_first_not_of("abc") != std::string::npos)
+                return 2;
+        }
         else if (flag == "--metrics") config.metrics = http::number(value, 0, 1) ? &metrics : nullptr;
         else if (flag == "--trust-store" || flag == "--frozen-trust") {
             if (policy.trust_store) return 2;
@@ -64,6 +69,7 @@ int run(int argc, char** argv) {
         policy.expected.model_version.empty() || config.inference.max_tokens >= config.inference.context) {
         return 2;
     }
+    if (!config.data_slot.empty() && !policy.frozen_trust) return 2;
     if (policy.frozen_trust && (!policy.payload_sha256 || policy.recovery_file)) return 2;
     llama_log_set([](ggml_log_level, const char*, void*) {}, nullptr);
     return http::serve(config, [&] {

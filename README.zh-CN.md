@@ -22,6 +22,8 @@
 
 [双网关一致性演练](docs/consensus.md)使用三个 etcd 成员，实测旧控制节点隔离、全局排空、网络分区和失去多数派后的拒绝与恢复。
 
+[推理数据面](docs/inference-channel.md)在双网关模式下要求 TLS 1.3 双向认证和逐请求授权，实测并发重放只执行一次。
+
 [控制面身份与证书轮换](docs/control-identity.md)实测 TLS 双向认证、最小权限、长连接撤销、服务端换根和更新中断恢复。
 
 ## 五分钟演示
@@ -72,7 +74,7 @@ REJECT  damaged last block -> authentication_failed (no output)
 | 请求 | [HTTP v1](contracts/http/v1/README.md) 默认监听本地回环地址，提供非流式对话。每次请求创建独立上下文，唯一推理槽被占用时返回 HTTP 503。 |
 | 审计 | [BinaryGuard](https://github.com/Zykis1024/BinaryGuard) 在发布时按[版本化策略](contracts/binaryguard/v1/policy.json)检查最终 Linux 可执行文件。 |
 
-**安全边界**　包内的模型名称、版本和长度可见。临时明文文件在写入前解除目录链接，内容仍可能落盘。控制主机的人仍有机会读取内存中的模型。HTTP 服务未内置用户认证与 TLS，请限制在可信主机上使用。[加载边界与限制](docs/phase-5-report.md)
+**安全边界**　包内的模型名称、版本和长度可见。临时明文文件在写入前解除目录链接，内容仍可能落盘。控制主机的人仍有机会读取内存中的模型。默认单机 HTTP 模式未内置用户认证与 TLS，请限制在可信主机上使用。[加载边界与限制](docs/phase-5-report.md)
 
 ## 保护模型需要多少时间？
 

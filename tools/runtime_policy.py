@@ -25,7 +25,7 @@ def checkpoints(log):
     return events
 
 
-def inspect_container(info, *, frozen=False):
+def inspect_container(info, *, frozen=False, secure=False):
     host = info["HostConfig"]
     user = info["Config"]["User"].split(":")
     require(len(user) == 2 and all(v.isdecimal() and int(v) > 0 for v in user), "runtime_user")
@@ -43,6 +43,10 @@ def inspect_container(info, *, frozen=False):
     expected = {"/model", "/trust/publisher.pub.pem", "/keys/data.key"}
     if frozen:
         expected.add("/snapshot")
+    if secure:
+        expected.add("/channel")
+        require(frozen and info["Config"]["Healthcheck"]["Test"] ==
+                ["CMD", "/bin/modelshield-server", "--probe-tls", "ready", "8080"], "runtime_probe")
     require(len(binds) == len(expected) and all(not m["RW"] for m in binds)
             and {m["Destination"] for m in binds} == expected
             and all(m["Type"] == "bind" or (m["Type"] == "tmpfs" and m["Destination"] == "/scratch")
@@ -68,7 +72,7 @@ def report(dist, joint):
     candidate(dist, acceptance)
     for name in ("valid", "invalid"):
         validate(joint[name].get("isolation"))
-    return {"schema": 5, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
+    return {"schema": 6, "consensus": consensus(joint), "watch": continuous(joint), "rollout": rollout(joint),
             "revision": acceptance["revision"], "architecture": acceptance["architecture"],
             "policy_sha256": load(POLICY)[1], "compose_sha256": hashlib.sha256(RECIPE.read_bytes()).hexdigest(),
             "acceptance_sha256": acceptance_sha, "config_digest": acceptance["config_digest"],
@@ -162,9 +166,9 @@ def consensus(joint):
     data = joint.get("consensus")
     require(isinstance(data, dict) and set(data) == {
         "schema", "etcd", "before", "after", "initial", "promoted", "revisions", "restored",
-        "requests", "decisions", "timings_ms", "identity",
+        "requests", "decisions", "timings_ms", "identity", "data_plane",
     }, "consensus_shape")
-    require(type(data["schema"]) is int and data["schema"] == 2 and data["etcd"] == ETCD
+    require(type(data["schema"]) is int and data["schema"] == 3 and data["etcd"] == ETCD
             and hex_id(data["initial"]) and hex_id(data["promoted"])
             and data["initial"] != data["promoted"], "consensus_identity")
     cluster = data["before"]
@@ -182,6 +186,7 @@ def consensus(joint):
             and all(type(n) is int and n == revs[3] for n in data["restored"].values()),
             "consensus_revision")
     identity(data["identity"], revs[3])
+    data_plane(data["data_plane"], revs[3], data["promoted"])
     require(isinstance(data["decisions"], dict) and data["decisions"] == DECISIONS
             and all(type(v) is bool for v in data["decisions"].values()), "consensus_fence")
     expected = [dict(side=side, event=event, result=result,
@@ -224,4 +229,35 @@ def identity(proof, epoch):
     require(type(proof["denials"]) is int and 2 <= proof["denials"] < 2**53
             and all(type(proof[k]) is int and 0 < proof[k] <= 1500000
                     for k in ("switch_ms", "revoke_ms", "server_ms")), "identity_measurements")
+    return proof
+
+
+CHANNEL_TESTS = dict(plaintext="refused", missing_cert="refused", tls12="refused",
+                     wrong_name="mismatch", probe=["200", "403", "403"])
+GRANT_REFUSALS = dict.fromkeys((
+    "duplicate_permit", "missing", "altered_body", "altered_id", "altered_timeout",
+    "altered_epoch", "duplicate_header", "expired", "wrong_boot", "replay",
+    "other_gateway", "other_replica",
+), 403) | {"wrong_manifest": 503}
+
+
+def data_plane(proof, revision, manifest):
+    require(isinstance(proof, dict) and set(proof) == {
+        "schema", "revision", "manifest", "protocol", "transport_negatives",
+        "checks", "race", "attempts", "ready_us", "p95_us",
+    }, "channel_shape")
+    require(type(proof["schema"]) is int and proof["schema"] == 1
+            and type(proof["revision"]) is int and proof["revision"] == revision
+            and proof["manifest"] == manifest and proof["protocol"] == "TLSv1.3"
+            and proof["transport_negatives"] == CHANNEL_TESTS, "channel_binding")
+    require(proof["checks"] == GRANT_REFUSALS and all(type(n) is int for n in proof["checks"].values())
+            and proof["race"] == [200, 403] and all(type(n) is int for n in proof["race"])
+            and type(proof["attempts"]) is int and proof["attempts"] == 1, "channel_grants")
+    samples, p95 = proof["ready_us"], proof["p95_us"]
+    require(isinstance(samples, dict) and isinstance(p95, dict)
+            and set(samples) == set(p95) == {"fresh", "reused"}
+            and all(isinstance(row, list) and len(row) == 20
+                    and all(type(t) is int and 0 < t <= 18000000 for t in row)
+                    and type(p95[k]) is int and sorted(row)[18] == p95[k]
+                    for k, row in samples.items()), "channel_latency")
     return proof

@@ -22,6 +22,8 @@ Two clean native builds compare both ELF programs, every runtime file and a fixe
 
 [Coordinate two gateways](docs/consensus.md) with a three-member etcd cluster. Exercise stale leaders, split connectivity, overlapping requests and quorum loss.
 
+[Authorize each generation](docs/inference-channel.md) with mutual TLS 1.3 and a one-use grant in consensus mode. Race two identical submissions and check the generation count.
+
 [Rotate control-plane identities](docs/control-identity.md) on live connections. Check mutual TLS, per-role etcd access and recovery from an incomplete certificate deployment.
 
 ## Five-minute demo
@@ -71,7 +73,7 @@ REJECT  damaged last block -> authentication_failed (no output)
 | Serve | [HTTP v1](contracts/http/v1/README.md) offers non-streaming chat on loopback. Each request gets a fresh context. A second concurrent inference gets HTTP 503. |
 | Audit | [BinaryGuard](https://github.com/Zykis1024/BinaryGuard) checks the final Linux executables against [a versioned policy](contracts/binaryguard/v1/policy.json). Its audit runs separately from inference. |
 
-**Trust boundary.** The model ID, version and size are visible. The loader writes plaintext to an unlinked temporary file that may reach disk. A compromised host can read model memory. The HTTP service has no built-in user authentication or TLS. Keep it on a trusted host. [Deployment limits](docs/guide.md#trust-boundaries)
+**Trust boundary.** The model ID, version and size are visible. The loader writes plaintext to an unlinked temporary file that may reach disk. A compromised host can read model memory. The standalone HTTP baseline has no built-in user authentication or TLS. Keep it on a trusted host. [Deployment limits](docs/guide.md#trust-boundaries)
 
 ## What does verification cost?
 
