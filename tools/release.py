@@ -101,7 +101,7 @@ def verify(path, revision=None):
         check(all(item[k] == data[k] for k in fields) and item["platform"] == "linux"
               and item["build_id"] and item["bytes"] == file.stat().st_size
               and item["sha256"] == digest(file), "incorrect program metadata")
-    expected = {CLI, SERVER, "artifacts.json", "runtime.tar", "compose.yaml", "SHA256SUMS", "release.json"}
+    expected = {CLI, SERVER, "artifacts.json", "runtime.tar", "compose.yaml", "SHA256SUMS", "release.json", "build-evidence.json"}
     for item in data["runtime"]:
         name = item["path"]
         if name.startswith("licenses/"):
@@ -149,7 +149,7 @@ def build(dest, jobs, smoke):
         # Copy only tracked build inputs and the verified archive, never the workspace.
         for file in capture("git", "ls-files", "Dockerfile", ".dockerignore", "CMakeLists.txt",
                             "LICENSE", "THIRD_PARTY.md",
-                            "deploy/stage.py", "deploy/runtime.json", "apps", "include", "src", "server", "inference").splitlines():
+                            "deploy/stage.py", "deploy/runtime.json", "tools/elf_facts.py", "apps", "include", "src", "server", "inference").splitlines():
             check(not (ROOT / file).is_symlink(), "symlink in build inputs")
             (context / file).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / file, context / file)

@@ -1,0 +1,19 @@
+{
+  "revision": "93fe33b101d1141e06b82b465a67a22c20115407",
+  "run_attempt": "50571813090:1",
+  "index_sha256": "b1496fced3ea1a3ec083b1c399528979f4b6c55077a074727bce8862df9795e0",
+  "targets": {
+    "amd64": {
+      "archive_sha256": "f848ff513bf7a684097b14f193416f188f503a5ceebbebb1f5d0dc069125a953",
+      "server_bytes": 7609528,
+      "runtime_bytes": 21659754,
+      "cli_bytes": 239848
+    },
+    "arm64": {
+      "archive_sha256": "9862dee25903fff9a2b5a880d0b88970580dcf86e89af5906d9634d101f950c0",
+      "server_bytes": 6364080,
+      "runtime_bytes": 19249746,
+      "cli_bytes": 198736
+    }
+  }
+}

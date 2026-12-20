@@ -29,6 +29,7 @@ from guard_contract import (
     validate,
 )
 from release import digest, verify
+from reachability import analyze as analyze_libraries, native_recheck
 
 sys.path.insert(0, str(ROOT / "integration/modelshield"))
 from report import analyze
@@ -245,6 +246,8 @@ def run(args):
             require(joint["gateway_image"] == args.gateway_image, "gateway_image_mismatch")
             require(joint["observations_sha256"] == args.joint_sha256, "joint_digest_mismatch")
     receipt["readelf"] = [inspect_elf(dist / p, row, policy) for p, row in programs.items()]
+    native_recheck(dist)
+    analyze_libraries(dist)
     raw, code = None, 0
     if args.mode == "audit":
         decision, raw, report_sha = invoke(args.tool, lock["binaryguard"], dist, programs, receipt)

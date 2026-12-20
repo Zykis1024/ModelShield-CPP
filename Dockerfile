@@ -17,7 +17,9 @@ COPY server/ server/
 ARG JOBS=2
 RUN --network=none cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DMODELSHIELD_INFERENCE=ON -DBUILD_TESTING=OFF \
-    -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,relro,-z,now,-z,noexecstack -pie" \
+    -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG -ffunction-sections -fdata-sections" \
+    -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -ffunction-sections -fdata-sections" \
+    -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,relro,-z,now,-z,noexecstack,--gc-sections -pie" \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON && \
     cmake --build out --parallel "${JOBS}" --target modelshield-cli modelshield-server
 
@@ -26,7 +28,7 @@ ARG BASE
 ARG REVISION
 ARG VERSION
 COPY LICENSE THIRD_PARTY.md ./
-COPY deploy/stage.py deploy/runtime.json deploy/
+COPY deploy/stage.py deploy/runtime.json tools/elf_facts.py deploy/
 RUN --network=none python3 -I deploy/stage.py "${REVISION}" "${VERSION}" "${BASE}"
 
 FROM scratch AS runtime

@@ -45,6 +45,7 @@ jobs:
           tar -xzf candidate-linux-${{ inputs.arch }}.tar.gz -C build/restored
           python3 -I tools/release.py --verify build/restored/dist
           python3 -I tests/release.py build/restored/dist
+          python3 -I tests/dependency_graph.py build/restored/dist
           echo "sha=$(sha256sum candidate-linux-${{ inputs.arch }}.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Check final ELF files and test release refusal

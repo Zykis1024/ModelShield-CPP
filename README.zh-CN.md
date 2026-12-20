@@ -12,6 +12,8 @@
 
 [离线验证候选包](docs/supply-chain.md)可核对 GitHub 构建来源、双架构 CycloneDX 清单和依赖风险决策。[OpenVEX 复核与 SBOM 差异](docs/remediation.md)逐条跟踪 Debian 12 升级到 13 后仍需处理的公告。
 
+[运行时依赖图](docs/reachability.md)给出每个随包库的引入路径，并用真实推理与拒绝加载时的进程快照核对。
+
 ## 五分钟演示
 
 在 macOS 或 Linux 本地检出仓库后，用 **131,075 字节合成数据**和临时密钥体验完整的加密打包与验证流程。演示调用真实的 C++ 命令行程序，无需下载模型，也无需 GPU、API 密钥或 Docker。
