@@ -6,7 +6,8 @@
 #include <utility>
 
 namespace modelshield::detail {
-InputFile private_scratch(const std::filesystem::path& directory);
+InputFile private_scratch(const LoadPolicy& policy);
+void seal_scratch(std::FILE* file, ScratchMode mode);
 
 struct VerificationTimes {
     double manifest_ms = 0;

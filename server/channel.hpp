@@ -107,7 +107,25 @@ public:
         return state->locate(peer, "east") || state->locate(peer, "west");
     }
 
-    bool authorize(const httplib::Request& req, const std::string& manifest) {
+    struct Grant {
+        std::uint64_t revision{};
+        std::int64_t issued{};
+    };
+
+    // Called only for an already authorized, single-use request, on the
+    // original connection. Rotation during a wait requires a fresh grant.
+    bool current(const httplib::Request& req, Grant grant) {
+        const auto state = workload_.get();
+        if (grant.revision != state->revision || fingerprint(req, *state).empty()) return false;
+        std::lock_guard guard(lock_);
+        const auto now = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        if (now < high_water_) return false;
+        high_water_ = now;
+        return grant.issued <= now + 1 && grant.issued >= now - 5;
+    }
+
+    bool authorize(const httplib::Request& req, const std::string& manifest, Grant& grant) {
         constexpr auto name = "X-ModelShield-Grant";
         if (req.get_header_value_count(name) != 1 ||
             req.get_header_value_count("X-Request-ID") != 1 ||
@@ -144,7 +162,9 @@ public:
                        reinterpret_cast<const unsigned char*>(input.data()), input.size(),
                        mac.data(), mac.size(), &length) || length != mac.size() ||
             CRYPTO_memcmp(hex(mac).data(), fields[5].data(), 64) != 0) return false;
-        return consume(std::string(fields[4]), issued);
+        if (!consume(std::string(fields[4]), issued)) return false;
+        grant = {state->revision, issued};
+        return true;
     }
 };
 }  // namespace modelshield::http

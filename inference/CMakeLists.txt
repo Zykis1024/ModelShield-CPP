@@ -145,7 +145,7 @@ endif()
 
 if(BUILD_TESTING)
     set(http_test "${PROJECT_SOURCE_DIR}/tests/http_service.py")
-    foreach(case IN ITEMS startup contract control shutdown)
+    foreach(case IN ITEMS startup contract control queue shutdown)
         add_test(NAME http.${case} COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
             "${case}" "$<TARGET_FILE:http_fixture>")
         set_tests_properties(http.${case} PROPERTIES TIMEOUT 60)

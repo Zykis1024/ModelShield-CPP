@@ -66,6 +66,12 @@ def measure(build, probe, root, smoke):
             outputs.add(digest)
             if list(scratch.iterdir()):
                 raise RuntimeError("unexpected temporary file")
+    if sys.platform == "linux":
+        memory = options.copy()
+        index = memory.index("--scratch")
+        memory[index:index + 2] = ["--scratch-mode", "memfd"]
+        _, digest = trial(binary, pkg, "sealed", memory, 1)
+        outputs.add(digest)
     if len(outputs) != 1:
         raise RuntimeError("protected and raw outputs differ")
     cycles = invoke(probe, "cycle" if smoke else "repeat", pkg, public, key, scratch).splitlines()

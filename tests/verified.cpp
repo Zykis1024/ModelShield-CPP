@@ -5,6 +5,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -59,7 +60,30 @@ void test(std::string_view scenario) {
         }
         throw std::runtime_error("accepted invalid policy");
     };
-    if (scenario == "handoff") {
+    if (scenario == "memfd") {
+        policy.scratch_mode = static_cast<ScratchMode>(99);
+        rejects("invalid_scratch_policy");
+        policy.scratch_mode = ScratchMode::sealed_memfd;
+        rejects("invalid_scratch_policy");
+        policy.scratch_directory.clear();
+#ifdef __linux__
+        auto input = open();
+        const int fd = fileno(input.borrow());
+        const int flags = fcntl(fd, F_GETFD);
+        require(flags >= 0 && (flags & FD_CLOEXEC), "inheritable handle");
+        require(pwrite(fd, "y", 1, 0) == -1 && errno == EPERM, "mutable");
+        require(ftruncate(fd, 0) == -1 && errno == EPERM, "shrink");
+        require(ftruncate(fd, static_cast<off_t>(original.size() + 1)) == -1 && errno == EPERM, "grow");
+        std::string bytes(original.size(), '\0');
+        require(std::fread(bytes.data(), 1, bytes.size(), input.borrow()) == bytes.size() &&
+                bytes == original, "changed bytes");
+        input.close_checked();
+        policy.max_plaintext_bytes--;
+        rejects("plaintext_limit");
+#else
+        rejects("memfd_unavailable");
+#endif
+    } else if (scenario == "handoff") {
         auto input = open();
         auto* file = input.borrow();
         const int fd = fileno(file);

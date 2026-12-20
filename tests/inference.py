@@ -21,6 +21,11 @@ def invoke(*args, error=None):
     for i, row in enumerate(rows):
         assert row["event"] == "completion" and row["index"] == i
         assert row["initial_kv_position"] == -1
+        assert row["ctx_capacity"] >= ready["ctx"]
+        assert 0 < row["microbatch_capacity"] <= row["batch_capacity"]
+        assert row["prefill_calls"] == 1 + (row["prompt_tokens"] - 1) // row["batch_capacity"]
+        assert row["decode_calls"] == row["generated_tokens"] - int(row["finish_reason"] == "length")
+        assert row["final_kv_position"] == row["prompt_tokens"] + row["decode_calls"] - 1
         assert row["prompt_tokens"] + ready["max_tokens"] <= ready["ctx"]
         assert 0 < row["generated_tokens"] <= ready["max_tokens"] and row["text"]
         assert 0 < row["prefill_ms"] <= row["first_token_ms"] <= row["total_ms"]
@@ -31,7 +36,7 @@ def invoke(*args, error=None):
 if case == "invalid":
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "missing.gguf"
-        for flag, value in [("--ctx", "63"), ("--threads", "0"), ("--max-tokens", "3x"),
+        for flag, value in [("--batch", "31"), ("--batch", "2049"), ("--ctx", "63"), ("--threads", "0"), ("--max-tokens", "3x"),
                             ("--loader", "other"), ("--repeat", "101")]:
             invoke(path, "--prompt", "x", flag, value, error="invalid_options")
         invoke(path, "--turn", "alone", error="missing_value")

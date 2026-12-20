@@ -2,9 +2,11 @@
 // All keys are generated for this process only.
 #include "sealed_stream.hpp"
 #include "file.hpp"
+#include "digest.hpp"
 
 #include <sodium.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <iostream>
@@ -15,6 +17,29 @@ namespace ms = modelshield;
 namespace {
 constexpr std::size_t chunk = 65536;
 using File = ms::detail::InputFile;
+
+bool check_digest() {
+    std::array<unsigned char, 32> reference{};
+    std::array<char, 65> hex{};
+    std::vector<unsigned char> wire(chunk * 3 + 17);
+    randombytes_buf(wire.data(), wire.size());
+    for (const auto n : {std::size_t{0}, chunk - 1, chunk, chunk + 1, wire.size()}) {
+        if (crypto_hash_sha256(reference.data(), wire.data(), n) != 0) return false;
+        sodium_bin2hex(hex.data(), hex.size(), reference.data(), reference.size());
+        ms::detail::PayloadDigest digest;
+        for (std::size_t pos = 0; pos < n; pos += 4093) {
+            digest.add(wire.data() + pos, std::min<std::size_t>(4093, n - pos));
+        }
+        if (digest.finish() != hex.data()) return false;
+        try {
+            (void)digest.finish();
+            return false;
+        } catch (const ms::PackageError& e) {
+            if (std::string_view(e.what()) != "hash_failed") return false;
+        }
+    }
+    return true;
+}
 
 bool test_tags(unsigned char first, unsigned char last, bool valid) {
     const std::string ad = "modelshield-sealed/v1\ndemo\nv1\n65537\n";
@@ -63,7 +88,7 @@ bool test_tags(unsigned char first, unsigned char last, bool valid) {
 }  // namespace
 
 int main() {
-    if (sodium_init() < 0) {
+    if (sodium_init() < 0 || !check_digest()) {
         return 1;
     }
     constexpr auto message = crypto_secretstream_xchacha20poly1305_TAG_MESSAGE;

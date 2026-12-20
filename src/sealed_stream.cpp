@@ -1,4 +1,5 @@
 #include "sealed_stream.hpp"
+#include "digest.hpp"
 
 #include <sodium.h>
 #ifdef MODELSHIELD_LOCK_KEYS
@@ -94,29 +95,6 @@ void start(Stream& stream, Header& header, std::FILE* file, bool encrypt) {
     }
 }
 
-struct Digest {
-    crypto_hash_sha256_state state{};
-    Digest() {
-        if (crypto_hash_sha256_init(&state) != 0) {
-            throw PackageError("hash_failed");
-        }
-    }
-    void add(const unsigned char* data, std::size_t n) {
-        if (crypto_hash_sha256_update(&state, data, n) != 0) {
-            throw PackageError("hash_failed");
-        }
-    }
-    std::string finish() {
-        std::array<unsigned char, crypto_hash_sha256_BYTES> digest{};
-        std::array<char, 2 * crypto_hash_sha256_BYTES + 1> hex{};
-        if (crypto_hash_sha256_final(&state, digest.data()) != 0 ||
-            !sodium_bin2hex(hex.data(), hex.size(), digest.data(), digest.size())) {
-            throw PackageError("hash_failed");
-        }
-        return hex.data();
-    }
-};
-
 // IDs are validated ASCII labels without LF. Bind each block to its release.
 std::string associated_data(const SealedPackage& pkg) {
     if (pkg.publication) {
@@ -157,7 +135,7 @@ FileInfo encrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
     auto stream = std::make_unique<Stream>();
     Header header{};
     start(*stream, header, key, true);
-    Digest hash;
+    PayloadDigest hash;
     hash.add(header.data(), header.size());
     write_exact(output, header.data(), header.size());
     const auto ad = associated_data(pkg);
@@ -174,6 +152,7 @@ FileInfo encrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
         }
         write_exact(output, stream->cipher.data(), n + overhead);
         hash.add(stream->cipher.data(), n + overhead);
+        sodium_memzero(stream->plain.data(), n);
         left -= n;
     }
     require_eof(input);
@@ -187,7 +166,7 @@ void decrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
     Header header{};
     read_exact(input, header.data(), header.size());
     start(*stream, header, key, false);
-    Digest hash;
+    PayloadDigest hash;
     hash.add(header.data(), header.size());
     const auto ad = associated_data(pkg);
     auto left = pkg.plaintext_bytes;
@@ -208,6 +187,7 @@ void decrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
         if (output) {
             write_exact(output, stream->plain.data(), n);
         }
+        sodium_memzero(stream->plain.data(), n);
         left -= n;
     }
     require_eof(input);

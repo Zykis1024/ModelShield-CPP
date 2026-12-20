@@ -3,10 +3,11 @@
 
 #include <thread>
 
-int main() {
+int main(int argc, char** argv) {
     using namespace modelshield;
     using namespace std::chrono_literals;
     http::Config config;
+    if (argc == 2 && std::string_view(argv[1]) == "queue") config.queue_limit = 2;
     config.port = 0;
     config.timeout_ms = 5000;
     return http::serve(config, [] {
