@@ -10,8 +10,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import dataplane
 import identity
+import workload
 from rollout import CHAT, Fleet, SLOTS, elapsed, provision
-from run import capture, check, inspect, logs
+from run import capture, check, inspect, logs, runtime_policy
 
 ETCD = "gcr.io/etcd-development/etcd@sha256:397189418d1a00e500c0605ad18d1baf3b541a1004d768448c367e48071622e5"
 GATES = {"east": "gateway", "west": "gateway-west"}
@@ -52,22 +53,25 @@ class Cluster(Fleet):
         self.compose("up", "-d", "--no-build")
         self.ids, self.ports = {}, {}
         self.quorum = self.project + "_quorum"
-        for name in (*GATES.values(), "control-east", "control-west", "kv1", "kv2", "kv3"):
+        for name in (*GATES.values(), "control-east", "control-west", "vault-east", "vault-west", "kv1", "kv2", "kv3"):
             cid = self.compose("ps", "-aq", name)
             info = inspect(cid)
             labels = info["Config"]["Labels"]
             member = name.startswith("kv")
             edge = name in GATES.values()
+            vault = name.startswith("vault-")
             networks = set(info["NetworkSettings"]["Networks"])
             check(labels["com.docker.compose.project"] == self.project
                   and labels["com.docker.compose.service"] == name
                   and info["Image"] == (inspect(ETCD)["Id"] if member else self.tag)
                   and info["HostConfig"]["ReadonlyRootfs"]
-                  and (self.quorum in networks) == (not edge), "control identity or isolation")
+                  and (self.quorum in networks) == (not edge and not vault), "control identity or isolation")
             label = ("gateway-" + ("east" if name=="gateway" else "west")) if edge else name.replace("control-", "broker-")
             mounts = {m["Destination"]: m["Source"] for m in info["Mounts"] if m["Type"]=="bind" and not m["RW"]}
             expected = {"/identity": str(self.pki / label)}
-            if not (edge or member):
+            if vault:
+                check(networks == {self.project + "_keys-" + name.split("-")[1]}, "vault network")
+            if not (edge or member or vault):
                 expected["/usr/local/bin/etcdctl"] = str(self.pki / "etcdctl")
             check(mounts == expected and not any(m["Type"]=="bind" and m["RW"] and
                   (not member or m["Destination"] != "/data") for m in info["Mounts"]), "credential mount")
@@ -248,7 +252,8 @@ def exercise(dist, gateway, image, tag, root):
         times["restore_both"] = elapsed(start)
         rotation = identity.rotate(pool, second, record)
         channel = dataplane.exercise(pool, second, new)
-        return dict(schema=3, data_plane=channel, identity=rotation, etcd=ETCD, before=pool.members, after=reunited,
+        renewal = runtime_policy.workload(workload.exercise(pool, second, record), second)
+        return dict(schema=4, workload=renewal, data_plane=channel, identity=rotation, etcd=ETCD, before=pool.members, after=reunited,
                     initial=old["manifest"], promoted=new["manifest"],
                     revisions=[leader, first, successor, second, drained], restored=restored,
                     decisions=decisions, requests=requests, timings_ms=times)

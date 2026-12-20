@@ -4,6 +4,8 @@
 
 ## Unreleased · main
 
+- Added [automatic workload renewal and isolated grant signers](docs/workload-identity.md). The v11 index binds live rotation, process continuity, retired identities and failure recovery.
+
 - Added [TLS 1.3 inference and request authorization](docs/inference-channel.md) for consensus mode. The v10 index binds grant replay tests and paired connection timings.
 
 - Added [mutual TLS, scoped etcd roles and live certificate rotation](docs/control-identity.md). The v9 index binds identity refusals, four distinct leaf fingerprints and the pinned release revision.

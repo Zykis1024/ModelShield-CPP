@@ -194,7 +194,7 @@ jobs:
     needs: assemble
     if: >-
       github.repository == 'Zykis1024/ModelShield-CPP' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/release-dataplane') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/release-workload') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
