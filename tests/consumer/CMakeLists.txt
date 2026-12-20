@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(Consumer LANGUAGES C CXX)
+find_package(ModelShield CONFIG REQUIRED)
+find_package(ModelShield CONFIG REQUIRED)
+add_executable(check_cpp main.cpp)
+target_link_libraries(check_cpp PRIVATE ModelShield::core)
+add_executable(check_c main.c)
+target_link_libraries(check_c PRIVATE ModelShield::admission)

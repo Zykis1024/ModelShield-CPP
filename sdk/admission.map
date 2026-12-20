@@ -1,0 +1,4 @@
+MS_1 {
+    global: ms_abi_version; ms_admit_v1;
+    local: *;
+};

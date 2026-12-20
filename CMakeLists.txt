@@ -37,7 +37,7 @@ add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package
 target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto Sodium::Sodium)
 add_library(ModelShield::core ALIAS modelshield_core)
 target_compile_features(modelshield_core PUBLIC cxx_std_20)
-target_include_directories(modelshield_core PUBLIC include)
+target_include_directories(modelshield_core PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>")
 target_compile_definitions(modelshield_core PRIVATE MODELSHIELD_VERSION="${PROJECT_VERSION}")
 modelshield_defaults(modelshield_core)
 
@@ -134,6 +134,11 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/examples/sealed_demo.py"
             --cli "$<TARGET_FILE:modelshield-cli>")
     set_tests_properties(sealed.demo PROPERTIES TIMEOUT 45)
+endif()
+
+option(MODELSHIELD_INSTALL_SDK "Build and install the package and admission SDK" OFF)
+if(MODELSHIELD_INSTALL_SDK)
+    add_subdirectory(sdk)
 endif()
 
 option(MODELSHIELD_INFERENCE "Build the opt-in CPU GGUF baseline" OFF)
