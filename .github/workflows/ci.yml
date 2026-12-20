@@ -97,6 +97,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y python3-jsonschema python3-cryptography swtpm tpm2-tools libtss2-tcti-swtpm0
           /usr/bin/python3 -I tests/tpm_rehearsal.py
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-filesize 5000000 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar -o "$RUNNER_TEMP/tla2tools.jar"
+          /usr/bin/python3 -I formal/check.py "$RUNNER_TEMP/tla2tools.jar"
           /usr/bin/python3 -I tests/binaryguard_contract.py
           /usr/bin/python3 -I tests/joint_gate.py
           /usr/bin/python3 -I tests/supply_chain.py

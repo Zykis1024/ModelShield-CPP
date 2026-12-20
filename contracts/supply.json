@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "gateway_revision": "f3f122d1e077f1af7402e911145875d1d32e3bcd",
-  "gateway_lock": "96ca649f1c055c00b9befab3963659acb59a674cab86576349d3fa22240b47f5",
-  "gateway_licenses": "5cc559e63cbfc0b22349470aa4298a900b70386514d60514b32d95377fcc37d5",
+  "gateway_lock": "d615622d82298f90b91a99b1f43c2d191f5f8b351d62c8b8bf3799cc9dede157",
+  "gateway_licenses": "938f9401fb276b9cb86f5163d07e63e392afc1a41b899e7d0b89597cf9b0e5ba",
   "python": {
     "annotated-doc": [
       "0.0.7",
@@ -58,6 +58,10 @@
     ],
     "pyyaml": [
       "6.0.4",
+      "MIT"
+    ],
+    "redis": [
+      "7.4.1",
       "MIT"
     ],
     "starlette": [
