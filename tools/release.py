@@ -155,16 +155,27 @@ def build(dest, jobs, smoke):
             shutil.copyfile(ROOT / file, context / file)
         (context / "build/downloads").mkdir(parents=True)
         shutil.copyfile(archive, context / "build/downloads/llama.tar.gz")
-        for target, tag in (("candidate", name + "-builder"), ("runtime", name)):
-            subprocess.run(["docker", "build", "--target", target, "--tag", tag,
-                            "--build-arg", "REVISION=" + revision, "--build-arg", "VERSION=" + version,
-                            "--build-arg", f"JOBS={jobs}", context], check=True)
+        # Exactly one compiler invocation graph. Assemble the scratch image from
+        # that container's staged tree, even if BuildKit evicts all cached stages.
+        build = ["docker", "build", "--provenance=false", "--build-arg", "REVISION=" + revision,
+                 "--build-arg", "VERSION=" + version]
+        subprocess.run([*build, "--target", "candidate", "--tag", name + "-builder",
+                        "--build-arg", f"JOBS={jobs}", context], check=True)
         out = work / "release"
+        runtime = work / "runtime"
+        runtime.mkdir()
         container = capture("docker", "create", name + "-builder", "/bin/true")
         try:
             capture("docker", "cp", container + ":/dist", out)
+            capture("docker", "cp", container + ":/rootfs", runtime / "rootfs")
         finally:
             capture("docker", "rm", container)
+        stage = "FROM scratch AS runtime"
+        template = (context / "Dockerfile").read_text().split(stage)
+        copy = "COPY --from=candidate /rootfs/ /"
+        check(len(template) == 2 and template[1].count(copy) == 1, "runtime recipe changed")
+        (runtime / "Dockerfile").write_text(stage + template[1].replace(copy, "COPY rootfs/ /"))
+        subprocess.run([*build, "--tag", name, runtime], check=True)
         image, = json.loads(capture("docker", "image", "inspect", name))
         saved = out / "runtime.tar"
         capture("docker", "image", "save", "-o", saved, name)
