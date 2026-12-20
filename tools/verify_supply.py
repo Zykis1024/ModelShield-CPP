@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from guard_contract import Failure, hex_id, load, require
+from remediation import OUTPUTS
 from supply import ARCHES, EVIDENCE, REPO, archive_name, file_set, release
 
 MAIN = "refs/heads/main"
@@ -58,7 +59,7 @@ def verify(args):
     names = {INDEX, BUNDLE}
     for arch in ARCHES:
         names.update(f"{arch}/{f}" for f in
-                     {archive_name(arch), "bom.cdx.json", "risk.json"} |
+                     {archive_name(arch), "bom.cdx.json", "risk.json"} | OUTPUTS |
                      {"evidence/" + e for e in EVIDENCE})
     files = file_set(args.directory, names)
     provenance(args, files)
@@ -72,13 +73,16 @@ def verify(args):
             if name.startswith(arch + "/")
         }, "file_mismatch")
     regenerated = release(args.directory, args.revision, args.ref, args.run,
-                          fresh=args.require_release)
+                          fresh=args.require_release or args.require_clean)
     require(index == regenerated, "index_mismatch")
     for target, data in index["targets"].items():
         print(target, json.dumps(data["policy"], sort_keys=True))
     eligible = index["status"] == "eligible" and args.ref == MAIN
     print("Provenance verified for", args.revision, args.run)
     print("Dependency policy", index["status"], "source", args.ref)
+    if args.require_clean and index["status"] != "eligible":
+        print("Dependency clearance denied")
+        return 1
     if not eligible:
         print("::warning::Candidate held. Release requires main and a passing dependency policy.")
         if args.require_release:
@@ -93,7 +97,10 @@ def main():
     parser.add_argument("--revision", required=True)
     parser.add_argument("--ref", default=MAIN)
     parser.add_argument("--run", required=True, help="GitHub run ID:attempt")
-    parser.add_argument("--require-release", action="store_true")
+    gate = parser.add_mutually_exclusive_group()
+    gate.add_argument("--require-release", action="store_true")
+    gate.add_argument("--require-clean", action="store_true",
+                      help="Require fresh dependency clearance even during branch rehearsals")
     try:
         return verify(parser.parse_args())
     except Failure as exc:

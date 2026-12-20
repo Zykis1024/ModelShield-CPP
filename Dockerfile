@@ -1,4 +1,4 @@
-ARG BASE=debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+ARG BASE=debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747
 FROM ${BASE} AS toolchain
 RUN apt-get -o Acquire::Retries=3 update && \
     apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
@@ -26,7 +26,7 @@ ARG BASE
 ARG REVISION
 ARG VERSION
 COPY LICENSE THIRD_PARTY.md ./
-COPY deploy/stage.py deploy/
+COPY deploy/stage.py deploy/runtime.json deploy/
 RUN --network=none python3 -I deploy/stage.py "${REVISION}" "${VERSION}" "${BASE}"
 
 FROM scratch AS runtime

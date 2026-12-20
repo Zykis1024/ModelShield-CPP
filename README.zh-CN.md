@@ -10,7 +10,7 @@
 
 [三仓联合发布门禁](docs/joint-release.md)对同一归档执行 BinaryGuard 审计与 30 对真实网关请求，AMD64 与 ARM64 分别在原生运行器上复核签名和证据。
 
-[离线验证候选包](docs/supply-chain.md)可核对 GitHub 构建来源、双架构 CycloneDX 清单和依赖风险决策。来源可信的候选包仍可能因风险被拦截。
+[离线验证候选包](docs/supply-chain.md)可核对 GitHub 构建来源、双架构 CycloneDX 清单和依赖风险决策。[OpenVEX 复核与 SBOM 差异](docs/remediation.md)逐条跟踪 Debian 12 升级到 13 后仍需处理的公告。
 
 ## 五分钟演示
 

@@ -1,0 +1,55 @@
+{
+  "policy_sha256": "b354388690e7cb92fdf8d0dacade672ff955d253944615faeb0c0071caf71b70",
+  "ref": "refs/heads/codex/release-supply-chain",
+  "repository": "Zykis1024/ModelShield-CPP",
+  "revision": "106cb3a1b27e37eacf9d1b6e6192d646949dd772",
+  "run_attempt": "50568917144:1",
+  "schema": 1,
+  "status": "blocked",
+  "targets": {
+    "amd64": {
+      "files": {
+        "bom.cdx.json": "9a0028decf56100d329199359ca8d58311963e3883189f5c450ca09c46464adb",
+        "evidence/decision.json": "b4453baa22d53902aec44f70279b80a2ab0b44d011cd4624762f5c36bf473e36",
+        "evidence/decision.sig": "36f48957c5b25f3bd3e297b72fdf744665e2f53f4262227711a8aa378adfed81",
+        "evidence/final/receipt.json": "f54c17f50ecfa0f3e92d75198740e24b0ea680968c32c31bd02c4a1e35a91eea",
+        "evidence/final/report.json": "941dc7287a86c80f9195869584267c39d69cb6ac1cdd88f19028a52d41e10903",
+        "evidence/joint.json": "f40bbe06601e4ac8e46fce239c716f842aa3003376c0c3112b93d1b613baa827",
+        "evidence/public.pem": "34b58a2375fb1f7eb5db385c63915a3386888bf69fceae4f4bb43b222e01e9c3",
+        "evidence/static/receipt.json": "975993aa815b6be8f0080ff9f1eccce46cfb24a28e32db5596fc43b144e10c25",
+        "evidence/static/report.json": "5444f1abac56df363c389d854e08d8d5c1f2e72a5aceb210056212b4e028fe4f",
+        "modelshield-linux-amd64.tar.gz": "a52ef2c875b7adf44cbb30d1f4b63be711ac26b49846be62685ff26717f0e9be",
+        "risk.json": "844d97c00ed584568bee607248942ff96e9e517f4b1f3c3d793f9dc7adcaf5c0"
+      },
+      "gateway_image": "sha256:1e9b19f3f9dc71ce009b76729d2537ab006437f30d55dc76632b102c885fd53e",
+      "modelshield_image": "sha256:5a9dfd6feef2979f83099834bcfcfbafc2ec39a8fbdee9ec98981ded6a8ed940",
+      "policy": {
+        "blocking": 12,
+        "matches": 45,
+        "status": "blocked"
+      }
+    },
+    "arm64": {
+      "files": {
+        "bom.cdx.json": "08c3714b539e290b38bcc09fb031878520c4576783914f5b81e44ce4d9da929b",
+        "evidence/decision.json": "b6068a34f874f83e3b6d4f51fb4e2edd48b7f08aabec175efeb33f7cea7aa097",
+        "evidence/decision.sig": "cbd852e0012b057a6638dab45cb547f70d5bef73375bbb0548cebca2903fc0ab",
+        "evidence/final/receipt.json": "91241c6821169b2460e50510e057e32913a4f0fe9778f0f8742166848b84cab5",
+        "evidence/final/report.json": "42890f9a7024dea0826cbffbb2fa5b3cfb8a74a3936f7424bea7fe5c858fa449",
+        "evidence/joint.json": "dbd1ce921d61d30aaf64f46e994b2eb2ee5e9568bbf64df09f0ec5bdde9a693d",
+        "evidence/public.pem": "b652cf63eb2571d5469c7f7b801fd78e5a3cf66097a2fe0d493569b57605e6db",
+        "evidence/static/receipt.json": "0f933e132bf22160487656356b03837e0c1e5de70ed8ce43351ace851532ca54",
+        "evidence/static/report.json": "57aa1b4866c31e645d9faf289ac31726a585f731eb17a7c1a89ebf93e6786a61",
+        "modelshield-linux-arm64.tar.gz": "c485b78f29b3a7c2c6e4d9c903ec77d2d4f13f09069fa1076572271c330f91fc",
+        "risk.json": "ee44d571443d90a480c911cd9f67485035c6b7d3e72a1464501414041fe4b001"
+      },
+      "gateway_image": "sha256:a1326dc6200244e484dd05ea321efbf844e1370155a7533dd6d5af11a700e73d",
+      "modelshield_image": "sha256:356f7133b1ea31f06cd4fcce802e97c1de657ce4723a3ec71a06982a262bfebe",
+      "policy": {
+        "blocking": 12,
+        "matches": 45,
+        "status": "blocked"
+      }
+    }
+  }
+}

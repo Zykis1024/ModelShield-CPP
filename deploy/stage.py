@@ -53,7 +53,18 @@ def rootfs():
     libs = set(re.findall(r"(/[^\s]+)\s+\(0x", linked))
     if not libs:
         raise ValueError("no runtime detected")
+    packages = json.loads(Path("deploy/runtime.json").read_text())
+    loader = {"arm64": "ld-linux-aarch64.so.1", "amd64": "ld-linux-x86-64.so.2"}[
+        run("dpkg", "--print-architecture")]
+    expected = {lib.format(loader=loader): pkg for pkg, spec in packages.items()
+                for lib in spec["libraries"]}
+    if len(libs) != len(expected) or {Path(path).name for path in libs} != set(expected):
+        raise ValueError("runtime library inventory drift")
     for path in libs:
+        real = Path(path).resolve(strict=True)
+        owner = run("dpkg-query", "-S", str(real))
+        if len(owner.splitlines()) != 1 or owner.split(":")[0] != expected[Path(path).name]:
+            raise ValueError("unreviewed library owner")
         copy(path, ROOTFS / path.lstrip("/"))
     licenses = DIST / "licenses"
     copy(Path("LICENSE"), licenses / "ModelShield-CPP.txt")
@@ -63,15 +74,13 @@ def rootfs():
     mit = (UPSTREAM / "LICENSE").read_text()
     credit = "Copyright (c) 2013 - 2025 Niels Lohmann <https://nlohmann.me>"
     (licenses / "nlohmann-json.txt").write_text(re.sub(r"Copyright .*", credit, mit, count=1))
-    packages = ["libc6", "libgcc-s1", "libstdc++6", "libssl3", "libsodium23"]
     for pkg in packages:
         copy(Path("/usr/share/doc") / pkg / "copyright", licenses / (pkg + ".txt"))
     for name in ("GPL-3", "GPL-2", "LGPL-2.1", "Apache-2.0"):
         copy(Path("/usr/share/common-licenses") / name, licenses / (name + ".txt"))
     shutil.copytree(licenses, ROOTFS / "licenses")
     versions = {p: run("dpkg-query", "-W", "-f=${Version}", p) for p in packages}
-    sources = {"libc6": "glibc", "libgcc-s1": "gcc-12", "libstdc++6": "gcc-12",
-               "libssl3": "openssl", "libsodium23": "libsodium"}
+    sources = {name: pkg["source"] for name, pkg in packages.items()}
     for name, version in versions.items():
         source = run("dpkg-query", "-W", "-f=${source:Package} ${source:Version}", name)
         if source != f"{sources[name]} {version}":

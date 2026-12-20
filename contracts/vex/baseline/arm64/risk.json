@@ -1,0 +1,324 @@
+{
+  "built": "2026-12-19T06:18:18Z",
+  "database": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.11_2026-12-19T00:16:55Z_1797661098.tar.zst?checksum=sha256%3Ab2273e712e655cf2df05338916610b14046281d97cbacafb5dad77f26f8c7c29",
+  "findings": [
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-5450",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Critical"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-95619",
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-114691",
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-121481",
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-5928",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-102010",
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-107496",
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2018-20796",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-146837",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-84786",
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-124024",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-120666",
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-19499",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-121757",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-6238",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-84243",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-77117",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-80489",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-5435",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-115456",
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "severity": "Low"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2019-1010022",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-8674",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2019-1010024",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2019-1010023",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-146838",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-95690",
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2010-4756",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-145112",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Low"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-100290",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Low"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-148716",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Low"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-6791",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-125709",
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2019-1010025",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2019-9192",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-19542",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-107493",
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "severity": "High"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-114690",
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-89092",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-97399",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Low"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-18374",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-86805",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Medium"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2022-27943",
+      "purl": "pkg:deb/debian/gcc-12@12.2.0-14%2Bdeb12u1?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2026-95818",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Low"
+    },
+    {
+      "exploited": false,
+      "fix": "wont-fix",
+      "id": "CVE-2026-6368",
+      "purl": "pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?arch=source&distro=debian-12",
+      "severity": "Low"
+    },
+    {
+      "exploited": false,
+      "fix": "not-fixed",
+      "id": "CVE-2025-27587",
+      "purl": "pkg:deb/debian/openssl@3.0.22-1~deb12u2?arch=source&distro=debian-12",
+      "severity": "Negligible"
+    }
+  ],
+  "grype": "0.124.0",
+  "sbom_sha256": "08c3714b539e290b38bcc09fb031878520c4576783914f5b81e44ce4d9da929b",
+  "scanned": "2026-12-20T02:23:23.40339749Z"
+}
