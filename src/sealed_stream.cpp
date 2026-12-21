@@ -10,6 +10,10 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <condition_variable>
+#include <exception>
+#include <mutex>
+#include <thread>
 
 namespace modelshield::detail {
 namespace {
@@ -159,8 +163,71 @@ FileInfo encrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
     return {size, hash.finish()};
 }
 
+// Only the producer reads and hashes ciphertext. The consumer checks each
+// authenticated record in wire order and retains exclusive use of the key state.
+static void read_ahead(std::FILE* input, PayloadDigest& hash, std::uint64_t bytes,
+                       const auto& consume) {
+    constexpr auto record = sealed_chunk_bytes + overhead;
+    constexpr auto batch = 8 * record;
+    struct Slot { std::array<unsigned char, batch> data; bool ready = false; };
+    auto slots = std::make_unique<Slot[]>(2);
+    std::mutex mutex;
+    std::condition_variable changed;
+    std::exception_ptr failure;
+    bool stopped = false;
+    std::thread producer([&] {
+        try {
+            auto left = bytes;
+            for (unsigned i = 0; left; i ^= 1) {
+                auto& slot = slots[i];
+                std::unique_lock lock(mutex);
+                changed.wait(lock, [&] { return stopped || !slot.ready; });
+                if (stopped) return;
+                lock.unlock();
+                const auto n = static_cast<std::size_t>(std::min<std::uint64_t>(left, batch));
+                read_exact(input, slot.data.data(), n);
+                hash.add(slot.data.data(), n);
+                left -= n;
+                lock.lock();
+                slot.ready = true;
+                changed.notify_one();
+            }
+        } catch (...) {
+            std::lock_guard lock(mutex);
+            failure = std::current_exception();
+            changed.notify_one();
+        }
+    });
+    try {
+        auto left = bytes;
+        for (unsigned i = 0; left; i ^= 1) {
+            auto& slot = slots[i];
+            std::unique_lock lock(mutex);
+            changed.wait(lock, [&] { return failure || slot.ready; });
+            if (failure) std::rethrow_exception(failure);
+            lock.unlock();
+            const auto n = static_cast<std::size_t>(std::min<std::uint64_t>(left, batch));
+            for (std::size_t offset = 0; offset < n; offset += record)
+                consume(slot.data.data() + offset);
+            left -= n;
+            lock.lock();
+            slot.ready = false;
+            changed.notify_one();
+        }
+    } catch (...) {
+        {
+            std::lock_guard lock(mutex);
+            stopped = true;
+            changed.notify_one();
+        }
+        producer.join();
+        throw;
+    }
+    producer.join();
+}
+
 void decrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
-                    const SealedPackage& pkg) {
+                    const SealedPackage& pkg, bool pipeline) {
     initialize();
     auto stream = std::make_unique<Stream>();
     Header header{};
@@ -170,14 +237,12 @@ void decrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
     hash.add(header.data(), header.size());
     const auto ad = associated_data(pkg);
     auto left = pkg.plaintext_bytes;
-    while (left) {
+    const auto consume = [&](const unsigned char* cipher) {
         const auto n = static_cast<std::size_t>(std::min<std::uint64_t>(left, sealed_chunk_bytes));
-        read_exact(input, stream->cipher.data(), n + overhead);
-        hash.add(stream->cipher.data(), n + overhead);
         unsigned long long written = 0;
         unsigned char tag = 0;
         if (crypto_secretstream_xchacha20poly1305_pull(
-                &stream->state, stream->plain.data(), &written, &tag, stream->cipher.data(),
+                &stream->state, stream->plain.data(), &written, &tag, cipher,
                 n + overhead, reinterpret_cast<const unsigned char*>(ad.data()), ad.size()) != 0) {
             throw PackageError("authentication_failed");
         }
@@ -189,6 +254,16 @@ void decrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
         }
         sodium_memzero(stream->plain.data(), n);
         left -= n;
+    };
+    if (pipeline) {
+        read_ahead(input, hash, sealed_size(left) - header_bytes, consume);
+    } else {
+        while (left) {
+            const auto n = static_cast<std::size_t>(std::min<std::uint64_t>(left, sealed_chunk_bytes));
+            read_exact(input, stream->cipher.data(), n + overhead);
+            hash.add(stream->cipher.data(), n + overhead);
+            consume(stream->cipher.data());
+        }
     }
     require_eof(input);
     if (hash.finish() != pkg.payload.sha256) {

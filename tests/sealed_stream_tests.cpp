@@ -41,7 +41,7 @@ bool check_digest() {
     return true;
 }
 
-bool test_tags(unsigned char first, unsigned char last, bool valid) {
+bool test_tags(unsigned char first, unsigned char last, bool valid, bool pipeline, bool truncated = false) {
     const std::string ad = "modelshield-sealed/v1\ndemo\nv1\n65537\n";
     std::array<unsigned char, 32> key{};
     crypto_secretstream_xchacha20poly1305_keygen(key.data());
@@ -69,16 +69,17 @@ bool test_tags(unsigned char first, unsigned char last, bool valid) {
     std::array<char, 65> hex{};
     crypto_hash_sha256(digest.data(), wire.data(), wire.size());
     sodium_bin2hex(hex.data(), hex.size(), digest.data(), digest.size());
-    if (std::fwrite(wire.data(), 1, wire.size(), data.get()) != wire.size()) {
+    const auto written = wire.size() - static_cast<std::size_t>(truncated);
+    if (std::fwrite(wire.data(), 1, written, data.get()) != written) {
         return false;
     }
     std::rewind(data.get());
     std::rewind(secret.get());
     ms::SealedPackage pkg{"demo", "v1", {wire.size(), hex.data()}, plain.size()};
     try {
-        ms::detail::decrypt_stream(data.get(), out.get(), secret.get(), pkg);
+        ms::detail::decrypt_stream(data.get(), out.get(), secret.get(), pkg, pipeline);
     } catch (const ms::PackageError& error) {
-        return !valid && std::string_view(error.what()) == "invalid_stream";
+        return !valid && std::string_view(error.what()) == (truncated ? "read_failed" : "invalid_stream");
     }
     std::rewind(out.get());
     std::vector<unsigned char> actual(plain.size());
@@ -94,10 +95,13 @@ int main() {
     constexpr auto message = crypto_secretstream_xchacha20poly1305_TAG_MESSAGE;
     constexpr auto final = crypto_secretstream_xchacha20poly1305_TAG_FINAL;
     constexpr auto push = crypto_secretstream_xchacha20poly1305_TAG_PUSH;
-    if (!test_tags(message, final, true) || !test_tags(message, message, false) ||
-        !test_tags(final, final, false) || !test_tags(push, final, false)) {
-        std::cerr << "Authenticated tag sequence was not handled as specified\n";
-        return 1;
+    for (const auto pipeline : {false, true}) {
+        if (!test_tags(message, final, true, pipeline) || !test_tags(message, message, false, pipeline) ||
+            !test_tags(final, final, false, pipeline) || !test_tags(push, final, false, pipeline) ||
+            !test_tags(message, final, false, pipeline, true)) {
+            std::cerr << "Authenticated tag sequence was not handled as specified\n";
+            return 1;
+        }
     }
     constexpr auto wire_max = ms::max_payload_bytes + 24 + 17 * (ms::max_payload_bytes / chunk);
     if (ms::detail::sealed_size(ms::max_payload_bytes) != wire_max) {

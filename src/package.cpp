@@ -361,7 +361,8 @@ Reader open_data_key(const fs::path& path) {
 
 SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_key,
                           const fs::path& data_key, const std::optional<ExpectedRelease>& expected,
-                          const auto& open_destination, detail::VerificationTimes* times = nullptr) {
+                          const auto& open_destination, detail::VerificationTimes* times = nullptr,
+                          bool pipeline = false) {
     using Clock = std::chrono::steady_clock;
     using Millis = std::chrono::duration<double, std::milli>;
     auto dir = open_package(root, Layout::authenticated);
@@ -387,7 +388,7 @@ SealedPackage read_sealed(const fs::path& root, const fs::path& trusted_public_k
     reject_member_key(secret, fd);
     auto* destination = open_destination(pkg);
     const auto start = Clock::now();
-    detail::decrypt_stream(payload.file.get(), destination, secret.file.get(), pkg);
+    detail::decrypt_stream(payload.file.get(), destination, secret.file.get(), pkg, pipeline);
     if (times) times->stream_ms = Millis(Clock::now() - start).count();
     return pkg;
 }
@@ -434,7 +435,7 @@ detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const
             check_trust(policy, release, false);
             file = private_scratch(policy, release.plaintext_bytes);
             return file.get();
-        }, times);
+        }, times, policy.pipeline_reads);
     // The signed ciphertext digest, final tag and EOF have all been checked.
     struct stat st{};
     if (std::fflush(file.get()) != 0 || std::ferror(file.get()) ||

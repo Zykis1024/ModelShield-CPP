@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "arch": "arm64",
+  "system": "Darwin",
+  "records": [
+    {
+      "pipeline": false,
+      "load_ms": 1186.26,
+      "verify_decrypt_ms": 926.525,
+      "engine_ms": 250.082,
+      "peak_rss_mib": 544.953
+    },
+    {
+      "pipeline": true,
+      "load_ms": 985.916,
+      "verify_decrypt_ms": 782.595,
+      "engine_ms": 196.985,
+      "peak_rss_mib": 545.031
+    },
+    {
+      "pipeline": true,
+      "load_ms": 982.047,
+      "verify_decrypt_ms": 779.95,
+      "engine_ms": 195.999,
+      "peak_rss_mib": 545.172
+    },
+    {
+      "pipeline": false,
+      "load_ms": 1130.521,
+      "verify_decrypt_ms": 927.616,
+      "engine_ms": 196.769,
+      "peak_rss_mib": 545.109
+    },
+    {
+      "pipeline": false,
+      "load_ms": 1130.517,
+      "verify_decrypt_ms": 931.021,
+      "engine_ms": 193.44,
+      "peak_rss_mib": 544.984
+    },
+    {
+      "pipeline": true,
+      "load_ms": 981.856,
+      "verify_decrypt_ms": 771.949,
+      "engine_ms": 203.793,
+      "peak_rss_mib": 545.094
+    },
+    {
+      "pipeline": true,
+      "load_ms": 960.983,
+      "verify_decrypt_ms": 758.819,
+      "engine_ms": 196.398,
+      "peak_rss_mib": 544.953
+    },
+    {
+      "pipeline": false,
+      "load_ms": 1143.54,
+      "verify_decrypt_ms": 943.106,
+      "engine_ms": 193.698,
+      "peak_rss_mib": 545.094
+    },
+    {
+      "pipeline": false,
+      "load_ms": 1143.884,
+      "verify_decrypt_ms": 934.073,
+      "engine_ms": 203.966,
+      "peak_rss_mib": 545.047
+    },
+    {
+      "pipeline": true,
+      "load_ms": 959.739,
+      "verify_decrypt_ms": 759.902,
+      "engine_ms": 193.783,
+      "peak_rss_mib": 545.031
+    },
+    {
+      "pipeline": true,
+      "load_ms": 959.405,
+      "verify_decrypt_ms": 759.289,
+      "engine_ms": 194.663,
+      "peak_rss_mib": 545.0
+    },
+    {
+      "pipeline": false,
+      "load_ms": 1130.806,
+      "verify_decrypt_ms": 928.798,
+      "engine_ms": 195.816,
+      "peak_rss_mib": 545.031
+    }
+  ],
+  "answer_sha256": "9d76790e4e8a905c001fe59cd3829e8bc11df794f92db71c4dd41bacb73b3270",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "medians": {
+    "serial": {
+      "verify_decrypt_ms": 929.9095,
+      "load_ms": 1137.173,
+      "peak_rss_mib": 545.039
+    },
+    "pipeline": {
+      "verify_decrypt_ms": 765.9255,
+      "load_ms": 971.4195,
+      "peak_rss_mib": 545.031
+    }
+  }
+}

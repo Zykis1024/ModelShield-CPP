@@ -34,7 +34,8 @@ set_target_properties(Sodium::Sodium PROPERTIES
 
 add_library(modelshield_core STATIC src/version.cpp src/manifest.cpp src/package.cpp
     src/signature.cpp src/trust.cpp src/sealed_stream.cpp src/verified_input.cpp)
-target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto Sodium::Sodium)
+find_package(Threads REQUIRED)
+target_link_libraries(modelshield_core PRIVATE OpenSSL::Crypto Sodium::Sodium Threads::Threads)
 add_library(ModelShield::core ALIAS modelshield_core)
 target_compile_features(modelshield_core PUBLIC cxx_std_20)
 target_include_directories(modelshield_core PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>")
@@ -116,7 +117,7 @@ if(BUILD_TESTING)
     target_link_libraries(verified_tests PRIVATE ModelShield::core)
     target_include_directories(verified_tests PRIVATE src)
     modelshield_defaults(verified_tests)
-    foreach(scenario IN ITEMS handoff policy abrupt_exit memfd)
+    foreach(scenario IN ITEMS handoff policy abrupt_exit memfd pipeline)
         add_test(NAME verified.${scenario} COMMAND verified_tests ${scenario})
         set_tests_properties(verified.${scenario} PROPERTIES TIMEOUT 30)
     endforeach()

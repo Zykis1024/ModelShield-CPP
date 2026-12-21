@@ -47,7 +47,8 @@ void test(std::string_view scenario) {
     LoadPolicy policy{keys / "publisher.pub.pem", root / "data.key", scratch, {"demo", "v1"}};
     generate_publisher_keys(keys);
     generate_data_key(policy.data_key);
-    const std::string original(sealed_chunk_bytes * 2 + 3, 'x');
+    policy.pipeline_reads = scenario == "pipeline";
+    const std::string original(sealed_chunk_bytes * (policy.pipeline_reads ? 25 : 2) + 3, 'x');
     std::ofstream(root / "input", std::ios::binary) << original;
     const auto pkg = pack_sealed(root / "input", package, "demo", "v1",
                                  keys / "publisher.pem", policy.data_key);
@@ -69,7 +70,20 @@ void test(std::string_view scenario) {
     policy.scratch_reserve_bytes = 1;
     (void)open();
     policy.scratch_reserve_bytes = 0;
-    if (scenario == "memfd") {
+    if (scenario == "pipeline") {
+        auto input = open();
+        std::string result(original.size(), ' ');
+        require(std::fread(result.data(), 1, result.size(), input.borrow()) == result.size()
+                && result == original, "pipeline handoff");
+        input.close_checked();
+        std::fstream wire(package / "weights.bin", std::ios::in | std::ios::out | std::ios::binary);
+        wire.seekg(35);
+        const int byte = wire.get();
+        wire.seekp(35);
+        wire.put(static_cast<char>(byte ^ 1));
+        wire.close();
+        rejects("authentication_failed");
+    } else if (scenario == "memfd") {
         policy.scratch_mode = static_cast<ScratchMode>(99);
         rejects("invalid_scratch_policy");
         policy.scratch_mode = ScratchMode::sealed_memfd;

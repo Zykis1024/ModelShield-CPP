@@ -12,5 +12,5 @@ void write_data_key(std::FILE* output);
 FileInfo encrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
                         const SealedPackage& metadata);
 void decrypt_stream(std::FILE* input, std::FILE* output, std::FILE* key,
-                    const SealedPackage& metadata);
+                    const SealedPackage& metadata, bool pipeline = false);
 }  // namespace modelshield::detail

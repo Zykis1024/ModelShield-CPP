@@ -1,5 +1,6 @@
 @PACKAGE_INIT@
 include(CMakeFindDependencyMacro)
+find_dependency(Threads)
 find_dependency(OpenSSL 3 COMPONENTS Crypto)
 if(NOT TARGET Sodium::Sodium)
     find_library(ModelShield_SODIUM NAMES sodium HINTS /opt/homebrew/lib)
