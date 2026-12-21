@@ -1,5 +1,9 @@
 """Contract tests for unsigned comparison and fresh policy replay."""
 import copy
+import json
+import subprocess
+import tempfile
+from unittest.mock import patch
 from pathlib import Path
 import sys
 import unittest
@@ -24,6 +28,19 @@ class Binding(unittest.TestCase):
 
     def verify(self, row):
         gate.bind(self.index, "b"*64, row, self.targets)
+
+    def test_receipt_ignores_python_and_inherited_stdout(self):
+        def noisy():
+            print("test diagnostic")
+            subprocess.run([sys.executable, "-c", "print('native diagnostic')"], check=True)
+            return {"status": "blocked"}
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(gate, "replay", noisy):
+            path = Path(tmp) / "receipt.json"
+            self.assertEqual(gate.emit(path), "blocked")
+            self.assertEqual(json.loads(path.read_text()), {"status": "blocked"})
+            with self.assertRaises(FileExistsError):
+                gate.emit(path)
 
     def test_projection(self):
         self.verify(self.row)

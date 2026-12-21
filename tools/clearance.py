@@ -63,6 +63,17 @@ def replay(root, pin, receipt, receipt_pin, revision, ref, attempt):
                 comparison_sha256=receipt_pin, status=index["status"], targets=held)
 
 
+def emit(output, **args):
+    # An inherited file descriptor can carry native verification diagnostics.
+    # Only the explicit file is a machine-readable receipt.
+    result = replay(**args)
+    if output is not None:
+        supply.dump(output, result)
+    else:
+        print(json.dumps(result, sort_keys=True, indent=2))
+    return result["status"]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
@@ -72,10 +83,10 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     parser.add_argument("ref")
     parser.add_argument("attempt")
+    parser.add_argument("--output", type=Path, help="create a new standalone JSON receipt")
     parser.add_argument("--require-eligible", action="store_true")
     args = vars(parser.parse_args())
     strict = args.pop("require_eligible")
-    result = replay(**args)
-    print(json.dumps(result, sort_keys=True, indent=2))
-    if strict and result["status"] != "eligible":
+    state = emit(**args)
+    if strict and state != "eligible":
         raise SystemExit(1)
