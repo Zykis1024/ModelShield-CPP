@@ -50,7 +50,7 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[freeze]')
         with:
           repository: Zykis1024/SecureLLM-Infra-Lab
-          ref: b1ea652119e14da52088f3fabde7344ff85659e2
+          ref: bb5eb17a063da9093efa14c76bbed768bd4444db
           path: build/gateway-freeze
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

@@ -7,10 +7,31 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from guard_contract import Failure
-from qualification import git, snapshot
+from qualification import MANIFEST, git, snapshot, supplements
 
 
 class Sources(unittest.TestCase):
+    def test_supplement_drift(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            git(root, "init", "-q")
+            path = root / MANIFEST
+            path.parent.mkdir()
+            path.write_text("{}")
+            extra = root / "control"
+            extra.write_text("a")
+            git(root, "add", "-A")
+            with patch("qualification.EXTRAS", ("control",)):
+                before = supplements(root)
+                extra.write_text("b")
+                git(root, "add", "control")
+                self.assertNotEqual(before, supplements(root))
+                git(root, "update-index", "--chmod=+x", "control")
+                with self.assertRaisesRegex(Failure, "mode_drift"):
+                    supplements(root)
+
     def test_source_bytes_modes_and_names(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
