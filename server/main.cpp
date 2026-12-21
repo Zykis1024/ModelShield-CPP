@@ -14,7 +14,7 @@ int run(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
         std::cout << "modelshield-server PACKAGE --public-key FILE --data-key FILE (--scratch DIR | --scratch-mode memfd) "
                      "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE] | --frozen-trust DIR] [--payload-sha256 HEX] [--max-mib N] [--scratch-reserve-mib N] "
-                     "[--data-slot a|b|c] [--metrics 0|1] [--listen loopback|internal] [--queue-limit 0] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
+                     "[--data-slot a|b|c] [--metrics 0|1] [--listen loopback|internal] [--queue-limit 0] [--contexts 1|2] [--port 8080] [--ctx 1024] [--threads 4] [--max-tokens 128] [--timeout-ms 15000]\n"
                      "modelshield-server --probe|--probe-tls live|ready PORT\n";
         return 0;
     }
@@ -64,6 +64,7 @@ int run(int argc, char** argv) {
         } else if (flag == "--max-mib") {
             policy.max_plaintext_bytes = static_cast<std::uint64_t>(http::number(value, 1, 65536)) << 20;
         } else if (flag == "--port") config.port = http::number(value, 0, 65535);
+        else if (flag == "--contexts") config.contexts = static_cast<std::size_t>(http::number(value, 1, 2));
         else if (flag == "--queue-limit") config.queue_limit = static_cast<std::size_t>(http::number(value, 0, 2));
         else if (flag == "--timeout-ms") config.timeout_ms = http::number(value, 1, 120000);
         else if (flag == "--threads") config.inference.threads = http::number(value, 1, 32);
@@ -78,12 +79,21 @@ int run(int argc, char** argv) {
         policy.expected.model_version.empty() || config.inference.max_tokens >= config.inference.context) {
         return 2;
     }
+    // Independent handles use the same pinned release, never a mutable package alias.
+    if (config.contexts > 1 && (!policy.payload_sha256 || policy.recovery_file ||
+        policy.max_plaintext_bytes > (1ULL << 30))) return 2;
     if (!config.data_slot.empty() && !policy.frozen_trust) return 2;
     if (policy.frozen_trust && (!policy.payload_sha256 || policy.recovery_file)) return 2;
     llama_log_set([](ggml_log_level, const char*, void*) {}, nullptr);
+    std::string first_manifest;
     return http::serve(config, [&] {
         auto model = std::make_shared<SecureModel>(argv[1], policy, config.metrics);
         if (config.inference.context > model->trained_context()) throw InferenceError("invalid_context");
+        if (config.contexts > 1) {
+            const auto identity = manifest_digest(model->release());
+            if (!first_manifest.empty() && first_manifest != identity) throw InferenceError("changed_release");
+            first_manifest = identity;
+        }
         if (policy.frozen_trust) release = {model->release(), manifest_digest(model->release())};
         return [model](const auto& messages, GenerationOptions options) {
             return model->generate(messages, std::move(options));

@@ -8,9 +8,16 @@ int main(int argc, char** argv) {
     using namespace std::chrono_literals;
     http::Config config;
     if (argc == 2 && std::string_view(argv[1]) == "queue") config.queue_limit = 2;
+    const bool partial = argc == 2 && std::string_view(argv[1]) == "partial";
+    if (partial || (argc == 2 && std::string_view(argv[1]) == "dual")) {
+        config.contexts = 2;
+        config.queue_limit = 1;
+    }
+    int count = 0;
     config.port = 0;
     config.timeout_ms = 5000;
-    return http::serve(config, [] {
+    return http::serve(config, [&] {
+        if (partial && ++count == 2) throw InferenceError("second_load");
         std::this_thread::sleep_for(400ms);
         return [](const std::vector<ChatMessage>& chat, const GenerationOptions& opt) {
             const auto& input = chat.back().content;

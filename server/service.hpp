@@ -19,6 +19,7 @@ struct Config {
     int port = 8080;  // zero lets the OS pick a port
     int timeout_ms = 15000;
     std::size_t queue_limit = 0;
+    std::size_t contexts = 1;
     GenerationOptions inference{1024, 128, 4};
 };
 

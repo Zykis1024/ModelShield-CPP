@@ -179,6 +179,80 @@ def queue_control(port):
         check(wait_state(port, busy=False)["attempts"] == 3, "queue attempt count")
 
 
+def dual(binary):
+    with server(binary, "partial") as (port, _, _):
+        state = wait_state(port, "failed")
+        check(state["loads"] == state["active"] == 0, "partial pool published")
+        call(port, data=SAMPLE, status=503)
+
+    with server(binary, "dual") as (port, events, _):
+        check(wait_state(port)["loads"] == 2, "incomplete pool")
+        with contextlib.ExitStack() as stack:
+            def send(name, text):
+                conn = stack.enter_context(contextlib.closing(http.client.HTTPConnection(HOST, port, timeout=6)))
+                conn.request("POST", CHAT, json.dumps(payload(text)),
+                             {"Content-Type": "application/json", "X-Request-ID": name})
+                return conn
+
+            def expect(active, queued):
+                end = time.monotonic() + 2
+                while time.monotonic() < end:
+                    row = wait_state(port)
+                    if (row["active"], row["queued"]) == (active, queued):
+                        return
+                    time.sleep(.005)
+                raise RuntimeError("unexpected pool state")
+
+            first = send("active-a", "slow")
+            expect(1, 0)
+            second = send("active-b", "slow")
+            expect(2, 0)
+            call(port, data=SAMPLE, status=504, headers={"X-Timeout-Ms": "50"})
+            waiting = send("queued", "next")
+            expect(2, 1)
+            call(port, "/healthz")
+            call(port, data=SAMPLE, status=503)
+            first.close()
+            reply = waiting.getresponse()
+            check(reply.status == 200 and json.loads(reply.read())["choices"][0]["message"]["content"]
+                  == "next", "cancel did not release the correct slot")
+            expect(1, 0)
+            second.close()
+            expect(0, 0)
+        check(wait_state(port)["attempts"] == 3, "refusal entered engine")
+    slots = {row["request_id"]: row["slot"] for row in events if row["event"] == "generation"}
+    check(slots["queued"] == slots["active-a"] != slots["active-b"], "slot isolation")
+
+
+def parallel_real(args, scratch):
+    args[args.index("--queue-limit")+1] = "1"
+    for bad in (["--contexts", "3"], ["--contexts", "2", "--threads", "17"],
+                ["--contexts", "2", "--ctx", "8192"], ["--contexts", "2", "--max-mib", "1025"]):
+        check(subprocess.run([*args, *bad], capture_output=True, timeout=10).returncode == 2,
+              "invalid concurrency budget")
+    args.extend(["--contexts", "2", "--threads", "2"])
+    with server(*args) as (port, events, _):
+        check(wait_state(port)["loads"] == 2, "expected two loads")
+        bodies = [payload("Write one paragraph about rain.", max_tokens=16),
+                  payload("Write a long story about the moon.", max_tokens=16)]
+
+        def request(i):
+            return call(port, data=bodies[i % 2], headers={"X-Request-ID": f"p-{i}"})["choices"][0]
+
+        reference = [request(i) for i in (0, 1)]
+        check(reference[0] != reference[1], "weak controls")
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for i in range(2, 14, 3):
+                result = list(pool.map(request, range(i, i + 3)))
+                check(result == [reference[j % 2] for j in range(i, i + 3)], "cross-request state")
+        status = wait_state(port)
+        check(status["attempts"] == 14 and status["active"] == status["queued"] == 0
+              and not list(scratch.iterdir()), "residue")
+    generations = [row for row in events if row["event"] == "generation"]
+    check(len(generations) == 14 and {r["slot"] for r in generations} == {0, 1}
+          and {r["serial"] for r in generations} == set(range(1, 15)), "generation accounting")
+
+
 def test_fixture(binary, case):
     with server(binary, *(["queue"] if case == "queue" else [])) as (port, events, process):
         if case == "startup":
@@ -211,7 +285,7 @@ def test_fixture(binary, case):
         check(not outcomes, "generated before ready")
 
 
-def protected(build, weights, tmp, managed=False):
+def protected(build, weights, tmp, managed=False, parallel=False):
     cli, binary = build / "modelshield-cli", build / "modelshield-server"
     keys, key, pkg, scratch = (tmp / n for n in ("keys", "data.key", "pkg", "scratch"))
     scratch.mkdir(mode=0o700)
@@ -236,6 +310,8 @@ def protected(build, weights, tmp, managed=False):
             "--data-key", key, "--timeout-ms", "120000", "--payload-sha256", manifest["sha256"]]
     if managed:
         args.extend(["--trust-store", store, "--queue-limit", "2"])
+    if parallel:
+        return parallel_real(args, scratch)
     with server(*args) as (port, events, _):
         start = time.monotonic()
         wait_state(port)
@@ -307,12 +383,14 @@ def failed(build, root):
 
 if __name__ == "__main__":
     case, target = sys.argv[1], Path(sys.argv[2])
-    if case in ("real", "managed", "failed"):
+    if case == "dual":
+        dual(target)
+    elif case in ("real", "managed", "parallel", "failed"):
         with tempfile.TemporaryDirectory() as temp:
-            if case in ("real", "managed"):
+            if case in ("real", "managed", "parallel"):
                 subprocess.run([sys.executable, "-I", ROOT / "tools/prepare_inference.py",
                                 "--model", "--check"], stdout=subprocess.DEVNULL, check=True)
-                protected(target, Path(sys.argv[3]), Path(temp), case == "managed")
+                protected(target, Path(sys.argv[3]), Path(temp), case != "real", case == "parallel")
             else:
                 failed(target, Path(temp))
     else:
