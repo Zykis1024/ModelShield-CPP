@@ -6,7 +6,15 @@
 #include <utility>
 
 namespace modelshield::detail {
-InputFile private_scratch(const LoadPolicy& policy);
+constexpr bool scratch_fits(std::uint64_t blocks, std::uint64_t unit,
+                            std::uint64_t payload, std::uint64_t reserve) {
+    if (!unit) return false;
+    const auto rounded = [unit](std::uint64_t bytes) {
+        return bytes / unit + static_cast<std::uint64_t>(bytes % unit != 0);
+    };
+    return rounded(payload) <= blocks && rounded(reserve) <= blocks - rounded(payload);
+}
+InputFile private_scratch(const LoadPolicy& policy, std::uint64_t plaintext);
 void seal_scratch(std::FILE* file, ScratchMode mode);
 
 struct VerificationTimes {

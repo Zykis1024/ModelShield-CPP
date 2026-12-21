@@ -432,7 +432,7 @@ detail::VerifiedInput detail::VerifiedInput::open(const fs::path& package, const
                 throw PackageError("payload_pin_mismatch");
             }
             check_trust(policy, release, false);
-            file = private_scratch(policy);
+            file = private_scratch(policy, release.plaintext_bytes);
             return file.get();
         }, times);
     // The signed ciphertext digest, final tag and EOF have all been checked.

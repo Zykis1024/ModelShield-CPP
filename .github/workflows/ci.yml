@@ -106,6 +106,7 @@ jobs:
           /usr/bin/python3 -I tests/remediation.py
           /usr/bin/python3 -I tests/risk_review.py
           /usr/bin/python3 -I tests/queue_soak.py
+          /usr/bin/python3 -I tests/scale_report.py
           /usr/bin/python3 -I tests/candidate_comparison.py
           /usr/bin/python3 -I tests/dependency_graph.py
           /usr/bin/python3 -I tests/reproducible.py

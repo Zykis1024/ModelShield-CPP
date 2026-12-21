@@ -88,7 +88,9 @@ void run(int argc, char** argv, LoadReport& report) {
         else if (flag == "--model-id") policy.expected.model_id = next();
         else if (flag == "--model-version") policy.expected.model_version = next();
         else if (flag == "--payload-sha256") policy.payload_sha256 = next();
-        else if (flag == "--max-mib") {
+        else if (flag == "--scratch-reserve-mib") {
+            policy.scratch_reserve_bytes = static_cast<std::uint64_t>(number(next(), 1, 65536)) << 20;
+        } else if (flag == "--max-mib") {
             policy.max_plaintext_bytes = static_cast<std::uint64_t>(number(next(), 1, 65536)) << 20;
         }
         else if (flag == "--system" && prefix.empty()) prefix.push_back({"system", next()});
@@ -107,7 +109,7 @@ void run(int argc, char** argv, LoadReport& report) {
     if (!sealed && (policy.trust_store || policy.recovery_file || settings.contains("--public-key") || settings.contains("--data-key") ||
         settings.contains("--scratch-mode") || settings.contains("--scratch") || settings.contains("--model-id") ||
         settings.contains("--model-version") || settings.contains("--payload-sha256") ||
-        settings.contains("--max-mib"))) {
+        settings.contains("--scratch-reserve-mib") || settings.contains("--max-mib"))) {
         throw InferenceError("invalid_options");
     }
     if (sealed && (policy.trusted_public_key.empty() || policy.data_key.empty() ||
@@ -175,7 +177,7 @@ int main(int argc, char** argv) {
                      "[--loader path|handle|sealed] [--system TEXT] [--turn USER ASSISTANT] "
                      "[--batch N] [--ctx N] [--threads N] [--max-tokens N] [--repeat N]\n"
                      "sealed requires --public-key FILE --data-key FILE (--scratch DIR | --scratch-mode memfd) "
-                     "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE]] [--max-mib N] [--payload-sha256 HEX]\n";
+                     "--model-id ID --model-version VERSION [--trust-store DIR [--recovery-file FILE]] [--max-mib N] [--scratch-reserve-mib N] [--payload-sha256 HEX]\n";
         return 0;
     }
     llama_log_set([](ggml_log_level, const char*, void*) {}, nullptr);

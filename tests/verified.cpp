@@ -33,6 +33,10 @@ struct Temp {
 };
 
 void test(std::string_view scenario) {
+    static_assert(detail::scratch_fits(3, 4096, 4097, 4096));
+    static_assert(!detail::scratch_fits(2, 4096, 4097, 1));
+    static_assert(!detail::scratch_fits(UINT64_MAX, 1, UINT64_MAX, 1));
+    static_assert(!detail::scratch_fits(1, 0, 1, 1));
     Temp temp;
     const auto& root = temp.root;
     const auto package = root / "release";
@@ -60,6 +64,11 @@ void test(std::string_view scenario) {
         }
         throw std::runtime_error("accepted invalid policy");
     };
+    policy.scratch_reserve_bytes = UINT64_MAX;
+    rejects("scratch_capacity");
+    policy.scratch_reserve_bytes = 1;
+    (void)open();
+    policy.scratch_reserve_bytes = 0;
     if (scenario == "memfd") {
         policy.scratch_mode = static_cast<ScratchMode>(99);
         rejects("invalid_scratch_policy");

@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include <openssl/rand.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #ifdef __linux__
 #include <sys/mman.h>
 #endif
@@ -28,10 +29,10 @@ std::string unique_name() {
 }
 }  // namespace
 
-InputFile private_scratch(const LoadPolicy& policy) {
+InputFile private_scratch(const LoadPolicy& policy, std::uint64_t plaintext) {
     const auto& directory = policy.scratch_directory;
     if (policy.scratch_mode == ScratchMode::sealed_memfd) {
-        if (!directory.empty()) throw PackageError("invalid_scratch_policy");
+        if (!directory.empty() || policy.scratch_reserve_bytes) throw PackageError("invalid_scratch_policy");
 #ifdef __linux__
         Descriptor fd(memfd_create("modelshield", MFD_CLOEXEC | MFD_ALLOW_SEALING));
         if (fd.get() < 0 || fchmod(fd.get(), 0600) != 0) throw PackageError("memfd_unavailable");
@@ -53,6 +54,12 @@ InputFile private_scratch(const LoadPolicy& policy) {
     if (dir.get() < 0 || fstat(dir.get(), &st) != 0 || !S_ISDIR(st.st_mode) ||
         st.st_uid != geteuid() || (st.st_mode & 0777) != 0700) {
         throw PackageError("invalid_scratch_directory");
+    }
+    if (policy.scratch_reserve_bytes) {
+        struct statvfs info{};
+        if (::fstatvfs(dir.get(), &info) != 0 ||
+            !scratch_fits(info.f_bavail, info.f_frsize, plaintext, policy.scratch_reserve_bytes))
+            throw PackageError("scratch_capacity");
     }
     const auto name = unique_name();
     Descriptor fd(openat(dir.get(), name.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600));
