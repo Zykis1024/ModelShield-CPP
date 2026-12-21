@@ -8,27 +8,15 @@
 
 [开发版 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [版本记录](CHANGELOG.md) · [交付说明](docs/release/README.md) · [Apache-2.0](LICENSE) · [安全反馈](SECURITY.md)
 
-[三仓联合发布门禁](docs/joint-release.md)对同一归档执行 BinaryGuard 审计与 30 对真实网关请求，AMD64 与 ARM64 分别在原生运行器上复核签名和证据。
+| 从哪开始 | 可以观察什么 |
+| --- | --- |
+| [五分钟演示](#五分钟演示) | 不下载权重，用合成文件验证签名、解密和损坏拒绝。 |
+| [安装 SDK](docs/installed-sdk.md) · [本地推理](docs/guide.md#run-a-local-model) | 从可信文件句柄交给 llama.cpp，再用不同的请求上下文复用模型。 |
+| [性能对照](#保护模型需要多少时间) | 同一份模型上比较串行与预读、独立权重与共享权重。 |
+| [联合验收](#三仓联动证据) | 分别检查 Linux 构建、网关请求和发布资格。 |
 
-[离线验证候选包](docs/supply-chain.md)可核对 GitHub 构建来源、双架构 CycloneDX 清单和依赖风险决策。[OpenVEX 复核与 SBOM 差异](docs/remediation.md)逐条跟踪 Debian 12 升级到 13 后仍需处理的公告。
+> **发布状态**　[双架构验收记录](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50728698339)中，两种架构的构建和推理测试均通过。[依赖复审](docs/vendor-review.md)仍有 4 项阻断，签名未执行。[源码快照](docs/qualification.md)仅供开发复验。
 
-[运行时依赖图](docs/reachability.md)给出每个随包库的引入路径，并用真实推理与拒绝加载时的进程快照核对。
-
-[双构建与运行库更新复验](docs/reproducibility.md)在独立原生运行器上核对两个 ELF、运行时文件及固定输入的推理结果。发现软件包变化时，发布门禁等待复核。
-
-[运行时隔离](docs/isolation.md)在启动前核对 cgroup v2 限额，加载后收紧所有线程的系统调用权限。运行时持续核验内核状态，策略漂移后隔离实例。双架构门禁实测配额变更、直连与网关拒绝和监控中断。
-
-[三副本滚动升级](docs/rolling-upgrades.md)使用只读信任快照和原子版本切换。实测崩溃恢复、错误签名、在途请求排空和网关重启防回滚。
-
-[双网关一致性演练](docs/consensus.md)使用三个 etcd 成员，实测旧控制节点隔离、全局排空、网络分区和失去多数派后的拒绝与恢复。
-
-[身份控制器故障接管](docs/issuer-recovery.md)验证双进程选主、加密检查点恢复、部分切换重放和防回滚。
-
-[工作负载身份轮换](docs/workload-identity.md)自动签发短期证书，验证在途推理、双代切换、旧连接撤销和单侧签发故障。
-
-[推理数据面](docs/inference-channel.md)在双网关模式下要求 TLS 1.3 双向认证和逐请求授权，实测并发重放只执行一次。
-
-[控制面身份与证书轮换](docs/control-identity.md)实测 TLS 双向认证、最小权限、长连接撤销、服务端换根和更新中断恢复。
 
 ## 五分钟演示
 
@@ -67,6 +55,15 @@ REJECT  damaged last block -> authentication_failed (no output)
 
 [演示源码](examples/sealed_demo.py) · [完整测试](docs/commands.zh-CN.md#从源码运行) · [运行真实 GGUF](docs/commands.zh-CN.md#构建推理库并验证原始-gguf)
 
+**接着试一次回滚。** 在上一步的仓库根目录运行下方命令。演示使用临时信任库，接受序号 2 后拒绝旧包。一次性恢复可以放行序号 1，最高已接受序号仍为 2。
+
+```sh
+python3 -I examples/trust_demo.py --cli build/quickstart/modelshield-cli
+```
+
+**读源码**　从[模型包](src/package.cpp)跟到[分块认证](src/sealed_stream.cpp)、[准入与恢复](src/trust.cpp)和[推理入口](inference/secure_model.cpp)。试着指出签名正确的旧模型在哪一步被拒绝。
+
+
 ## 从发布到推理
 
 ![发布时加密并签名，启动时验证并加载一次，在线请求复用权重，BinaryGuard 独立审计发布程序。](docs/media/architecture.svg)
@@ -75,12 +72,29 @@ REJECT  damaged last block -> authentication_failed (no output)
 | --- | --- |
 | 发布 | [加密包 v1](docs/sealed-format-v1.md) 使用 libsodium secretstream 分块加密，Ed25519 签名覆盖包含密文 SHA-256 的清单。 |
 | 加载 | [LoadPolicy](include/modelshield/load_policy.hpp) 提供包外信任配置。[SecureModel](inference/secure_model.cpp) 在就绪前关闭临时句柄。校验失败时不会调用推理引擎。 |
-| 请求 | [HTTP v1](contracts/http/v1/README.md) 默认监听本地回环地址，提供非流式对话。每次请求创建独立上下文，唯一推理槽被占用时返回 HTTP 503。 |
+| 请求 | [HTTP v1](contracts/http/v1/README.md) 默认监听本地回环地址，提供非流式对话。每次请求创建独立上下文，默认单槽、无等待队列时，忙碌中的服务对并发请求返回 HTTP 503。 |
 | 审计 | [BinaryGuard](https://github.com/Zykis1024/BinaryGuard) 在发布时按[版本化策略](contracts/binaryguard/v1/policy.json)检查最终 Linux 可执行文件。 |
 
 **安全边界**　包内的模型名称、版本和长度可见。临时明文文件在写入前解除目录链接，内容仍可能落盘。控制主机的人仍有机会读取内存中的模型。默认单机 HTTP 模式未内置用户认证与 TLS，请限制在可信主机上使用。[加载边界与限制](docs/phase-5-report.md)
 
 ## 保护模型需要多少时间？
+
+### 加载与内存
+
+同一台 macOS ARM64 主机使用 Qwen2.5 0.5B 的两组独立实验。下面每行只比较同一组内的配置。
+
+| 实验 | 基线 | 可选配置 | 观察结果 |
+| --- | ---: | ---: | --- |
+| [加载中位数](experiments/scale/pipeline.json) | 串行 1,137 ms | 预读 971 ms | 12 次交替加载，耗时减少 14.6% |
+| [双上下文常驻内存](experiments/queue/scheduling.json) | 独立权重 1,048 MiB | 共享权重 551 MiB | 排空后最高采样 RSS 减少 47.5% |
+| 双上下文吞吐量 | 6.142 请求/秒 | 6.147 请求/秒 | 每种配置 384 次计时请求，差异很小 |
+
+[`--pipeline-reads`](docs/pipeline.md) 适用于加密模型的 CLI 推理。[双上下文服务](docs/parallel.md)需显式固定载荷摘要。加上 `--weights shared` 可共享一份 CPU 模型，各请求仍独立分配上下文与采样器。默认保持单槽。采样未覆盖瞬时内存峰值，结果不能外推至 GPU 或更大模型。
+
+[模型规模对照](docs/scale.md) · [一小时队列实验](docs/queue-soak.md) · [上下文开销](docs/context-profile.md)
+
+### 早期版本的启动与生成
+
 
 ![原始 GGUF、加密 SDK 和 HTTP 路径的启动中位数依次为 227.92、1840.33、1846.33 毫秒。预热后引擎生成中位数依次为 136.45、136.40、137.89 毫秒。](docs/media/timings.svg)
 
@@ -98,7 +112,14 @@ python3 -I benchmarks/acceptance.py --replay experiments/phase-7/observations.js
 
 ## 三仓联动证据
 
-- **[SecureLLM-Infra-Lab](https://github.com/Zykis1024/SecureLLM-Infra-Lab)** 提供可选网关路径。[60 组配对请求](docs/phase-9-report.md)分别经过固定版本的网关适配器和 ARM64 直连服务，回答摘要和停止原因逐组一致。
-- **[BinaryGuard 0.5.0](contracts/binaryguard/v1/README.md)** 已静态审计原始 ARM64 和 AMD64 两套 Linux 候选包。[三仓联合验收](https://github.com/Zykis1024/BinaryGuard/blob/main/docs/phase-5-report.md)在 ARM64 上另做了真实网关复测。历史收据只适用于对应的制品，新构建需重新审计。
+| 检查对象 | 实现与复验 |
+| --- | --- |
+| 构建产物 | [BinaryGuard](https://github.com/Zykis1024/BinaryGuard) 复核同一份原生候选包。[独立 Clang 实验](docs/build-audit.md)将自有源码的 LLVM 属性与对应 ELF 的检查结果放在一起。 |
+| 模型请求 | [SecureLLM-Infra-Lab](https://github.com/Zykis1024/SecureLLM-Infra-Lab) 在 AMD64 和 ARM64 上分别与直连推理进行 [30 对请求比较](docs/joint-release.md)。 |
+| 运行中的副本 | [隔离与漂移检测](docs/isolation.md) · [滚动升级](docs/rolling-upgrades.md) · [双网关协调](docs/consensus.md) |
+| 身份与授权 | [控制面证书](docs/control-identity.md) · [单次推理授权](docs/inference-channel.md) · [在线轮换](docs/workload-identity.md) · [签发服务恢复](docs/issuer-recovery.md) |
+| 发布资格 | [独立重建](docs/reproducibility.md) · [运行库依赖](docs/reachability.md) · [SBOM 与 OpenVEX](docs/remediation.md) · [签名前复核](docs/clearance.md) · [离线验证](docs/supply-chain.md) |
+
+复验[三仓版本清单](contracts/qualification-v2.json)时请使用[固定提交](https://github.com/Zykis1024/ModelShield-CPP/tree/2feac631c42d05ca7a5f79cceebea7f906d81ab4)。后续文档提交不在快照中。
 
 [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [第三方组件](THIRD_PARTY.md) · [公开前审查](docs/release/privacy.md) · [开发路线](ROADMAP.md)

@@ -3,10 +3,11 @@
 The [native workflow](../.github/workflows/native.yml) tests two Linux targets.
 A [separate read-only comparison](../.github/workflows/ci.yml) consumes the
 evaluated artifact by ID after assembly. It builds BinaryGuard from commit
-`32197237e6188a245c7284b31a24ee13d2d74745` and checks the **same** CLI and
+`d80610b44d4734d656ac851090a08fd5d216ddc5` and checks the **same** CLI and
 server bytes on amd64 and arm64, without launching either executable.
 The original v1 release audit continues to use the pinned published tool.
-The new job has no signing permissions or outputs used for publication.
+The comparison job has no signing permissions. Its receipt feeds the separate
+[dependency clearance check](clearance.md) before signing.
 
 ## Replay
 
