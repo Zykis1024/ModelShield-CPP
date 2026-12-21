@@ -63,6 +63,32 @@ class Recovery(unittest.TestCase):
         self.assertEqual(sorted(statuses), [0, 2])
         self.assertEqual(Journal(target, "test").load(self.first, 11)["seq"], 1)
 
+    def test_crash_or_authority_change_after_rename(self):
+        vault = RecoveryVault(self.root / "vault", "test", create=True)
+        key = private(self.j.anchor / "wrapping.key")
+        vault.archive(self.j, self.first, 11, confirm=lambda *args: True)
+        for crash in (False, True):
+            target = self.root / ("crashed" if crash else "fenced")
+
+            def fence(*args):
+                if target.exists():
+                    if crash:
+                        os._exit(71)
+                    return False
+                return True
+
+            pid = os.fork()
+            if pid == 0:
+                try:
+                    vault.restore(target, lambda *args: key, confirm=fence)
+                except ValueError as exc:
+                    os._exit(72 if str(exc) == "lost recovery authority" else 73)
+                os._exit(0)
+            self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), 71 if crash else 72)
+            self.assertTrue((target / ".restore-pending").is_file())
+            with self.assertRaisesRegex(ValueError, "inactive recovery"):
+                Journal(target, "test")
+
     def test_recovery_disagreement(self):
         vault = RecoveryVault(self.root / "vault", "test", create=True)
         target = self.root / "replacement"

@@ -145,7 +145,9 @@ class Runtime(unittest.TestCase):
                         history=history, takeover_ms=[8000,8010], checks=dict(policy.ISSUER_CHECKS),
                         repair=history[1][0], replay=active["east"], previous=renewal["active"].copy(),
                         active=active, revisions=[5]*3, after=renewal["after"].copy())
-        control = dict(schema=5, failover=recovery, workload=renewal, data_plane=channel, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
+        control = dict(schema=6, admission=dict(image=policy.REDIS,
+                       probes=[["east", 200, "west", 409, 1], ["west", 200, "east", 409, 1]]),
+                       failover=recovery, workload=renewal, data_plane=channel, identity=credentials, etcd=policy.ETCD, initial="1"*64, promoted="2"*64,
                        before=cluster, after=copy.deepcopy(cluster), revisions=[2, 3, 7, 12, 15],
                        restored=dict(east=12, west=12), decisions=policy.DECISIONS.copy(),
                        timings_ms=dict(takeover=5000, promotion=400, drain=200,
@@ -242,6 +244,11 @@ class Runtime(unittest.TestCase):
         joint = self.joint()
         policy.consensus(joint)
         original = joint["consensus"]
+        for value in (True, 1.0, 0, 2):
+            bad = copy.deepcopy(original)
+            bad["admission"]["probes"][0][-1] = value
+            with self.assertRaisesRegex(Failure, "consensus_admission"):
+                policy.consensus({"consensus": bad})
         for field in original:
             bad = original.copy()
             del bad[field]

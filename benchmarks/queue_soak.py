@@ -10,7 +10,7 @@ from statistics import median
 import sys
 import tempfile
 from threading import Barrier
-from time import monotonic
+from time import monotonic, sleep
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benchmarks"))
@@ -43,7 +43,29 @@ def trend(samples):
                 delta=median(samples[-n:]) - median(samples[:n]), maximum=max(samples))
 
 
-def exercise(take, waves, scratch):
+PROFILES = {"10m": 600, "1h": 3600, "6h": 21600, "12h": 43200, "24h": 86400}
+INTERVAL = 5
+
+
+def verify_profile(profile, rows, requests):
+    """Require the final observation after the target, with no skipped sampling windows."""
+    seconds = PROFILES[profile]
+    check(len(rows) == seconds // INTERVAL + 1, "incomplete schedule")
+    for i, row in enumerate(rows):
+        serial = 2 + 3 * (i+1) + 2 * (i//8+1)
+        check(set(row) == {"wave", "elapsed_ms", "requests", "fds", "rss_kib", "max_ms"}
+              and all(type(x) is int and x >= 0 for x in row.values())
+              and row["wave"] == i and row["requests"] == serial
+              and 0 < row["fds"] <= 128 and row["rss_kib"] > 0 and row["max_ms"] > 0,
+              "invalid checkpoint")
+        target = i * INTERVAL * 1000
+        check(target <= row["elapsed_ms"] < target + INTERVAL * 1000, "sampling gap")
+    check(requests == rows[-1]["requests"], "incomplete totals")
+    for key, cap in (("fds", 1), ("rss_kib", 16384)):
+        check(trend([row[key] for row in rows])["delta"] <= cap, "drift budget")
+
+
+def exercise(take, waves, scratch, profile=None):
     start = monotonic()
     baseline = []
     for i, prompt in enumerate((c.SHORT, OTHER)):
@@ -57,7 +79,10 @@ def exercise(take, waves, scratch):
     faults = 0
     rss, descriptors, waits, latencies = [], [], [], []
     with ThreadPoolExecutor(max_workers=3) as pool:
+        samples = []
         for wave in range(waves):
+            if profile:
+                sleep(max(0, start + wave * INTERVAL - monotonic()))
             if wave % 8 == 0:
                 for name, body, timeout, status in (("invalid_input", OVERSIZE, None, 422),
                                                     ("timeout", c.LONG, 10, 504)):
@@ -88,8 +113,17 @@ def exercise(take, waves, scratch):
             rss.append(rows[-1]["rss_kib"])
             waits.extend(row["queue_us"] for row in rows)
             latencies.extend(reply["ms"] for reply in replies)
+            if profile:
+                sample = dict(wave=wave, elapsed_ms=int((monotonic()-start)*1000),
+                              requests=serial, fds=descriptors[-1], rss_kib=rss[-1],
+                              max_ms=ceil(max(reply["ms"] for reply in replies)))
+                samples.append(sample)
+                if wave % 12 == 0:
+                    print(json.dumps(sample), file=sys.stderr, flush=True)
+    if profile:
+        verify_profile(profile, samples, serial)
     check(max(waits) > 0 and trend(descriptors)["delta"] <= 1, "resource regression")
-    return dict(schema=1, os=platform.system(), architecture=platform.machine(),
+    result = dict(schema=1, os=platform.system(), architecture=platform.machine(),
                 model_sha256=c.LOCK["model"]["sha256"], llama_revision=c.LOCK["llama_cpp"]["revision"],
                 requests=serial, loads=1, waves=waves, concurrency=3, reference_requests=2,
                 faults=faults, successful_generations=len(latencies)+2, duration_s=round(monotonic()-start, 3),
@@ -97,7 +131,12 @@ def exercise(take, waves, scratch):
                 last_generation_fds=trend(descriptors), last_generation_rss_kib=trend(rss))
 
 
-def run(build, waves):
+    if profile:
+        result.update(schema=2, profile=profile, samples=samples)
+    return result
+
+
+def run(build, waves, profile=None):
     c.command(sys.executable, "-I", ROOT / "tools/prepare_inference.py", "--model", "--check")
     with tempfile.TemporaryDirectory(prefix="ms-queue-") as tmp:
         root = Path(tmp)
@@ -126,7 +165,7 @@ def run(build, waves):
             check(info["status"] == "ready" and info["engine_calls"] == 1, "load failure")
             pkg.rename(root / "offline-pkg")
             key.rename(root / "offline-key")
-            result = exercise(take, waves, scratch)
+            result = exercise(take, waves, scratch, profile)
         check(not list(scratch.iterdir()) and json.loads(c.command(cli, "trust-status", store))["highest"] == 7,
               "post-shutdown state")
         return result
@@ -135,8 +174,11 @@ def run(build, waves):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, default=ROOT / "build/inference")
-    parser.add_argument("--waves", type=int, default=128)
+    schedule = parser.add_mutually_exclusive_group()
+    schedule.add_argument("--waves", type=int, default=128)
+    schedule.add_argument("--profile", choices=PROFILES)
     args = parser.parse_args()
     if not 4 <= args.waves <= 10000:
         parser.error("waves must be in 4..10000")
-    print(json.dumps(run(args.build, args.waves), indent=2))
+    count = PROFILES[args.profile] // INTERVAL + 1 if args.profile else args.waves
+    print(json.dumps(run(args.build, count, args.profile), indent=2))

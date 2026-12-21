@@ -33,6 +33,11 @@ def hex_id(value, size=64):
     return isinstance(value, str) and re.fullmatch(f"[a-f0-9]{{{size}}}", value) is not None
 
 
+def run_attempt(value):
+    # Run and attempt IDs have one canonical, positive ASCII spelling.
+    return isinstance(value, str) and re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", value) is not None
+
+
 def unique(pairs):
     result = dict(pairs)
     require(len(result) == len(pairs), "duplicate_key")

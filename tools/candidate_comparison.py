@@ -18,7 +18,7 @@ import supply
 from guard_contract import fields, hex_id, load, require
 from release import digest
 
-SOURCE = "32197237e6188a245c7284b31a24ee13d2d74745"
+SOURCE = "f5daf095351c241b90445cedc71ce0a46f216914"
 CHECKS = {"canonical_interpreter", "congruent_loads", "executable_entry",
           "mapped_dynamic", "no_text_relocations", "ordered_disjoint_loads", "separate_wx_pages"}
 

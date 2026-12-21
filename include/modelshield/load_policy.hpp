@@ -22,5 +22,7 @@ struct LoadPolicy {
     std::optional<std::string> expected_state = std::nullopt;
     std::optional<std::string> expected_manifest = std::nullopt;
     ScratchMode scratch_mode = ScratchMode::private_file;
+    // Optional free-space headroom after staging. Zero disables the advisory check.
+    std::uint64_t scratch_reserve_bytes = 0;
 };
 }  // namespace modelshield

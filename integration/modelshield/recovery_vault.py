@@ -88,10 +88,20 @@ class RecoveryVault:
                     publish(journal.base / (digest + suffix), raw)
                 journal.load(digest, mod, confirm=confirm)
                 check(not os.path.lexists(target), "target exists")
+                # The marker moves with the directory. Even a fresh process cannot
+                # open the journal after a crash between install and final fencing.
+                publish(staging / ".restore-pending", digest.encode("ascii"))
                 os.rename(staging, target)
                 fd = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
                 try:
                     os.fsync(fd)
+                    check(confirm(seq, digest, mod), "lost recovery authority")
+                    installed = os.open(target, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                    try:
+                        os.unlink(".restore-pending", dir_fd=installed)
+                        os.fsync(installed)
+                    finally:
+                        os.close(installed)
                 finally:
                     os.close(fd)
             return seq, digest, mod

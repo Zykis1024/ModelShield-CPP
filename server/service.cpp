@@ -160,13 +160,13 @@ std::vector<ChatMessage> parse(const std::string& body, GenerationOptions& optio
 }
 
 struct Service {
-    explicit Service(const Config& conf) : config(conf) {}
+    explicit Service(const Config& conf) : config(conf), gate(conf.contexts) {}
     Config config;
     std::unique_ptr<Channel> channel;
     std::atomic<State> state{State::starting};
     std::atomic_uint64_t next_id{0}, attempts{0}, loads{0};
     Admission gate;
-    Generator generate;  // published once by the ready state transition
+    std::array<Generator, 2> generators;  // published once by the ready state transition
 
 #ifdef MODELSHIELD_ISOLATION
     runtime::Watch watch;
@@ -258,11 +258,12 @@ struct Service {
         };
         const auto serial = ++attempts;
         Json event = Json::object();
+        if (config.contexts > 1) event["slot"] = lease.slot();
         if (config.queue_limit) event["queue_us"] = wait.count();
         const char* outcome = "ok";
         try {
             options.checkpoint();
-            const auto output = generate(messages, options);
+            const auto output = generators[lease.slot()](messages, options);
             observe_libraries("generated");
             options.checkpoint();
             if (output.text.empty() || (output.finish_reason != "length" && output.finish_reason != "stop")) {
@@ -396,9 +397,11 @@ void routes(httplib::Server& server, Service& service) {
         const auto current = service.state.load();
         const auto state = stopping ? State::stopping :
                            service.quarantined() ? State::failed : current;
-        Json data = {{"status", label(state)}, {"busy", service.gate.busy()},
+        const auto [active, queued] = service.gate.snapshot();
+        Json data = {{"status", label(state)}, {"busy", active == service.config.contexts},
                      {"loads", service.loads.load()}, {"attempts", service.attempts.load()}};
-        if (service.config.queue_limit) data["queued"] = service.gate.depth();
+        if (service.config.contexts > 1) data["active"] = active;
+        if (service.config.queue_limit) data["queued"] = queued;
         respond(res, state == State::ready ? 200 : 503, data);
     });
     server.Post(chat_route, [&](const Request& req, Response& res) { service.complete(req, res); });
@@ -421,6 +424,14 @@ int probe(std::string_view kind, int port, bool secure) {
 }
 
 int serve(const Config& config, const Loader& load) {
+    // Preserve a worker for probes even when every engine and queue slot is occupied.
+    if (!config.contexts || config.contexts > 2 || config.contexts + config.queue_limit > 3 ||
+        (config.contexts > 1 && (config.internal_network || config.release || config.metrics ||
+                                config.inference.threads > 16 || config.inference.context > 4096)))
+        throw std::invalid_argument("invalid_context_budget");
+#ifdef MODELSHIELD_ISOLATION
+    if (config.contexts != 1) throw std::invalid_argument("invalid_isolation_profile");
+#endif
     if (config.queue_limit > 2) throw std::invalid_argument("invalid_queue_limit");
 #ifdef MODELSHIELD_ISOLATION
     isolation::preflight();
@@ -474,10 +485,14 @@ int serve(const Config& config, const Loader& load) {
         log_event({{"event", "listening"}, {"port", port}});
         try {
             observe_libraries("startup");
-            service.generate = load();
-            if (!service.generate) throw InferenceError("no_engine");
+            std::array<Generator, 2> staged;
+            for (std::size_t i = 0; i < config.contexts; ++i) {
+                staged[i] = load();
+                if (!staged[i]) throw InferenceError("no_engine");
+            }
+            service.generators = std::move(staged);
             observe_libraries("loaded");
-            ++service.loads;
+            service.loads = config.contexts;
         } catch (...) {
             // Keep probes available. Never retry with unverified weights.
             observe_libraries("failed");

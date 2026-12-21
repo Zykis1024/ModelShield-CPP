@@ -145,7 +145,7 @@ endif()
 
 if(BUILD_TESTING)
     set(http_test "${PROJECT_SOURCE_DIR}/tests/http_service.py")
-    foreach(case IN ITEMS startup contract control queue shutdown)
+    foreach(case IN ITEMS startup contract control queue dual shutdown)
         add_test(NAME http.${case} COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
             "${case}" "$<TARGET_FILE:http_fixture>")
         set_tests_properties(http.${case} PROPERTIES TIMEOUT 60)
@@ -158,6 +158,8 @@ if(BUILD_TESTING)
             real "$<TARGET_FILE_DIR:modelshield-server>" "${weights}")
         add_test(NAME http.managed COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
             managed "$<TARGET_FILE_DIR:modelshield-server>" "${weights}")
-        set_tests_properties(http.real http.managed PROPERTIES TIMEOUT 600 RUN_SERIAL TRUE FIXTURES_REQUIRED verified_model)
+        add_test(NAME http.parallel COMMAND "${Python3_EXECUTABLE}" -I "${http_test}"
+            parallel "$<TARGET_FILE_DIR:modelshield-server>" "${weights}")
+        set_tests_properties(http.real http.managed http.parallel PROPERTIES TIMEOUT 600 RUN_SERIAL TRUE FIXTURES_REQUIRED verified_model)
     endif()
 endif()

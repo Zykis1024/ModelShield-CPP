@@ -1,0 +1,30 @@
+{
+  "published_binaryguard": "6ac71b3ad375aca3874f95691a9303a98e3d7d5d",
+  "schema": "modelshield/qualification/v1",
+  "sources": {
+    "BinaryGuard": {
+      "files": 130,
+      "revision": "f5daf095351c241b90445cedc71ce0a46f216914",
+      "sha256": "bdb5798835573652ec92008ef477e0c24797237b264afeb1e9ecb159d919fad4",
+      "tree": "9593ba9a667ad3762ea31535bb7aaa465e53716c"
+    },
+    "ModelShield-CPP": {
+      "files": 287,
+      "revision": "2dcf5e699102b3c3c56576fdae07360fc9557134",
+      "sha256": "bfea229023ac06e8cc5d8471183d7e91865c0e379daf670bbf79eaeb4029d42e",
+      "tree": "f6d82de2afb6b955df4705ea33b72c8831eb950c"
+    },
+    "SecureLLM-Infra-Lab": {
+      "files": 750,
+      "revision": "b1ea652119e14da52088f3fabde7344ff85659e2",
+      "sha256": "3d7cde8a627517a9cf02b1beb74d052bdcab9ee80dbbe30f537babc1eff0a923",
+      "tree": "18a9ff7b1b2ba495252e4e96aa5daf171c717f5f"
+    }
+  },
+  "supplements": {
+    ".github/workflows/ci.yml": "574daa474f04b2ba51c7c899b01d0a7a1a54091672d71d8721724b374dbd6ece",
+    "docs/qualification.md": "51521ebe68f0fd93b00a5a5c3795d5308582e5295c02169bbf4ac7c0c86618e1",
+    "tests/qualification.py": "9eed1b3a0c3b4d9ce36777389eaf2921314ba3b5305ab798f5e51238ba03b728",
+    "tools/qualification.py": "52095f44f13e486d6671fccc309d7ca313958194a83098d8a8fbdea93a1406b2"
+  }
+}

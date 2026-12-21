@@ -1,0 +1,86 @@
+{
+  "model": "0.5B",
+  "plaintext_bytes": 491400032,
+  "gguf_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "cap_mib": 469,
+  "rejection": "plaintext_limit",
+  "pack_ms": 929.73,
+  "sealed_bytes": 491527539,
+  "answer_sha256": "9d76790e4e8a905c001fe59cd3829e8bc11df794f92db71c4dd41bacb73b3270",
+  "runs": {
+    "handle": [
+      {
+        "load_ms": 237.968,
+        "peak_rss_mib": 542.391,
+        "samples": [
+          [
+            45.0298,
+            166.0808,
+            135.73
+          ],
+          [
+            44.7709,
+            166.7741,
+            134.9598
+          ]
+        ]
+      },
+      {
+        "load_ms": 228.423,
+        "peak_rss_mib": 542.281,
+        "samples": [
+          [
+            50.2937,
+            166.101,
+            141.4572
+          ],
+          [
+            45.4031,
+            164.0723,
+            137.0753
+          ]
+        ]
+      }
+    ],
+    "sealed": [
+      {
+        "load_ms": 1201.395,
+        "verify_decrypt_ms": 965.935,
+        "engine_ms": 229.416,
+        "peak_rss_mib": 545.125,
+        "samples": [
+          [
+            44.9309,
+            167.1043,
+            134.9982
+          ],
+          [
+            44.8518,
+            167.7444,
+            134.5327
+          ]
+        ]
+      },
+      {
+        "load_ms": 1168.651,
+        "verify_decrypt_ms": 962.984,
+        "engine_ms": 199.821,
+        "peak_rss_mib": 545.141,
+        "samples": [
+          [
+            44.702,
+            166.802,
+            134.8216
+          ],
+          [
+            44.6859,
+            167.1929,
+            134.5873
+          ]
+        ]
+      }
+    ]
+  },
+  "os": "Darwin",
+  "arch": "arm64"
+}

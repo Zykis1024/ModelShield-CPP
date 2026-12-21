@@ -32,6 +32,7 @@ class Journal:
     """Crash order: ciphertext copies, quorum CAS, independent high-water mark."""
 
     def __init__(self, root, scope, *, create=False):
+        check(not os.path.lexists(Path(root) / ".restore-pending"), "inactive recovery")
         self.base = Path(root) / "checkpoints"
         self.anchor = Path(root) / "witness"
         self.domain = b"modelshield/identity/v1\0" + scope.encode("ascii") + b"\0"

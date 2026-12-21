@@ -169,16 +169,22 @@ DECISIONS = dict(contender=False, expired=False, wrong_owner=False, stale_base=F
                  release_b=True, replayed_drain=False)
 
 
+REDIS = "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+
+
 def consensus(joint):
     """Replay the release and admission contract independently of the live driver."""
     data = joint.get("consensus")
     require(isinstance(data, dict) and set(data) == {
         "schema", "etcd", "before", "after", "initial", "promoted", "revisions", "restored",
-        "requests", "decisions", "timings_ms", "identity", "data_plane", "workload", "failover",
+        "admission", "requests", "decisions", "timings_ms", "identity", "data_plane", "workload", "failover",
     }, "consensus_shape")
-    require(type(data["schema"]) is int and data["schema"] == 5 and data["etcd"] == ETCD
+    require(type(data["schema"]) is int and data["schema"] == 6 and data["etcd"] == ETCD
             and hex_id(data["initial"]) and hex_id(data["promoted"])
             and data["initial"] != data["promoted"], "consensus_identity")
+    expected = dict(image=REDIS, probes=[["east", 200, "west", 409, 1], ["west", 200, "east", 409, 1]])
+    require(json.dumps(data["admission"], sort_keys=True) == json.dumps(expected, sort_keys=True),
+            "consensus_admission")
     cluster = data["before"]
     require(isinstance(cluster, dict) and set(cluster) == {"cluster", "members"}
             and isinstance(cluster["members"], list) and len(cluster["members"]) == 3

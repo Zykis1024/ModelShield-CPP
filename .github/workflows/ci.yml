@@ -44,6 +44,26 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git . --log-opts="--all --full-history" --redact=100 --no-banner
 
+      - name: Check source inventory controls
+        run: python3 -I tests/qualification.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[freeze]')
+        with:
+          repository: Zykis1024/SecureLLM-Infra-Lab
+          ref: b1ea652119e14da52088f3fabde7344ff85659e2
+          path: build/gateway-freeze
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[freeze]')
+        with:
+          repository: Zykis1024/BinaryGuard
+          ref: f5daf095351c241b90445cedc71ce0a46f216914
+          path: build/auditor-freeze
+          persist-credentials: false
+      - name: Check all three pinned source trees and freeze additions
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[freeze]')
+        run: python3 -I tools/qualification.py build/gateway-freeze build/auditor-freeze
+
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -106,11 +126,14 @@ jobs:
           /usr/bin/python3 -I tests/remediation.py
           /usr/bin/python3 -I tests/risk_review.py
           /usr/bin/python3 -I tests/queue_soak.py
+          /usr/bin/python3 -I tests/scale_report.py
           /usr/bin/python3 -I tests/candidate_comparison.py
+          /usr/bin/python3 -I tests/clearance.py
           /usr/bin/python3 -I tests/dependency_graph.py
           /usr/bin/python3 -I tests/reproducible.py
           /usr/bin/python3 -I tests/isolation.py
           /usr/bin/python3 -I tests/issuer_recovery.py
+          /usr/bin/python3 -I tests/replacement_nodes.py
           c++ -std=c++20 -Wall -Wextra -Wconversion -Werror -pthread tests/runtime_watch.cpp -o /tmp/runtime-watch
           /tmp/runtime-watch
           /usr/bin/python3 -I tests/binaryguard_contract.py --replay | cmp - experiments/phase-10/simulation.json
@@ -132,12 +155,12 @@ jobs:
         run: |
           cmake --preset inference -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG" -DMODELSHIELD_REAL_TESTS=ON
           cmake --build --preset inference --target modelshield-cli modelshield-infer inference_sdk_tests secure_sdk_tests modelshield-server http_fixture --parallel 2
-          ctest --preset inference -R '^(inference[.]invalid|secure[.](auth|integrity|failure|cli|trust)|http[.](startup|contract|control|queue|shutdown|failed))$'
+          ctest --preset inference -R '^(inference[.]invalid|secure[.](auth|integrity|failure|cli|trust)|http[.](startup|contract|control|queue|dual|shutdown|failed))$'
       - name: Verify and exercise public Qwen weights on demand
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gguf]'))
         run: |
           python3 -I tools/prepare_inference.py --model
-          ctest --preset inference -R '^(inference[.]|secure[.]real$|http[.](real|managed)$)'
+          ctest --preset inference -R '^(inference[.]|secure[.]real$|http[.](real|managed|parallel)$)'
       - name: Exercise all three benchmark paths without machine-dependent timing gates
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gguf]'))
         run: |
@@ -203,6 +226,9 @@ jobs:
 
   comparison:
     name: Compare published and source-built BinaryGuard
+    outputs:
+      artifact: ${{ steps.transfer.outputs.artifact-id }}
+      pin: ${{ steps.receipt.outputs.pin }}
     needs: assemble
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -215,7 +241,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Zykis1024/BinaryGuard
-          ref: 32197237e6188a245c7284b31a24ee13d2d74745
+          ref: f5daf095351c241b90445cedc71ce0a46f216914
           path: build/comparison
           persist-credentials: false
       - name: Compile the diagnostic tool
@@ -232,6 +258,7 @@ jobs:
           merge-multiple: true
           path: delivery
       - name: Match both reports and check all four ELF layouts
+        id: receipt
         env:
           INDEX_PIN: ${{ needs.assemble.outputs.index }}
         run: |
@@ -239,10 +266,65 @@ jobs:
             --source "$(git -C build/comparison rev-parse HEAD)" --revision "$GITHUB_SHA" \
             --run "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" --index-sha256 "$INDEX_PIN" > "$RUNNER_TEMP/comparison.json"
           cat "$RUNNER_TEMP/comparison.json"
+          echo "pin=$(sha256sum "$RUNNER_TEMP/comparison.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: transfer
+        with:
+          name: comparison-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/comparison.json
+          retention-days: 1
+          if-no-files-found: error
+
+  clearance:
+    name: Recompute dependency status before signing
+    needs: [assemble, comparison]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      status: ${{ steps.review.outputs.status }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.assemble.outputs.artifact }}
+          merge-multiple: true
+          path: delivery
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.comparison.outputs.artifact }}
+          merge-multiple: true
+          path: review
+      - name: Replay both archives, evidence and current policy without credentials
+        id: review
+        env:
+          INDEX_PIN: ${{ needs.assemble.outputs.index }}
+          RECEIPT_PIN: ${{ needs.comparison.outputs.pin }}
+          STRICT: ${{ inputs.require_release }}
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y python3-jsonschema
+          /usr/bin/python3 -I tools/clearance.py delivery "$INDEX_PIN" review/comparison.json \
+            "$RECEIPT_PIN" "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" \
+            --output "$RUNNER_TEMP/clearance.json"
+          cat "$RUNNER_TEMP/clearance.json"
+          state=$(jq -er '.status | select(. == "blocked" or . == "eligible")' "$RUNNER_TEMP/clearance.json")
+          echo "status=$state" >> "$GITHUB_OUTPUT"
+          echo "### Dependency clearance — $state" >> "$GITHUB_STEP_SUMMARY"
+          echo "Index $INDEX_PIN" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$state" == blocked ]]; then
+            echo "::warning::Dependency clearance denied. Signing withheld."
+            if [[ "$STRICT" == true ]]; then exit 1; fi
+          fi
 
   provenance:
-    needs: assemble
+    needs: [assemble, comparison, clearance]
     if: >-
+      needs.clearance.outputs.status == 'eligible' &&
       github.repository == 'Zykis1024/ModelShield-CPP' &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/release-recovery-ha') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
