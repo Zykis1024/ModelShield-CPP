@@ -217,7 +217,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Zykis1024/BinaryGuard
-          ref: 32197237e6188a245c7284b31a24ee13d2d74745
+          ref: f5daf095351c241b90445cedc71ce0a46f216914
           path: build/comparison
           persist-credentials: false
       - name: Compile the diagnostic tool
