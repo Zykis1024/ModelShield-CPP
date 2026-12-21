@@ -112,6 +112,7 @@ jobs:
           /usr/bin/python3 -I tests/reproducible.py
           /usr/bin/python3 -I tests/isolation.py
           /usr/bin/python3 -I tests/issuer_recovery.py
+          /usr/bin/python3 -I tests/replacement_nodes.py
           c++ -std=c++20 -Wall -Wextra -Wconversion -Werror -pthread tests/runtime_watch.cpp -o /tmp/runtime-watch
           /tmp/runtime-watch
           /usr/bin/python3 -I tests/binaryguard_contract.py --replay | cmp - experiments/phase-10/simulation.json

@@ -28,7 +28,7 @@ INVARIANTS TypeOK Ordered Fresh
             ok = process.returncode == 0 and "No error has been found" in text
         else:
             ok = (process.returncode != 0 and "Invariant Fresh is violated" in text
-                  and "BeginRestore" in text and "FinishRestore" in text)
+                  and "Install" in text and "BeginRestore" in text and "FinishRestore" in text)
         if not ok:
             raise SystemExit(text[-2200:])
         stats = re.findall(r"[\d,]+ states generated, [\d,]+ distinct states found", text)
