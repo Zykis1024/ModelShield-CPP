@@ -44,6 +44,26 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git . --log-opts="--all --full-history" --redact=100 --no-banner
 
+      - name: Check source inventory controls
+        run: python3 -I tests/qualification.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[freeze]')
+        with:
+          repository: Zykis1024/SecureLLM-Infra-Lab
+          ref: b1ea652119e14da52088f3fabde7344ff85659e2
+          path: build/gateway-freeze
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[freeze]')
+        with:
+          repository: Zykis1024/BinaryGuard
+          ref: f5daf095351c241b90445cedc71ce0a46f216914
+          path: build/auditor-freeze
+          persist-credentials: false
+      - name: Check all three pinned source trees and freeze additions
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[freeze]')
+        run: python3 -I tools/qualification.py build/gateway-freeze build/auditor-freeze
+
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
