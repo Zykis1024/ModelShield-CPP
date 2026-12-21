@@ -24,5 +24,6 @@ struct LoadPolicy {
     ScratchMode scratch_mode = ScratchMode::private_file;
     // Optional free-space headroom after staging. Zero disables the advisory check.
     std::uint64_t scratch_reserve_bytes = 0;
+    bool pipeline_reads = false;
 };
 }  // namespace modelshield

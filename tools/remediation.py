@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta, timezone
 
+import vendor
 from guard_contract import ROOT, fields, load, require
 
 REVIEW = ROOT / "contracts/vex/review.json"
@@ -60,7 +61,7 @@ def differences(before, after):
 
 
 def validate_review(review, prior, old):
-    fields(review, "schema reviewed expires base versions advisories".split())
+    fields(review, "schema reviewed expires vendor_sha256 base versions advisories".split())
     start, end = date.fromisoformat(review["reviewed"]), date.fromisoformat(review["expires"])
     require(review["schema"] == 1 and start < end <= start + timedelta(days=30), "review_window")
     records = review["advisories"]
@@ -74,6 +75,7 @@ def validate_review(review, prior, old):
                 and item["successor"] == SUCCESSORS[source]
                 and item["tracker"] == TRACKER + key and len(item["scope"].strip()) >= 20
                 and item["review"] in ("fixed", "under_investigation"), "review_scope")
+    vendor.verify(review)
     return start, end
 
 

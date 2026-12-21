@@ -1,5 +1,6 @@
 #include "service.hpp"
 #include "admission.hpp"
+#include "residency.hpp"
 #include "channel.hpp"
 #include "process_stats.hpp"
 #ifdef MODELSHIELD_ISOLATION
@@ -401,6 +402,7 @@ void routes(httplib::Server& server, Service& service) {
         Json data = {{"status", label(state)}, {"busy", active == service.config.contexts},
                      {"loads", service.loads.load()}, {"attempts", service.attempts.load()}};
         if (service.config.contexts > 1) data["active"] = active;
+        if (service.config.shared_weights) data["shared_weights"] = true;
         if (service.config.queue_limit) data["queued"] = queued;
         respond(res, state == State::ready ? 200 : 503, data);
     });
@@ -424,15 +426,7 @@ int probe(std::string_view kind, int port, bool secure) {
 }
 
 int serve(const Config& config, const Loader& load) {
-    // Preserve a worker for probes even when every engine and queue slot is occupied.
-    if (!config.contexts || config.contexts > 2 || config.contexts + config.queue_limit > 3 ||
-        (config.contexts > 1 && (config.internal_network || config.release || config.metrics ||
-                                config.inference.threads > 16 || config.inference.context > 4096)))
-        throw std::invalid_argument("invalid_context_budget");
-#ifdef MODELSHIELD_ISOLATION
-    if (config.contexts != 1) throw std::invalid_argument("invalid_isolation_profile");
-#endif
-    if (config.queue_limit > 2) throw std::invalid_argument("invalid_queue_limit");
+    const Residency plan(config);
 #ifdef MODELSHIELD_ISOLATION
     isolation::preflight();
 #endif
@@ -485,14 +479,9 @@ int serve(const Config& config, const Loader& load) {
         log_event({{"event", "listening"}, {"port", port}});
         try {
             observe_libraries("startup");
-            std::array<Generator, 2> staged;
-            for (std::size_t i = 0; i < config.contexts; ++i) {
-                staged[i] = load();
-                if (!staged[i]) throw InferenceError("no_engine");
-            }
-            service.generators = std::move(staged);
+            service.generators = plan.stage(load);
             observe_libraries("loaded");
-            service.loads = config.contexts;
+            service.loads = plan.loads();
         } catch (...) {
             // Keep probes available. Never retry with unverified weights.
             observe_libraries("failed");

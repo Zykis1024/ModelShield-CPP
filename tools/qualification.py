@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import candidate_comparison
 from guard_contract import fields, hex_id, load, require
 
-MANIFEST = "contracts/qualification-v1.json"
+MANIFEST = "contracts/qualification-v2.json"
 EXTRAS = (".github/workflows/ci.yml", "docs/qualification.md", "tests/qualification.py",
           "tools/qualification.py")
 MS, BG, GW = "ModelShield-CPP", "BinaryGuard", "SecureLLM-Infra-Lab"
@@ -60,7 +60,7 @@ def supplements(root):
 def verify(gateway, binaryguard):
     manifest, pin = load(ROOT / MANIFEST)
     fields(manifest, ("schema", "sources", "supplements", "published_binaryguard"))
-    require(manifest["schema"] == "modelshield/qualification/v1", "schema")
+    require(manifest["schema"] == "modelshield/qualification/v2", "schema")
     pins = load(ROOT / "contracts/joint.json")[0]
     sources = manifest["sources"]
     fields(sources, (MS, BG, GW))
@@ -68,6 +68,9 @@ def verify(gateway, binaryguard):
             sources[GW]["revision"] == pins["gateway_revision"] ==
             load(ROOT / "contracts/supply.json")[0]["gateway_revision"] and
             manifest["published_binaryguard"] == pins["binaryguard_revision"], "pin_drift")
+    # Bind the source base to the direct parent, not an arbitrary older tree.
+    require(git(ROOT, "rev-parse", "HEAD^").decode().strip() == sources[MS]["revision"],
+            "wrong_freeze_parent")
     for name, path in ((MS, ROOT), (BG, binaryguard), (GW, gateway)):
         rev = sources[name]["revision"]
         actual = snapshot(path, rev)

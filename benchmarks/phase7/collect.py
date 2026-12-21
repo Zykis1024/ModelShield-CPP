@@ -83,6 +83,7 @@ def process(args, resident=False):
         return item[0], json.loads(item[1])
 
     try:
+        take.pid = proc.pid
         yield take
         if resident:
             proc.terminate()

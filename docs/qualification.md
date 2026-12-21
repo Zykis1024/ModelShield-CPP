@@ -1,7 +1,7 @@
 # Three-repository qualification snapshot
 
-This is an unsigned development checkpoint. The [source inventory](../contracts/qualification-v1.json)
-records three Git revisions before the freeze commit. The freeze commit
+This is an unsigned development checkpoint. The [source inventory](../contracts/qualification-v2.json)
+records three Git revisions. The ModelShield revision must be the direct parent of the freeze commit. The freeze commit
 adds the inventory and its four listed supporting files. It leaves the
 runtime at the recorded revision. Trust the freeze commit through an
 independent channel before using its inventory. No automatic merge, tag,
@@ -30,44 +30,23 @@ checker reports its digest separately. Pushes marked `[freeze]` run this
 check with pinned sibling checkouts. This historical snapshot does not
 require future development commits to retain these exact files.
 
-## Reproduction record
+## Scope of the second inventory
 
-The three clean clones on macOS ARM64 reused the installed toolchains
-and Python environment. No existing CMake build directories were copied.
-
-| Source | Revision | Local result |
+| Source | Revision | Qualification scope |
 |---|---|---|
-| [SecureLLM-Infra-Lab](https://github.com/Zykis1024/SecureLLM-Infra-Lab/pull/45) | b1ea652 | 1,676 default tests, no skips, Ruff checks passed |
-| [BinaryGuard](https://github.com/Zykis1024/BinaryGuard/pull/3) | f5daf09 | Debug 23, Release 24, sanitizer 23 |
-| [ModelShield-CPP](https://github.com/Zykis1024/ModelShield-CPP/pull/18) | 2dcf5e6 | Debug 66, Release 67, sanitizer 66 |
+| [Gateway](https://github.com/Zykis1024/SecureLLM-Infra-Lab/pull/46) | bb5eb17a063da9093efa14c76bbed768bd4444db | Default tests, four-gateway Redis recovery, two synthetic shards and cold recovery |
+| [BinaryGuard](https://github.com/Zykis1024/BinaryGuard/pull/4) | d80610b44d4734d656ac851090a08fd5d216ddc5 | Native CLI, linked IR checks and CMake evidence |
+| [ModelShield](https://github.com/Zykis1024/ModelShield-CPP/pull/19) | 2ce83e458fe92f7cb30c12b141f1d06ceb0f32bc | Secure loading, CPU residency, native and independent Clang builds |
 
-Counts overlap across build configurations. The native Linux workflow
-also covers real model execution, two independent builds per architecture,
-two audits of each candidate, and source-built BinaryGuard comparison.
-The [first paired run](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50707642743)
-passed these checks while the dependency policy blocked release.
+The [first inventory](../contracts/qualification-v1.json) remains historical.
+Replay it using the original freeze checkout. The published BinaryGuard
+archive is unchanged. The source-built comparison now also tests the
+[Clang evidence collector](build-audit.md) separately. The release
+workflow requires the Clang job as well as both native architectures.
 
-| Phase | Evidence |
-|---|---|
-| 39 | Shared strict decoders, consistent file identity, local coverage baselines |
-| 40 | [Scratch reserve and three model sizes](scale.md) |
-| 41 | Two independent verified contexts and bounded queue tests |
-| 42 | [Replay from compiler IR to ELF](https://github.com/Zykis1024/BinaryGuard/blob/f5daf095351c241b90445cedc71ce0a46f216914/docs/ir-evidence.md) |
-| 43 | [Compiler and architecture matrix](https://github.com/Zykis1024/BinaryGuard/blob/f5daf095351c241b90445cedc71ce0a46f216914/docs/compiler-matrix.md) |
-| 44 | [Bilingual paired controls](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/b1ea652119e14da52088f3fabde7344ff85659e2/docs/context-evaluation.md) |
-| 45 | [Planned Redis cutover and operator reconciliation](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/b1ea652119e14da52088f3fabde7344ff85659e2/docs/distributed-quota.md) |
-| 46 | [Late fencing and isolated recovery](recovery-install.md) |
-| 47 | [Cross-gateway admission on native inference](shared-admission.md) |
-| 48 | [One hour with 721 measured bursts](queue-soak.md) |
-| 49 | [Fresh dependency clearance](clearance.md) and [workflow](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50716900603) |
-| 50 | Three source snapshots and independent clean builds |
-
-## Remaining limits
-
-The newer BinaryGuard build checks the same bytes alongside the published
-v1 auditor. The published archive remains pinned. The two-context mode
-loads independent weights. Long-duration observations cover the default
-single-context server. The Redis drill requires old-writer fencing. The
-recovery drill uses separate filesystems under one host. The context
-masking experiment is offline. Deployment still requires independent
-review of outstanding findings and a fresh, eligible main-branch run.
+Four open Debian observations remain in the vendor review. A green
+diagnostic build does not authorize publication. Release eligibility
+requires a fresh main-branch evaluation with no blockers. CPU sharing
+and pipelined reads remain opt-in. The gateway's offline intent experiment
+does not affect live policy. Synthetic shard recovery uses service
+checkpoints between isolated machines and does not test live replication.

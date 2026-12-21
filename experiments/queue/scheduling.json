@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "waves": 128,
+  "results": [
+    {
+      "slots": 1,
+      "weights": "independent",
+      "startup_ms": 1055.5548,
+      "by_slot": [
+        384
+      ],
+      "loads": 1,
+      "elapsed_s": 59.779,
+      "requests_s": 6.424,
+      "latency_ms": {
+        "p50": 297.0696,
+        "p95": 491.9079,
+        "p99": 697.5442
+      },
+      "queue_us": {
+        "p50": 148839,
+        "p95": 330254,
+        "p99": 470570
+      },
+      "drained_rss_kib": {
+        "window": 4,
+        "first": 547928.0,
+        "last": 554912.0,
+        "delta": 6984.0,
+        "maximum": 554944
+      }
+    },
+    {
+      "slots": 2,
+      "weights": "independent",
+      "startup_ms": 2401.6292,
+      "by_slot": [
+        194,
+        190
+      ],
+      "loads": 2,
+      "elapsed_s": 62.523,
+      "requests_s": 6.142,
+      "latency_ms": {
+        "p50": 268.4618,
+        "p95": 495.7574,
+        "p99": 524.2734
+      },
+      "queue_us": {
+        "p50": 0,
+        "p95": 268765,
+        "p99": 281483
+      },
+      "drained_rss_kib": {
+        "window": 4,
+        "first": 1068040.0,
+        "last": 1073408.0,
+        "delta": 5368.0,
+        "maximum": 1073600
+      }
+    },
+    {
+      "slots": 2,
+      "weights": "shared",
+      "startup_ms": 1128.8497,
+      "by_slot": [
+        191,
+        193
+      ],
+      "loads": 1,
+      "elapsed_s": 62.474,
+      "requests_s": 6.147,
+      "latency_ms": {
+        "p50": 262.4593,
+        "p95": 496.6906,
+        "p99": 528.9267
+      },
+      "queue_us": {
+        "p50": 0,
+        "p95": 261778,
+        "p99": 284317
+      },
+      "drained_rss_kib": {
+        "window": 4,
+        "first": 556528.0,
+        "last": 564032.0,
+        "delta": 7504.0,
+        "maximum": 564032
+      }
+    }
+  ],
+  "os": "Darwin",
+  "architecture": "arm64",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "llama_revision": "7b923e60af99239b876f33c192b736623ab573cf",
+  "clients": 3,
+  "threads": 4
+}

@@ -1,6 +1,7 @@
 """Repeated mixed failures and concurrent generations in one managed process."""
 
 import argparse
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 import json
 from math import ceil
@@ -136,7 +137,8 @@ def exercise(take, waves, scratch, profile=None):
     return result
 
 
-def run(build, waves, profile=None):
+@contextmanager
+def managed(build):
     c.command(sys.executable, "-I", ROOT / "tools/prepare_inference.py", "--model", "--check")
     with tempfile.TemporaryDirectory(prefix="ms-queue-") as tmp:
         root = Path(tmp)
@@ -153,21 +155,27 @@ def run(build, waves, profile=None):
                                          keys / "publisher.pem", key, "lab", "7"))
         for folder in (keys, admin):
             (folder / "publisher.pem").unlink()
-        args = [build / "modelshield-server", pkg, *c.COMMON, "--metrics", "1", "--queue-limit", "2",
+        args = [build / "modelshield-server", pkg,
                 "--port", "0", "--trust-store", store, "--model-id", "demo", "--model-version", "v1",
                 "--public-key", public, "--scratch", scratch, "--data-key", key, "--timeout-ms", "120000",
                 "--payload-sha256", manifest["sha256"]]
+        yield args, scratch, key, pkg
+        check(not list(scratch.iterdir()) and json.loads(c.command(cli, "trust-status", store))["highest"] == 7,
+              "post-shutdown state")
+
+
+def run(build, waves, profile=None):
+    with managed(build) as (args, scratch, key, pkg):
+        args.extend([*c.COMMON, "--metrics", "1", "--queue-limit", "2"])
         with c.process(args, resident=True) as take:
             listening = take()[1]
             check(listening["event"] == "listening", "bind failure")
             c.connect.port = listening["port"]
             info = take()[1]
             check(info["status"] == "ready" and info["engine_calls"] == 1, "load failure")
-            pkg.rename(root / "offline-pkg")
-            key.rename(root / "offline-key")
+            pkg.rename(scratch.parent / "offline-pkg")
+            key.rename(scratch.parent / "offline-key")
             result = exercise(take, waves, scratch, profile)
-        check(not list(scratch.iterdir()) and json.loads(c.command(cli, "trust-status", store))["highest"] == 7,
-              "post-shutdown state")
         return result
 
 

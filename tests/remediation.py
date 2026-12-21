@@ -102,6 +102,27 @@ class Governance(unittest.TestCase):
                 with self.assertRaisesRegex(Failure, "runtime_package_coverage"):
                     library_owners(bad, arch)
 
+    def test_vendor_disagreement(self):
+        import vendor
+        vendor.verify(self.review)
+        with self.assertRaisesRegex(Failure, "vendor_digest"):
+            vendor.verify(self.review | {"vendor_sha256": "f"*64})
+        for name in vendor.TRACKED:
+            review = copy.deepcopy(self.review)
+            review["advisories"][name]["review"] = "fixed"
+            with self.assertRaisesRegex(Failure, "vendor_disagreement"):
+                vendor.verify(review)
+
+    def test_package_table_scope(self):
+        import vendor
+        page = b"<h1>ID</h1><tr><td>gcc-14 (PTS)</td><td>sid</td><td>2</td><td>fixed</td></tr>"
+        row = b"<tr><td></td><td>trixie</td><td>1</td><td>vulnerable</td></tr>"
+        self.assertEqual(vendor.extract(page+row, "ID", "gcc-14", "1")["status"], "vulnerable")
+        for data in (page, page+row+row, page+row.replace(b"trixie", b"sid"),
+                     page+row.replace(b"vulnerable", b"unknown"), row):
+            with self.assertRaises(Failure):
+                vendor.extract(data, "ID", "gcc-14", "1")
+
     def test_identity(self):
         with patch.object(vex, "INDEX_SHA", "a"*64), self.assertRaisesRegex(Failure, "baseline_index"):
             self.evaluate()
