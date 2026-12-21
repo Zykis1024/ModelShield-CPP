@@ -1,22 +1,27 @@
 ![ModelShield-CPP · Encrypted model delivery for llama.cpp](docs/media/modelshield.svg)
 
-**English** · [简体中文](README.zh-CN.md) · [Try it](#five-minute-demo) · [SDK and HTTP](docs/guide.md) · [Security model](docs/guide.md#trust-boundaries) · [Experiments](#what-does-verification-cost) · [All docs](docs/README.md)
+<div align="center">
+
+[简体中文](README.zh-CN.md)　**English**　 · 　**[Try it](#five-minute-demo)**　 · 　[SDK and HTTP](docs/guide.md)　 · 　[Timings](#what-does-verification-cost)　 · 　[Docs](docs/README.md)　 [![CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml)
+
+</div>
 
 **ModelShield-CPP** packages a single GGUF file for local inference. A C++20 loader checks the publisher, the requested release and the encrypted weights before handing a verified file handle to llama.cpp. A local HTTP server can reuse that model across requests.
 
-**Can an authentic model still be too old?** [Managed loading](docs/publisher-trust.md) remembers the highest accepted sequence even across signing-key rotation. Two signed packages can both say `demo/v1`. After accepting sequence 7, the loader rejects sequence 2. [Try the rotation and one-use recovery demo](examples/trust_demo.py) without model weights.
+## A valid signature on an old model
 
-[Development build 0.0.9](CMakeLists.txt) · [Linux CI](https://github.com/Zykis1024/ModelShield-CPP/actions/workflows/ci.yml) · [Changelog](CHANGELOG.md) · [Release notes](docs/release/README.md) · [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
+The [key rotation demo](examples/trust_demo.py) gives both packages the label `demo/v1`. The managed loader tracks the highest accepted sequence separately and keeps it across signing key changes.
 
-| Start here | What to look for |
-| --- | --- |
-| [Five-minute demo](#five-minute-demo) | Verify a signature, restore synthetic bytes and see a corrupted package rejected. No model download. |
-| [Install the SDK](docs/installed-sdk.md) · [Run local inference](docs/guide.md#run-a-local-model) | Hand a verified file handle to llama.cpp and reuse one model across fresh request contexts. |
-| [Measurements](#what-does-verification-cost) | Compare serial and pipelined reads, then independent and shared weights. |
-| [Integration evidence](#integration-evidence) | Inspect Linux builds, gateway requests and release eligibility separately. |
+| Load request | Decision | Highest sequence |
+| --- | --- | --- |
+| Load 2 after trusting the new key | **Accept** | 2 |
+| Replay signed release 1 | **Reject** · `rollback_denied` | 2 |
+| Recover 1 with a one-use permit | **Accept once** | 2 |
+| Reuse that permit | **Reject** · `recovery_mismatch` | 2 |
+
+[Publisher trust and recovery](docs/publisher-trust.md)　 · 　[Security model](docs/guide.md#trust-boundaries)　 · 　[Integration evidence](#integration-evidence)
 
 > **Release status.** The [two-architecture run](https://github.com/Zykis1024/ModelShield-CPP/actions/runs/50728698339) passed build and inference checks. Four [dependency findings](docs/vendor-review.md) blocked signing. The [source inventory](docs/qualification.md) is an unsigned development checkpoint.
-
 
 ## Five-minute demo
 
@@ -61,6 +66,12 @@ python3 -I examples/trust_demo.py --cli build/quickstart/modelshield-cli
 
 **Read the code.** Follow [packaging](src/package.cpp), [record authentication](src/sealed_stream.cpp), [admission and recovery](src/trust.cpp) and [engine startup](inference/secure_model.cpp). Find the point where a correctly signed but older release is refused.
 
+| Start here | What to look for |
+| --- | --- |
+| [Five-minute demo](#five-minute-demo) | Verify a signature, restore synthetic bytes and see a corrupted package rejected. No model download. |
+| [Install the SDK](docs/installed-sdk.md) · [Run local inference](docs/guide.md#run-a-local-model) | Hand a verified file handle to llama.cpp and reuse one model across fresh request contexts. |
+| [Measurements](#what-does-verification-cost) | Compare serial and pipelined reads, then independent and shared weights. |
+| [Integration evidence](#integration-evidence) | Inspect Linux builds, gateway requests and release eligibility separately. |
 
 ## From package to inference
 
@@ -121,4 +132,14 @@ python3 -I benchmarks/acceptance.py --replay experiments/phase-7/observations.js
 
 Use the [frozen checkout](https://github.com/Zykis1024/ModelShield-CPP/tree/2feac631c42d05ca7a5f79cceebea7f906d81ab4) to replay the [three source inventories](contracts/qualification-v2.json). Later documentation commits fall outside the snapshot.
 
+[Development build 0.0.9](CMakeLists.txt) · [Changelog](CHANGELOG.md) · [Release notes](docs/release/README.md) · [Apache-2.0](LICENSE) · [Security reporting](SECURITY.md)
+
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Third-party software](THIRD_PARTY.md) · [Privacy review](docs/release/privacy.md) · [Roadmap](ROADMAP.md)
+
+---
+
+<div align="center">
+
+[01 Gateway](https://github.com/Zykis1024/SecureLLM-Infra-Lab/blob/main/README.en.md)　 / 　**02 Model runtime**　 / 　[03 Build audit](https://github.com/Zykis1024/BinaryGuard)
+
+</div>
