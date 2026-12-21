@@ -401,6 +401,7 @@ void routes(httplib::Server& server, Service& service) {
         Json data = {{"status", label(state)}, {"busy", active == service.config.contexts},
                      {"loads", service.loads.load()}, {"attempts", service.attempts.load()}};
         if (service.config.contexts > 1) data["active"] = active;
+        if (service.config.shared_weights) data["shared_weights"] = true;
         if (service.config.queue_limit) data["queued"] = queued;
         respond(res, state == State::ready ? 200 : 503, data);
     });
@@ -425,6 +426,8 @@ int probe(std::string_view kind, int port, bool secure) {
 
 int serve(const Config& config, const Loader& load) {
     // Preserve a worker for probes even when every engine and queue slot is occupied.
+    if (config.shared_weights && config.contexts != 2)
+        throw std::invalid_argument("invalid_weight_mode");
     if (!config.contexts || config.contexts > 2 || config.contexts + config.queue_limit > 3 ||
         (config.contexts > 1 && (config.internal_network || config.release || config.metrics ||
                                 config.inference.threads > 16 || config.inference.context > 4096)))
@@ -487,12 +490,14 @@ int serve(const Config& config, const Loader& load) {
             observe_libraries("startup");
             std::array<Generator, 2> staged;
             for (std::size_t i = 0; i < config.contexts; ++i) {
-                staged[i] = load();
+                // Copy the closure holding a shared_ptr<const SecureModel>.
+                // Generation state, cancellation probes and sampler are per call.
+                staged[i] = (i && config.shared_weights) ? staged[0] : load();
                 if (!staged[i]) throw InferenceError("no_engine");
             }
             service.generators = std::move(staged);
             observe_libraries("loaded");
-            service.loads = config.contexts;
+            service.loads = config.shared_weights ? 1 : config.contexts;
         } catch (...) {
             // Keep probes available. Never retry with unverified weights.
             observe_libraries("failed");

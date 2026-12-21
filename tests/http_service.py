@@ -226,13 +226,22 @@ def dual(binary):
 
 def parallel_real(args, scratch):
     args[args.index("--queue-limit")+1] = "1"
-    for bad in (["--contexts", "3"], ["--contexts", "2", "--threads", "17"],
+    for bad in (["--weights", "shared"], ["--weights", "unknown"],
+                ["--contexts", "2", "--weights", "shared", "--listen", "internal"],
+                ["--contexts", "3"], ["--contexts", "2", "--threads", "17"],
                 ["--contexts", "2", "--ctx", "8192"], ["--contexts", "2", "--max-mib", "1025"]):
         check(subprocess.run([*args, *bad], capture_output=True, timeout=10).returncode == 2,
               "invalid concurrency budget")
     args.extend(["--contexts", "2", "--threads", "2"])
-    with server(*args) as (port, events, _):
-        check(wait_state(port)["loads"] == 2, "expected two loads")
+    baseline = parallel_case(args, scratch, False)
+    check(parallel_case(args, scratch, True) == baseline, "shared weights changed output")
+
+
+def parallel_case(args, scratch, shared):
+    with server(*args, "--weights", "shared" if shared else "independent") as (port, events, _):
+        ready = wait_state(port)
+        check(ready["loads"] == (1 if shared else 2) and
+              ready.get("shared_weights", False) is shared, "wrong residency")
         bodies = [payload("Write one paragraph about rain.", max_tokens=16),
                   payload("Write a long story about the moon.", max_tokens=16)]
 
@@ -248,9 +257,11 @@ def parallel_real(args, scratch):
         status = wait_state(port)
         check(status["attempts"] == 14 and status["active"] == status["queued"] == 0
               and not list(scratch.iterdir()), "residue")
+    check(events[-1]["loads"] == (1 if shared else 2), "unexpected reload")
     generations = [row for row in events if row["event"] == "generation"]
     check(len(generations) == 14 and {r["slot"] for r in generations} == {0, 1}
           and {r["serial"] for r in generations} == set(range(1, 15)), "generation accounting")
+    return reference
 
 
 def test_fixture(binary, case):

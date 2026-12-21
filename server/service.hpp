@@ -20,6 +20,7 @@ struct Config {
     int timeout_ms = 15000;
     std::size_t queue_limit = 0;
     std::size_t contexts = 1;
+    bool shared_weights = false;
     GenerationOptions inference{1024, 128, 4};
 };
 

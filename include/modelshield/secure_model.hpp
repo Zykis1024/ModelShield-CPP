@@ -16,7 +16,8 @@ struct LoadReport {
     double stream_ms = 0;
 };
 
-// Serial, eagerly loaded model. No plaintext filename, key or input handle
+// Eagerly loaded model. The pinned CPU adapter can share weights between
+// two callers with independent contexts. No plaintext filename, key or input handle
 // is exposed to callers or retained after construction.
 class SecureModel final {
 public:
