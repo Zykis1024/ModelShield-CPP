@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from guard_contract import Failure, hex_id, load, require
+from guard_contract import Failure, hex_id, run_attempt, load, require
 from remediation import OUTPUTS
 from supply import ARCHES, EVIDENCE, REPO, archive_name, file_set, release
 
@@ -54,7 +54,7 @@ def provenance(args, files):
 
 
 def verify(args):
-    require(hex_id(args.revision, 40) and re.fullmatch(r"[1-9]\d*:[1-9]\d*", args.run)
+    require(hex_id(args.revision, 40) and run_attempt(args.run)
             and re.fullmatch(r"refs/heads/[\w./-]+", args.ref), "source_identity")
     names = {INDEX, BUNDLE}
     for arch in ARCHES:

@@ -2,7 +2,6 @@
 import argparse
 import hashlib
 import json
-import re
 import struct
 import sys
 import tarfile
@@ -12,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reachability
 import runtime_updates
 import runtime_policy
-from guard_contract import ROOT, fields, hex_id, load, require
+from guard_contract import ROOT, fields, hex_id, run_attempt, load, require
 from release import CLI, SERVER, digest, sha, verify
 
 BASELINE = ROOT / "contracts/rebuild-baseline.json"
@@ -154,7 +153,7 @@ if __name__ == "__main__":
     parser.add_argument("--run", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    require(hex_id(args.revision, 40) and re.fullmatch(r"[1-9]\d*:[1-9]\d*", args.run), "identity")
+    require(hex_id(args.revision, 40) and run_attempt(args.run), "identity")
     data = measure(args.dist, args.revision, args.arch)
     result = dict(schema=1, job="rebuild", run_attempt=args.run, measurement=data,
                   apt=runtime_updates.observe(args.arch))

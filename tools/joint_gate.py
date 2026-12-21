@@ -12,7 +12,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from guard_contract import (
-    ROOT, Failure, configuration, hex_id, inventory, load, require, tool_architecture, validate,
+    ROOT, Failure, configuration, hex_id, run_attempt, inventory, load, require, tool_architecture, validate,
 )
 import runtime_policy
 from release import digest, sha, verify
@@ -162,7 +162,7 @@ def statement(args):
     runtime_policy.consensus(live)
     checked = joint_evidence(observations, config["gateway_revision"], image, final)
     require(final["joint"] == checked, "joint_mismatch")
-    require(re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", args.run), "invalid_attempt")
+    require(run_attempt(args.run), "invalid_attempt")
     return {
         "schema": 1, "decision": "pass", "repository": "Zykis1024/ModelShield-CPP",
         "run_attempt": args.run, "revision": args.revision, "architecture": args.arch,

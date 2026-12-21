@@ -20,6 +20,11 @@ from release import digest
 
 
 class Handoff(unittest.TestCase):
+    def test_canonical_attempt(self):
+        self.assertTrue(gate.run_attempt("251:2"))
+        for item in (None, 12, True, "00:1", "1:01", "0:1", "1:0", "1٢:2", "1:1０", "1:1\n"):
+            self.assertFalse(gate.run_attempt(item))
+
     def test_trace_projection(self):
         def uid(i):
             return f"12345678-1234-1234-1234-{i:012d}"

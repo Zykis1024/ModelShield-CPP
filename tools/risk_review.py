@@ -2,14 +2,13 @@
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import remediation
 import supply
-from guard_contract import fields, hex_id, load, require
+from guard_contract import fields, hex_id, run_attempt, load, require
 
 
 def target(folder, index, arch):
@@ -96,7 +95,7 @@ def snapshot(root, trusted_sha):
     index, pin = load(root / "release-index.json")
     require(hex_id(trusted_sha) and pin == trusted_sha and not root.is_symlink(), "index_pin")
     require(index["schema"] == 12 and index["repository"] == supply.REPO and
-            hex_id(index["revision"], 40) and re.fullmatch(r"[1-9]\d*:[1-9]\d*", index["run_attempt"]),
+            hex_id(index["revision"], 40) and run_attempt(index["run_attempt"]),
             "candidate")
     fields(index["targets"], supply.ARCHES)
     targets = {a: target(root / a, index, a) for a in supply.ARCHES}

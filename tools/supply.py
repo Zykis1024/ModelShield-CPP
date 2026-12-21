@@ -14,7 +14,7 @@ import reachability
 import remediation
 import reproducible
 import runtime_policy
-from guard_contract import fields, hex_id, load, require
+from guard_contract import fields, hex_id, run_attempt, load, require
 from inventory import POLICY, bom
 from joint_gate import proof, unpack
 from release import digest
@@ -149,7 +149,7 @@ def replay(directory, arch, revision, attempt):
 
 
 def release(root, revision, ref, attempt, *, scanner=None, fresh=False):
-    require(hex_id(revision, 40) and re.fullmatch(r"[1-9]\d*:[1-9]\d*", attempt)
+    require(hex_id(revision, 40) and run_attempt(attempt)
             and ref.startswith("refs/heads/"), "source_identity")
     targets = {}
     database = None
