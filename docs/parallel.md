@@ -35,3 +35,26 @@ The fixture holds two slots, times out a waiter, verifies overflow, frees
 one slot by disconnect and checks that only that slot is reused. A second
 fixture refuses partial startup. The Qwen check verifies both reference
 answers across four overlapping batches and checks all serials and slots in both modes, comparing answers across modes.
+
+## Closed-loop comparison
+
+Run `python3 -I benchmarks/scheduling.py --waves 128` after preparing
+the model and building the inference preset. All three runs use the
+same signed package, four inference threads in total, a fresh process
+per configuration and two unmeasured reference answers. Three clients
+arrive together, then wait for the entire batch to drain. One slot has
+two waiting places, two slots have one. Every event must match a unique
+serial and request ID, the expected answer and the expected load count.
+Samples include neither prompts nor completion text.
+
+Latency is client wall time. Throughput includes barrier, readiness
+and sampling costs. Queue time is measured by the service. RSS in KiB
+comes from ps after draining every eighth wave and the last wave. It
+cannot bound transient peak memory. Compare local observations only.
+Fixed order, scheduler load and warm caches can affect differences.
+CI uses four waves and asserts correctness without timing thresholds.
+
+The [128-wave Darwin arm64 run](../experiments/queue/scheduling.json)
+observed 6.424, 6.142 and 6.147 requests/s respectively. Two-slot
+sample maxima fell from 1,073,600 to 564,032 KiB with sharing. Other
+local build activity overlapped this run. Keep the single-slot default.

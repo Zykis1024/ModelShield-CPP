@@ -166,6 +166,7 @@ jobs:
         run: |
           python3 -I benchmarks/acceptance.py --prepared --smoke
           python3 -I benchmarks/queue_soak.py --waves 4
+          python3 -I benchmarks/scheduling.py --waves 4
 
   amd64:
     needs: repository
