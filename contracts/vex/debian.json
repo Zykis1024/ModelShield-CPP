@@ -1,0 +1,30 @@
+{
+  "observed": "2026-12-21",
+  "rows": {
+    "CVE-2026-102010": {
+      "page_sha256": "d0cd866d81c6e5c85005118d35787ab3f24306186f76edc14f91cc483ec11da0",
+      "source": "gcc-14",
+      "status": "vulnerable",
+      "version": "14.2.0-19"
+    },
+    "CVE-2026-146837": {
+      "page_sha256": "2b990d5f42e98a5b86d20f6ef4daf70e878ec268419d39c15c678bb9674ed840",
+      "source": "glibc",
+      "status": "vulnerable",
+      "version": "2.41-12+deb13u6"
+    },
+    "CVE-2026-146838": {
+      "page_sha256": "049b68c4823c6a3e99e1a0f1982a7cf5abbeccec0dba896882291075f03e00f7",
+      "source": "glibc",
+      "status": "vulnerable",
+      "version": "2.41-12+deb13u6"
+    },
+    "CVE-2026-95619": {
+      "page_sha256": "87f76dfe074521d630c7099d2a3dc30a4c3633be4be71f5bed1b7bdfc96bc369",
+      "source": "gcc-14",
+      "status": "vulnerable",
+      "version": "14.2.0-19"
+    }
+  },
+  "suite": "trixie"
+}
