@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640"><rect width="1280" height="640" fill="#211641"/><circle cx="997" cy="295" r="233" fill="none" stroke="#c8b6ff" opacity="0.17" stroke-width="2"/><circle cx="997" cy="295" r="256" fill="none" stroke="#c8b6ff" opacity="0.157" stroke-width="2"/><circle cx="997" cy="295" r="279" fill="none" stroke="#c8b6ff" opacity="0.14400000000000002" stroke-width="2"/><circle cx="997" cy="295" r="302" fill="none" stroke="#c8b6ff" opacity="0.131" stroke-width="2"/><circle cx="997" cy="295" r="325" fill="none" stroke="#c8b6ff" opacity="0.11800000000000002" stroke-width="2"/><circle cx="997" cy="295" r="348" fill="none" stroke="#c8b6ff" opacity="0.10500000000000001" stroke-width="2"/><circle cx="997" cy="295" r="371" fill="none" stroke="#c8b6ff" opacity="0.09200000000000001" stroke-width="2"/><circle cx="997" cy="295" r="394" fill="none" stroke="#c8b6ff" opacity="0.07900000000000001" stroke-width="2"/><circle cx="997" cy="295" r="417" fill="none" stroke="#c8b6ff" opacity="0.06600000000000002" stroke-width="2"/><circle cx="997" cy="295" r="440" fill="none" stroke="#c8b6ff" opacity="0.05300000000000002" stroke-width="2"/><circle cx="997" cy="295" r="463" fill="none" stroke="#c8b6ff" opacity="0.04000000000000001" stroke-width="2"/>
+<g font-family="Menlo,monospace" font-size="24" fill="#c8b6ff"><text x="67" y="95" letter-spacing="4">VERIFIED INFERENCE</text><text x="67" y="395" xml:space="preserve">C++20   /   GGUF   /   llama.cpp</text></g>
+<g font-family="Helvetica Neue,Arial,sans-serif"><text x="62" y="250" font-size="81" font-weight="bold" letter-spacing="-3" fill="#fff">ModelShield-CPP</text><text x="65" y="321" font-size="40" fill="#e1e5ee">Trust the model you load.</text></g>
+<g transform="translate(760 63) scale(2.32)"><defs><linearGradient id="ice" x2=".5" y2="1"><stop stop-color="#fbfaff"/><stop offset=".52" stop-color="#ccbfff"/><stop offset="1" stop-color="#7b5cff"/></linearGradient><linearGradient id="rib" x2="1" y2=".7"><stop stop-color="#fff"/><stop offset=".56" stop-color="#9eefff"/><stop offset="1" stop-color="#69a7ff"/></linearGradient></defs>
+<g stroke="#35216b" stroke-width="4" stroke-linejoin="round">
+<path fill="#9a77fa" d="M31 59l69-38 69 38v83l-69 40-69-40z"/>
+<path fill="url(#ice)" d="M31 59l69-38 69 38-69 40z"/>
+<path fill="#5536ab" d="M100 99l69-40v83l-69 40z"/>
+<path fill="#ece6ff" d="M43 61l57-31 57 31-57 32z" stroke-width="2"/>
+<path fill="url(#rib)" d="M58 43l18-10 71 39v82l-19 11V83Z"/>
+<path fill="url(#rib)" d="M54 155V73l70-40 18 10-69 41v82Z"/>
+<path fill="#6e50db" d="M110 123l27-21 26-9v22q-1 21-26 47-26-4-27-22z"/>
+<path d="M121 132l11 7 20-28" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/>
+</g>
+<path d="M21 112Q-15 175 99 149M179 99q24-42-4-42" stroke="#8c72ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M42 6l5 13 13 6-13 5-5 14-6-14-13-5 13-6zM170 18l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#9880ff"/><circle cx="89" cy="151" r="5" fill="#72e9f5"/></g>
+<path d="M68 510H1212" stroke="#c8b6ff" opacity=".4"/>
+<text x="68" y="576" font-family="Menlo,monospace" font-size="24" fill="#e0ebef">github.com/Zykis1024/ModelShield-CPP</text><text x="1210" y="576" text-anchor="end" font-family="Menlo,monospace" font-size="24" fill="#c8b6ff">Apache-2.0</text></svg>

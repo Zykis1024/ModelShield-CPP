@@ -1,5 +1,7 @@
 # Documentation · 文档索引
 
+[工程手册](tour.zh-CN.md) · [Engineering guide](tour.md)
+
 [English home](../README.md) · [中文首页](../README.zh-CN.md) · [English guide](guide.md) · [中文命令参考](commands.zh-CN.md)
 
 ## Choose a task · 按任务阅读

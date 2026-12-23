@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><title>ModelShield-CPP</title><g transform="translate(0 0) scale(1)"><defs><linearGradient id="ice" x2=".5" y2="1"><stop stop-color="#fbfaff"/><stop offset=".52" stop-color="#ccbfff"/><stop offset="1" stop-color="#7b5cff"/></linearGradient><linearGradient id="rib" x2="1" y2=".7"><stop stop-color="#fff"/><stop offset=".56" stop-color="#9eefff"/><stop offset="1" stop-color="#69a7ff"/></linearGradient></defs>
+<g stroke="#35216b" stroke-width="4" stroke-linejoin="round">
+<path fill="#9a77fa" d="M31 59l69-38 69 38v83l-69 40-69-40z"/>
+<path fill="url(#ice)" d="M31 59l69-38 69 38-69 40z"/>
+<path fill="#5536ab" d="M100 99l69-40v83l-69 40z"/>
+<path fill="#ece6ff" d="M43 61l57-31 57 31-57 32z" stroke-width="2"/>
+<path fill="url(#rib)" d="M58 43l18-10 71 39v82l-19 11V83Z"/>
+<path fill="url(#rib)" d="M54 155V73l70-40 18 10-69 41v82Z"/>
+<path fill="#6e50db" d="M110 123l27-21 26-9v22q-1 21-26 47-26-4-27-22z"/>
+<path d="M121 132l11 7 20-28" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/>
+</g>
+<path d="M21 112Q-15 175 99 149M179 99q24-42-4-42" stroke="#8c72ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M42 6l5 13 13 6-13 5-5 14-6-14-13-5 13-6zM170 18l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#9880ff"/><circle cx="89" cy="151" r="5" fill="#72e9f5"/></g></svg>
